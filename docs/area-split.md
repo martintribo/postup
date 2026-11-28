@@ -21,15 +21,17 @@ Screen ids match `design/mockups/model/screens`. The catalog is `src/lib/screens
 | Area | Screens | Routes to migrate off server loads |
 | --- | --- | --- |
 | Home and browse | home, empty-area, loading, offline, quiet, quiet-feed, quiet-feed-b, home-overlay-alt, cafe, cafe-gfail, where, where-search | `/` (also has form actions), `/nearby`, `/places`, `/places/add` (actions), `/places/[id]` (actions) |
-| Postup and join | postup, postup-ask, postup-full, postup-ended, postup-cancelled, joined, requested, ask, dirs, leave, more | `/postups/[id]` (actions), `/p/[id]` |
+| Postup and join | postup, postup-ask, postup-full, postup-ended, postup-cancelled, joined, requested, ask, dirs, leave, more | `/postups/[id]` (actions) |
 | Post and host | post, posted, live, post-edit, post-already, post-far, endlive | `/post` (actions) |
 | Projects | projects, project, project-new, project-update, project-attach, invite-project | `/projects`, `/projects/new` (actions), `/projects/[id]`, `/projects/[id]/update` (actions), `/projects/agent` |
 | Inbox and social | inbox, activity, chat, me, profile, msg | `/inbox`, `/activity`, `/postups/[id]/chat`, `/me`, `/u/[username]` |
-| Profile, settings, share landings, system states | settings, report, reported, invite, invite-ended, block, delacct | `/settings` (actions), `/report`, `/login` (actions), `/admin/reports` (actions) |
+| Profile, settings, share landings, system states | settings, report, reported, invite, invite-ended, block, delacct | `/p/[id]`, `/settings` (actions), `/report`, `/login` (actions), `/admin/reports` (actions) |
 | Foundation (shared) | tabbar, rail, signin, share | root layout. Already on `/api/session`. |
 | Backend | endpoints in `docs/api-contracts.md`, seed, drizzle | no screens |
 
-`invite-project` is the project landing (`/projects/[id]?s=1`). The Projects agent owns the page. Profile owns the share-link copy and the other landings (`/p/[id]`).
+`/p/[id]` is Profile's. It is the public share landing for a postup (`invite`, `invite-ended`), and it is a different route from the in-app page `/postups/[id]`, which Postup and join owns. The landing's server load also feeds link previews, so replacing it means keeping a preview response, not only the SPA.
+
+`invite-project` is the project page with `?s=1` (`/projects/[id]`). Projects owns that page, including the landing state.
 
 ## Backend
 

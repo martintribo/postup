@@ -67,7 +67,7 @@ export const SCREENS: Screen[] = [
 	{ id: 'reported', title: 'Reported', kind: 'page', group: 'Account & safety', area: 'profile-system', href: null, built: false },
 	{ id: 'invite', title: 'Share link · live postup', kind: 'page', group: 'Share-link landings', area: 'profile-system', href: '/p/[id]', built: true },
 	{ id: 'invite-ended', title: 'Share link · ended', kind: 'page', group: 'Share-link landings', area: 'profile-system', href: '/p/[id]', built: true },
-	{ id: 'invite-project', title: 'Share link · project', kind: 'page', group: 'Share-link landings', area: 'profile-system', href: '/projects/[id]?s=1', built: true },
+	{ id: 'invite-project', title: 'Share link · project', kind: 'page', group: 'Share-link landings', area: 'projects', href: '/projects/[id]?s=1', built: true },
 	{ id: 'tabbar', title: 'Tab bar (phone)', kind: 'tab', group: 'Chrome', area: 'foundation', href: null, built: true },
 	{ id: 'rail', title: 'Rail (desktop)', kind: 'panel', group: 'Chrome', area: 'foundation', href: null, built: true },
 	{ id: 'signin', title: 'Sheet · Sign in', kind: 'sheet', group: 'Sheets', area: 'foundation', href: '/login', built: true },
