@@ -17,6 +17,11 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 ## Behavior
 - Desktop: centered dialog. [FS]
 
+## Pitch [M1051]
+- The first field is the update's Pitch: one line, at most 60 characters, with a counter. Helper: "One line for lists: what's new, like you'd tell a friend." (Martin, Nov 28 2026) [M1051]
+- Lists of recent updates show the pitch, so it has to read on its own: "Corneria II playable", "New crop sprites", "Page 12 inked". [M1051]
+- Open: whether to suggest a pitch from the notes, and whether to nudge a too-long or vague pitch. [M1051]
+
 ## Global rules (every screen)
 ### Home page (/)
 - **`/` is `#home`, called Home.** Two modes on the same URL, no redirect: **Live** (map + Live now) and **Building** (projects first). [M1018b]
@@ -93,6 +98,7 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 
 ### Chrome: Tab bar (phone) · Phase 0
 - Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]
+- Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]
 
 ## Sources cited
 - **F013** — General UX rule: little on screen at a time; drill-down with back button. (Martin, S05 t119u): “In general I want to stick to there is always not much on the screen at at time”

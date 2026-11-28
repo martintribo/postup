@@ -258,6 +258,7 @@ document.getElementById("q").oninput=f;document.getElementById("j").onchange=fun
 sg_write()
 exec(open('gen/states.py').read())
 exec(open('gen/sitemap.py').read())
+exec(open('gen/review.py').read())
 exec(open('gen/flowmap.py').read())
 exec(open('gen/situmap.py').read())
 exec(open('gen/graphview.py').read())

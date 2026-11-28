@@ -28,6 +28,9 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 ## Open
 - Image storage for projects (Vercel Blob?). [TK§4]
 
+## Pitch [M1051]
+- Each update's heading is its pitch (one line, see project-update). [M1051]
+
 ## Global rules (every screen)
 ### Home page (/)
 - **`/` is `#home`, called Home.** Two modes on the same URL, no redirect: **Live** (map + Live now) and **Building** (projects first). [M1018b]
@@ -104,6 +107,7 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 
 ### Chrome: Tab bar (phone) · Phase 0
 - Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]
+- Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]
 
 ## Sources cited
 - **F013** — General UX rule: little on screen at a time; drill-down with back button. (Martin, S05 t119u): “In general I want to stick to there is always not much on the screen at at time”

@@ -1,5 +1,5 @@
 # PostUp site graph
-Site graph (Martin, Oct 25 2026 [M1025]): 42 pages + 9 sheets, 344 site states (page [+ child in a slot] × auth out|in × live (nearby) live|none, Home × tab), 4156 edges from the model (model/: screen links, tab bar and rail chrome slots, events, conditions). A flow is a path of steps, each a link (screen:id) or event that reaches the expected site state. Site-state id: page[+child]@auth.live[.tab]. See model/CONCEPTS.md. [M1031-draft]
+Site graph (Martin, Oct 25 2026 [M1025]): 42 pages + 9 sheets, 344 site states (page [+ child in a slot] × auth out|in × live (nearby) live|none, Home × tab), 4176 edges from the model (model/: screen links, tab bar and rail chrome slots, events, conditions). A flow is a path of steps, each a link (screen:id) or event that reaches the expected site state. Site-state id: page[+child]@auth.live[.tab]. See model/CONCEPTS.md. [M1031-draft]
 
 Site events: postups end; someone goes live; alert arrives; comes back later; postup fills (on postup, postup-ask, joined, requested, invite, postup-full); postup is cancelled (on postup, postup-ask, joined, requested, invite, postup-full); postup ends (on postup, postup-ask, joined, requested, invite, postup-full); someone you follow posts up; network drops (on quiet-feed, loading, home). live = someone live nearby; a postup ending changes only its own page.
 
@@ -12,7 +12,7 @@ States: `home@out.live.live`, `home@out.live.building`, `home@out.none.live`, `h
 - cafe → `cafe` [tap] — only in·live·live, in·none·live, out·live·live, out·none·live
 - Bean Theory → `cafe` [tap] — only in·live·live, out·live·live
 - Grindhouse → `cafe` [tap] — only in·live·live, out·live·live
-- Lantern Tea A D M 3 postups → `cafe` [tap]
+- Lantern Tea A D M 3 postups → `cafe` [tap] — only in·live·building, in·live·live, in·none·live, out·live·building, out·live·live, out·none·live
 - Home → `home` [tap]
 - home → `home` [tap]
 - Inbox → `inbox` [tap]
@@ -23,20 +23,24 @@ States: `home@out.live.live`, `home@out.live.building`, `home@out.none.live`, `h
 - J Jon Live Bean Theory · till 5pm → `postup` [tap] — only in·live·live, out·live·live
 - T → `postup-ask` [tap] — only in·live·live, out·live·live
 - T Tess Live · Ask to join Grindhou → `postup-ask` [tap] — only in·live·live, out·live·live
+- Maya posted up at Bean Theory → `profile` [tap] — only in·none·building, out·none·building
+- Jon posted up at Lot 1 Coffee → `profile` [tap] — only in·none·building, out·none·building
+- Tess posted up at Grindhouse → `profile` [tap] — only in·none·building, out·none·building
 - Star Fox 64 mod → `project` [tap] — only in·live·live, out·live·live
 - Pixel Garden → `project` [tap] — only in·live·live, out·live·live
-- Star Fox 64 mod M Maya · Yesterday → `project` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
-- Pixel Garden T Tess · Tue New crop → `project` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
-- Bus Stop Zine J Jon · Mon Page 12 → `project` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
+- Corneria II playable Star Fox 64 mod · Maya · Yesterday → `project` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
+- New crop sprites Pixel Garden · Tess · Tue → `project` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
+- Page 12 inked Bus Stop Zine · Jon · Mon → `project` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
 - Projects → `projects` [tap]
 - See all projects → `projects` [tap] — only in·live·building, in·none·building, out·live·building, out·none·building
 - Locate → `quiet` [tap] — only in·live·live, in·none·live, out·live·live, out·none·live
 - Nearby → `quiet-feed` [tap]
+- See all on Nearby → `quiet-feed` [tap] — only in·none·building, out·none·building
 - cafe (Google card fails) → `cafe-gfail` [cond] — only in·live·live, in·none·live, out·live·live, out·none·live
 - Bean Theory (Google card fails) → `cafe-gfail` [cond] — only in·live·live, out·live·live
 - Grindhouse (Google card fails) → `cafe-gfail` [cond] — only in·live·live, out·live·live
-- Lantern Tea A D M 3 postups (Google card fails) → `cafe-gfail` [cond]
-- area has no postups → `empty-area` [cond] — only in·none·building, in·none·live, out·none·building, out·none·live
+- Lantern Tea A D M 3 postups (Google card fails) → `cafe-gfail` [cond] — only in·live·building, in·live·live, in·none·live, out·live·building, out·live·live, out·none·live
+- no recent postups nearby → `empty-area` [cond] — only in·none·building, in·none·live, out·none·building, out·none·live
 - Live → `home` [mode]
 - Building → `home` [mode]
 - See map → `home` [mode] — only in·live·building, out·live·building
@@ -147,6 +151,10 @@ States: `empty-area@out.live`, `empty-area@out.none`, `empty-area@in.live`, `emp
 - Post up → `post` [tap]
 - Maya posted up at Bean Theory → `profile` [tap]
 - Jon posted up at Lot 1 Coffee → `profile` [tap]
+- Corneria II playable Star Fox 64 mod · Maya · Yesterday → `project` [tap]
+- New crop sprites Pixel Garden · Tess · Tue → `project` [tap]
+- Page 12 inked Bus Stop Zine · Jon · Mon → `project` [tap]
+- See all projects → `projects` [tap]
 - Projects → `projects` [tap]
 - Nearby → `quiet-feed` [tap]
 - cafe (Google card fails) → `cafe-gfail` [cond]

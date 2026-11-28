@@ -24,13 +24,17 @@ links = [
   { id = "grindhouse", label = "Grindhouse", action = "replace", to = "cafe", when = "live=live,tab=live" },
   { id = "pixel-garden", label = "Pixel Garden", action = "replace", to = "project", when = "live=live,tab=live", since = "projects" },  # phase 2 only [M1035]
   { id = "postup-ask-2", label = "T Tess Live · Ask to join Grindhou", action = "replace", to = "postup-ask", when = "live=live,tab=live", since = "projects" },  # phase 2 only [M1036]
-  { id = "cafe-2", label = "Lantern Tea A D M 3 postups", action = "replace", to = "cafe" },
+  { id = "cafe-2", label = "Lantern Tea A D M 3 postups", action = "replace", to = "cafe", when = "tab=live;live=live,tab=building" },  # Building with nobody live shows Lately around here instead [M1050]
+  { id = "lately-maya", label = "Maya posted up at Bean Theory", action = "replace", to = "profile", when = "live=none,tab=building" },  # [M1050]
+  { id = "lately-jon", label = "Jon posted up at Lot 1 Coffee", action = "replace", to = "profile", when = "live=none,tab=building" },  # [M1050]
+  { id = "lately-tess", label = "Tess posted up at Grindhouse", action = "replace", to = "profile", when = "live=none,tab=building" },  # [M1050]
+  { id = "see-nearby", label = "See all on Nearby", action = "replace", to = "quiet-feed", when = "live=none,tab=building" },  # [M1050]
   { id = "me", label = "S", action = "replace", to = "me", when = "tab=building,auth=in" },  # the avatar is signed-in only (.only-in), found by the auth-aware drift check [M1044]
   { id = "see-map", label = "See map", action = "swap", to = "home", sets = "tab=live", when = "live=live,tab=building", since = "projects" },  # phase 2 only [M1035]
   { id = "see-all-projects", label = "See all projects", action = "replace", to = "projects", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
-  { id = "project", label = "Star Fox 64 mod M Maya · Yesterday", action = "replace", to = "project", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
-  { id = "project-2", label = "Pixel Garden T Tess · Tue New crop", action = "replace", to = "project", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
-  { id = "project-3", label = "Bus Stop Zine J Jon · Mon Page 12", action = "replace", to = "project", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
+  { id = "project", label = "Corneria II playable Star Fox 64 mod · Maya · Yesterday", action = "replace", to = "project", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
+  { id = "project-2", label = "New crop sprites Pixel Garden · Tess · Tue", action = "replace", to = "project", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
+  { id = "project-3", label = "Page 12 inked Bus Stop Zine · Jon · Mon", action = "replace", to = "project", when = "tab=building", since = "projects" },  # phase 2 only [M1035]
   { id = "post-up", label = "Post up", action = "replace", to = "post", when = "live=live,tab=building;live=none,tab=building;live=none,tab=live" },
 ]
 
@@ -108,4 +112,20 @@ lines = [
 section = "Phase versions (ask to join)"
 lines = [
   "Phase 1 version hides the ask-to-join entry points: postup-ask, postup-ask-2; phase 2 keeps them. [M1036]",
+]
+
+[[notes]]
+section = "Nobody live [M1050]"
+lines = [
+  "Two cases when nobody is live (Martin, Nov 28 2026): recent activity nearby → show it; none → rely on projects. [M1050]",
+  "Recent activity nearby (final phase): Building mode opens with \"Lately around here\": this week's real postups near you (who, cafe, project, how many joined, photo), See all on Nearby, then What people are building and Post up. The This week cafe row is dropped there. [M1050]",
+  "No recent activity nearby → `#empty-area` (projects first). [M1050]",
+  "Rows are real past postups, never filler. [TK§2]",
+]
+
+[[notes]]
+section = "Project updates [M1051]"
+lines = [
+  "What people are building shows the latest project updates as rows: the project's icon, the update's pitch in bold, then project · maker · when. Rows fit more real content than cover cards. (Martin, Nov 28 2026) [M1051]",
+  "Every project has an icon (a square thumbnail, from its cover unless the maker picks one). [M1051]",
 ]

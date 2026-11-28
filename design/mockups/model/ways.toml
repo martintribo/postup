@@ -12,7 +12,15 @@ id = "home-none"
 label = "Nobody live nearby"
 when = "Opens / and nobody is live nearby. [M1032] [M1041]"
 users = ["newcomer", "registered"]
-start = { screen = "home", live = "none", tab = "live", url = "/" }
+start = { screen = "home", live = "none", url = "/" }  # tab follows the phase: Live in phases 0-1, Building in the final phase [M1018b] [M1050]
+
+[[ways]]
+id = "home-quiet"
+label = "Nothing recent nearby"
+when = "Opens / and nobody has posted up nearby lately, so there is no recent activity to show. [M1050]"
+users = ["newcomer", "registered"]
+since = "projects"  # the final-phase no-recent-activity screen (projects first) [M1050]
+start = { screen = "empty-area", live = "none", url = "/" }
 
 [[ways]]
 id = "link-live"

@@ -48,7 +48,7 @@ id = "projects"
 label = "Phase 2: Projects"
 badge = "2"
 aliases = ["2", "ph2", "p2", "mvp"]
-add = ["activity", "ask", "invite-project", "postup-ask", "project", "project-attach", "project-new", "project-update", "projects", "requested", "ask-join", "host-approve", "alert-arrives", "followed-goes-live"]
+add = ["activity", "ask", "invite-project", "postup-ask", "project", "project-attach", "project-new", "project-update", "projects", "requested", "ask-join", "host-approve", "alert-arrives", "followed-goes-live", "home-quiet"]
 hide = []
 replace = [
   { of = "inbox", note = "One list becomes Chats | Activity tabs. [M1033] [M1035]" },

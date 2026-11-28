@@ -8,13 +8,17 @@ slots = [
   { name = "rail", kind = "panel", device = "desktop", accepts = ["rail"] },
 ]
 links = [
-  { id = "cafe", label = "", action = "replace", to = "cafe" },
-  { id = "me", label = "S", action = "replace", to = "me" },
+  { id = "cafe", label = "", action = "replace", to = "cafe", until = "share-and-chat" },  # map pins; the final phase has no map [M1050] [F044]
+  { id = "me", label = "S", action = "replace", to = "me", when = "auth=in" },  # signed-in only (.only-in)
   { id = "post", label = "Stories Cafe 0.3 mi", action = "replace", to = "post" },
   { id = "post-2", label = "Lot 1 Coffee 0.6 mi", action = "replace", to = "post" },
   { id = "post-up", label = "Post up", action = "replace", to = "post" },
-  { id = "maya", label = "Maya posted up at Bean Theory", action = "replace", to = "profile" },  # [M1032]
-  { id = "jon", label = "Jon posted up at Lot 1 Coffee", action = "replace", to = "profile" },  # [M1032]
+  { id = "maya", label = "Maya posted up at Bean Theory", action = "replace", to = "profile", until = "share-and-chat" },  # [M1032]; the final phase has no recent activity here [M1050]
+  { id = "jon", label = "Jon posted up at Lot 1 Coffee", action = "replace", to = "profile", until = "share-and-chat" },  # [M1032]; [M1050]
+  { id = "project", label = "Corneria II playable Star Fox 64 mod · Maya · Yesterday", action = "replace", to = "project", since = "projects" },  # projects first [M1050]
+  { id = "project-2", label = "New crop sprites Pixel Garden · Tess · Tue", action = "replace", to = "project", since = "projects" },  # [M1050]
+  { id = "project-3", label = "Page 12 inked Bus Stop Zine · Jon · Mon", action = "replace", to = "project", since = "projects" },  # [M1050]
+  { id = "see-all-projects", label = "See all projects", action = "replace", to = "projects", since = "projects" },  # [M1050]
 ]
 
 [[notes]]
@@ -47,4 +51,19 @@ lines = [
 section = "Open"
 lines = [
   "A fallback list of good cafes for empty areas. [TK§4]",
+]
+
+[[notes]]
+section = "Final phase [M1050]"
+lines = [
+  "Final phase: this is the no-recent-activity case (Martin, Nov 28 2026). No map. \"Nobody's posted up near Echo Park yet\", then What people are building around the city (closest first, labelled with area and distance), See all projects, then \"Working nearby today?\" and Post up. [M1050] [F044] [F043]",
+  "No suggested cafes in the final phase: there is no good way to pick good cafes to post up at automatically (Martin, Nov 28 2026). The poster picks the place in Post. [M1053]",
+  "Phases 0-1 keep the earlier screen: map, Recently nearby, cafes to be the first. [M1032] [M1034]",
+  "Open: what counts as recent activity nearby (for example any postup within about a mile in the last 7 days) is not decided. [M1050]",
+]
+
+[[notes]]
+section = "Project updates [M1051]"
+lines = [
+  "Projects show as latest-update rows (icon, pitch, project · maker · when · area and distance). [M1051]",
 ]

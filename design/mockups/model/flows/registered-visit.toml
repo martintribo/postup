@@ -242,27 +242,30 @@ follow = "follow-maker"
 live = "live"
 
 # ---- nobody live nearby (was Nobody live nearby, signed in) ----
+# Phases 0-1: arrives with nobody live (Live mode), no postups nearby, looks at a past postup on the area screen. [M1032]
 [[outcomes]]
 id = "nobody"
-result = "drop:saw-post-invite"  # [M1044]
+result = "drop:saw-post-invite"
 label = "Looks at past postups"
 at = 0
 way = "home-none"
 situation = "rg-nobody-live"
+since = "post-and-join"
+until = "share-and-chat"  # the final phase: nobody-recent, nobody-quiet [M1050]
 aliases = ["empty-area"]
 
 [[outcomes.steps]]
 arrive = "arrives at /"
 expect = "home@in.none.live"
 thought = "Nobody around right now"
-shows = "Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]"
+shows = "Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]"
 
 [[outcomes.steps]]
 event = "empty-area"
-act = "area has no postups"
+act = "no postups nearby"
 expect = "empty-area@in.none"
 thought = "What happens around here?"
-shows = "Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. Projects nearby are phase 2. [M1034] [M1032]"
+shows = "Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. [M1034] [M1032]"
 
 [[outcomes.steps]]
 link = "empty-area:maya"
@@ -278,6 +281,94 @@ expect = "empty-area@in.none"
 thought = "Back to the area"
 shows = "The empty-area screen again. [M1032]"
 
+# ---- final phase: nobody live, recent activity nearby: Home leads with it (Martin, Nov 28 2026) [M1050] ----
+[[outcomes]]
+id = "nobody-recent"
+result = "drop:saw-post-invite"
+label = "Looks at this week's postups"
+at = 0
+way = "home-none"
+situation = "rg-nobody-live"
+since = "projects"
+when = "Nobody is live, but people posted up nearby this week. [M1050]"
+
+[[outcomes.steps]]
+arrive = "arrives at /"
+expect = "home@in.none.building"
+thought = "Nobody around right now, but people were here this week"
+shows = "Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]"
+
+[[outcomes.steps]]
+link = "home:lately-maya"
+act = "taps Maya posted up at Bean Theory"
+expect = "profile@in.none"
+thought = "Who comes here?"
+shows = "Maya's profile: regular cafes, past postups. [FS] [M1032]"
+
+[[outcomes.steps]]
+link = "profile:back"
+act = "taps Back"
+expect = "home@in.none.building"
+thought = "Back to Home"
+shows = "Home again: Lately around here, then What people are building. [M1050]"
+
+# ---- final phase: nobody live, posts up themselves (from the Building-mode start) [M1050] ----
+[[outcomes]]
+id = "nobody-post-final"
+result = "goal:posted-up"
+label = "Is the first today"
+from = "nobody-recent"
+at = 1
+since = "projects"
+situation = "rg-posting"
+when = "Nobody's live, so they post up themselves. [M1032] [M1044] [M1050]"
+
+[[outcomes.steps]]
+use = "post-now"
+via = "home:post-up"
+live = "none"
+
+# ---- final phase: nothing recent nearby (its own way in), projects first [M1050] ----
+[[outcomes]]
+id = "nobody-quiet"
+result = "goal:project"
+label = "Nothing recent nearby: follows a maker"
+at = 0
+way = "home-quiet"
+situation = "rg-nobody-live"
+since = "projects"
+
+[[outcomes.steps]]
+arrive = "arrives at /"
+expect = "empty-area@in.none"
+thought = "Is anyone using this?"
+shows = "Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044]"
+
+[[outcomes.steps]]
+link = "empty-area:project"
+act = "taps Star Fox 64 mod"
+expect = "project@in.none"
+thought = "People do use this"
+shows = "The project page: maker, updates, where they post up. [M1050]"
+
+[[outcomes.steps]]
+use = "follow-maker"
+live = "none"
+
+[[outcomes]]
+id = "quiet-post"
+result = "goal:posted-up"
+label = "Nothing recent nearby: is the first"
+from = "nobody-quiet"
+at = 1
+since = "projects"
+when = "Nothing recent nearby, so they post up and are the first. [M1050]"
+
+[[outcomes.steps]]
+use = "post-now"
+via = "empty-area:post-up"
+live = "none"
+
 [[outcomes]]
 id = "nobody-post"
 result = "goal:posted-up"  # [M1044]
@@ -285,6 +376,7 @@ situation = "rg-posting"
 label = "Is the first today"
 from = "nobody"
 at = 1
+since = "post-and-join"  # walked from the phase 0-1 start [M1050]
 when = "Nobody's live, so they post up themselves. [M1032] [M1044]"
 
 [[outcomes.steps]]
@@ -297,7 +389,7 @@ id = "builds-project"
 result = "goal:project"  # [M1044]
 situation = "rg-projects"
 label = "Starts a project"
-from = "nobody"
+from = "nobody-recent"  # the final-phase start (Building mode) [M1050]
 at = 1
 since = "projects"  # projects are phase 2 [M1034]
 when = "Nobody's live; works on their own project: create it, post an update, post up for it (was Project builder). [M1024] [M1044]"

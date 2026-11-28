@@ -92,10 +92,12 @@ def goal_available(goal: dict, phase) -> bool:
     return M.in_phase(goal, phase)
 
 
-def match_entry(fl, fid, way, auth: str):
-    """Map a way-in to the flow's entry by comparing start states (way field is not reliable on expanded outcomes)."""
+def match_entry(fl, fid, way, auth: str, phase=None):
+    """Map a way-in to the flow's entry by comparing start states (way field is not reliable on expanded outcomes).
+    With a phase, skip entries that do not exist in it (a phase 0-1 start and a final-phase start can share a way) [M1050]."""
     want = M.way_start(way, auth)
     ENT = M.goal_entries(fl, fid)
+    first = None  # a matching entry from another phase: used only when none matches in this phase
     for entry, ks in ENT.items():
         st = fl[ks[0]].get("start") or {}
         if st.get("screen") != want.get("screen"):
@@ -106,8 +108,11 @@ def match_entry(fl, fid, way, auth: str):
             continue
         if want.get("tab") and st.get("tab") and st.get("tab") != want.get("tab"):
             continue
+        if phase is not None and not M.in_phase(fl[ks[0]], phase):
+            first = first or (entry, ks)
+            continue
         return entry, ks
-    return None, []
+    return first or (None, [])
 
 
 def build_spread(sc, fl, US, WAYS, GS, cfg) -> dict:
@@ -300,7 +305,7 @@ def check_case(sc, fl, US, WAYS, GS, case: dict) -> dict:
         out.update(status="passed", detail="way holds this goal on arrival")
         return out
 
-    entry, ks = match_entry(fl, fid, way, ud["auth"])
+    entry, ks = match_entry(fl, fid, way, ud["auth"], phase)
     if not ks:
         out.update(status="failed", detail=f"no flow entry matches way {way_id} on {fid}", classification_hint="missing-path")
         return out

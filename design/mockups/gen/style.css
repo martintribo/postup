@@ -197,3 +197,16 @@ h1,h2,h3,p{margin:0}h1{font-size:var(--t-xl);font-weight:800;letter-spacing:-.02
 /* phase-1 one-list inbox [M1033] */
 .lrow .ir{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.udot{width:9px;height:9px;border-radius:50%;background:#10a364;display:block}.sysl{color:#10a364;font-weight:600}
 /* per-phase visibility CSS is generated from phases.toml at build time [M1047-draft] */
+
+/* Home, nobody live, recent activity nearby [M1050] */
+.hlate{display:flex;flex-direction:column;gap:var(--s2)}.hlate .grp{margin:0}.hlr{align-items:center}.hlt{width:56px;height:42px;border-radius:8px;object-fit:cover;flex:none;margin-left:auto}.hnear{align-self:stretch}
+[data-device=desktop] .hnear{align-self:flex-start}
+
+/* project update rows: icon + pitch [M1051] */
+.ups{margin:0}.urow{align-items:center}.uic{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(0,0,0,.06)}.urow b{font-size:15px;line-height:1.25}.hups{margin:-8px 0 0}.upc{margin:6px 2px 0}
+
+/* Projects: Updates (Top) | Browse [M1052] */
+.ptabs{display:flex;border:1px solid var(--n100,#e6e4de);border-radius:999px;padding:3px;gap:3px;background:var(--n50,#f4f3ef)}.ptabs button{flex:1;padding:8px 0;border-radius:999px;font-weight:700;font-size:14px;color:var(--n500,#6b6b67);background:none;border:0}.ptabs button.on{background:#fff;color:var(--n900,#232322);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ptp{display:flex;flex-direction:column;gap:var(--s3,12px)}.ptp[hidden]{display:none}.psort{display:flex;align-items:center;gap:8px}
+.ucard{background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:16px;overflow:hidden;cursor:pointer}.ucimg{display:block;width:100%;aspect-ratio:2/1;object-fit:cover}.ucard .urow{padding:10px 12px}
+[data-device=desktop] .ptp[data-t=up]{max-width:720px}

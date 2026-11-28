@@ -15,11 +15,11 @@ Player: /mockups/flows/following.html
 1. **profile@in.none** · user: Likes someone's work · action: opens a profile · edge: entry
    - Follow → Following. [FS]
    - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), **project@in.none** (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: registered-visit--nobody step 3 (if Who comes here?)
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-quiet step 3 (if Who makes this?), registered-visit--nobody-recent step 2 (if Who comes here?)
 2. **project@in.none** · user: Wants to see what else is being built · action: taps Maya's project · edge: tap: Star Fox 64 mod Updated yesterday
    - Profile has no tab bar (as in the app), so: project first, then the Projects tab. [M1031-draft]
    - next site states: back (Back), project-new@in.none (New), profile@in.none (Maya), project-update@in.none (Update), project-attach@in.none (Post up), cafe@in.none (Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home), **projects@in.none** (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: registered-visit--builds-project step 4 (if Project exists)
+   - enterable flows: registered-visit--builds-project step 4 (if Project exists), registered-visit--nobody-quiet step 2 (if People do use this)
 3. **projects@in.none** · user: Wants to see who they follow · action: taps Projects · edge: tap: Projects
    - Projects → Following filter. [FS] [R32]
    - next site states: project-new@in.none (New project), project@in.none (Star Fox 64 mod M Maya · Yesterday), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home)
@@ -34,8 +34,10 @@ Player: /mockups/flows/following.html
    - enterable flows: registered-visit step 2 (if Found someone), registered-visit--cancelled step 2 (if Found someone), registered-visit--ended step 2 (if Found someone), registered-visit--report step 2 (if Found someone), registered-visit--full step 2 (if Found someone), registered-visit--link-ended step 4 (if Could go to this one), desktop-browse step 2 (if Checking one postup)
 
 ## Connected flows [M1025]
+- `registered-visit--nobody-quiet`: branch out at step 1→3, step 2→2; merge in at step 1 (from its step 3), step 2 (from its step 2)
 - `registered-visit--builds-project`: branch out at step 2→4, step 3→2; merge in at step 2 (from its step 4), step 3 (from its step 2)
 - `registered-visit--nobody`: branch out at step 1→3; merge in at step 1 (from its step 3)
+- `registered-visit--nobody-recent`: branch out at step 1→2; merge in at step 1 (from its step 2)
 - `ask-join`: branch out at step 4→4; merge in at step 4 (from its step 4)
 - `catch-up`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `registered-visit`: branch out at step 5→2; merge in at step 5 (from its step 2)

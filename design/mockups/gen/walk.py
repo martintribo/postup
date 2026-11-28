@@ -47,7 +47,7 @@ for _u,_ud in USERS_D.items():
             if _u not in _w.get('users',[]): continue
             s=MW.way_start(_w,_ud['auth']); sp=PH_S.get(s['screen'])
             st=dict(root=s['screen'],kids=[],auth=s['auth'],live=s['live'],tab=None,device='phone',phase=_ph,cont=None)
-            if st['root']=='home': st['tab']=s.get('tab') if (not MW.has_rule(_ph,'no-building-mode') or s.get('tab')=='live') else 'live'
+            if st['root']=='home': st['tab']=(s.get('tab') or MW.dmode(s['live'],_ph)) if (not MW.has_rule(_ph,'no-building-mode') or s.get('tab')=='live') else 'live'  # no tab on the way: the phase default [M1050]
             ok=MW.in_phase(_w,_ph) and MW.in_phase({'since':sp},_ph)
             ways.append(dict(id=_wid,l=_w.get('label',_wid),w=_w.get('when',''),hold=_w.get('holds',[]),n=node(st) if ok else -1,ok=ok))
         while q:

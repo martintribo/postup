@@ -31,7 +31,7 @@ Player: /mockups/flows/first-visit--ended-project.html
 5. **profile+signin@out.live** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
    - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
    - next site states: profile@out.live (close), **profile@in.live** (Continue with Apple)
-   - enterable flows: first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next)
+   - enterable flows: first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-quiet step 4 (if Wants to see what Maya makes next)
 6. **profile@in.live** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
    - Signed in and following Maya. [FS] [M1042]
    - next site states: back (Back), profile+more@in.live (More), postup@in.live (Live at Bean Theory Till 4pm · Sta), cafe@in.live (Bean Theory), home@in.live.live (home), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod Updated yesterday), projects@in.live (Projects), cafe-gfail@in.live (Bean Theory (Google card fails))
@@ -41,6 +41,7 @@ Player: /mockups/flows/first-visit--ended-project.html
 - `first-visit`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--not-now`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--nobody-project`: branch out at step 5→5; merge in at step 5 (from its step 5)
+- `first-visit--nobody-quiet`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--ended-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--follow-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--hosting-project`: branch out at step 6→3; merge in at step 6 (from its step 3)

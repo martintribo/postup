@@ -11,6 +11,7 @@ assert '<span>Map</span>' not in DESK and not any('<span>Map</span></a>' in v fo
 def hsw(on,cls=''):
     return (f'<span class="hsw {cls}" role="tablist"><button class="{"on" if on=="live" else ""}" onclick="setHome(\'live\')">Live</button>'
             f'<button class="{"on" if on=="building" else ""}" onclick="setHome(\'building\')">Building</button></span>')
+UP3=urow('sf64','Star Fox 64 mod','Corneria II playable','MK','Yesterday')+urow('pixel','Pixel Garden','New crop sprites','TS','Tue')+urow('sketch','Bus Stop Zine','Page 12 inked','JR','Mon')
 PC3=pcard("Star Fox 64 mod","MK","sf64","Corneria II playable","Yesterday","Bean Theory",2)+pcard("Pixel Garden","TS","pixel","New crop sprites","Tue","Grindhouse",1)+pcard("Bus Stop Zine","JR","sketch","Page 12 inked","Mon","Bean Theory",2)
 THISWEEK=f'<div class="lrow" onclick="go(\'cafe\')"><span class="ci">{I("coffee",20)}</span><div class="lm"><b>Lantern Tea</b><div class="l2">{stack(["AL","DN","MK"],20)} 3 postups</div></div>{I("chev",18,"mu")}</div>'
 HWEL=f'<div class="welcome hwel"><span class="ci sm">{I("coffee",16)}</span><p>Post up at a cafe. See who\'s working nearby.</p><button class="ib" onclick="this.parentNode.remove()" aria-label="Dismiss">{I("x",18)}</button></div>'
@@ -27,14 +28,22 @@ ml=re.sub(r'<div class="sp-h"><h2>Live now</h2>.*?(?=<div class="sp-h" style="ma
  f'<div class="hinv"><h2>Working somewhere today?</h2><p class="mu sm">Post up and people nearby will see you on the map.</p><button class="btn" onclick="go(\'post\')">{I("plus",18)} Post up</button></div>',ml,count=1,flags=re.S)
 assert 'Live now' not in ml and 'hinv' in ml
 S['home--map-none']=ml.replace('hsw-ph','hsw-ph').replace('class="on" onclick="setHome(\'live\')"','class="on" onclick="setHome(\'live\')"')
+# Nobody live but recent activity nearby: lead with what happened lately (Martin, Nov 28 2026) [M1050]
+def _late(k,name,cafe,when,proj,n,img):
+    return (f'<div class="lrow hlr" onclick="go(\'profile\')">{av(k,36)}<div class="lm"><b class="sm">{name} posted up at {cafe}</b>'
+            f'<span class="xs mu">{when} · {proj} · {n} joined</span></div><img class="hlt" src="img/{img}.svg" alt=""></div>')
+HLATE=(f'<div class="hlate"><div class="hbh"><h1>Lately around here</h1><a class="lnk sm" href="#quiet-feed">See all</a></div>'
+       f'<p class="mu sm">Nobody\'s posted up yet today. This week near you:</p><div class="grp">'
+       +_late('MK','Maya','Bean Theory','Tue','Star Fox 64 mod',3,'sf64')+_late('JR','Jon','Lot 1 Coffee','Mon','Bus Stop Zine',2,'sketch')+_late('TS','Tess','Grindhouse','Sun','Pixel Garden',1,'pixel')
+       +f'</div><a class="btn sec hnear" href="#quiet-feed">{I("list",18)} See all on Nearby</a></div>')
 # Building mode
 def bld(banner):
     bn=(f'<div class="hban"><span class="dot"></span><span>{av("MK",22)} <b>Maya</b> just posted up nearby</span><button class="lnk sm" onclick="setHome(\'live\')">See map</button></div>' if banner else '')
     return f'''<header class="nb hnb"><b class="brand2">{I("coffee",16)} postup</b>{hsw("building")}<span class="nr"><a class="ib only-in" href="#me" aria-label="Profile">{av("ME",30)}</a></span></header><div class="pad hbld">
-{bn}{HWEL}<div class="hbh"><h1>What people are building</h1><a class="lnk sm" href="#projects">See all projects</a></div>
-<div class="pgrid hpg">{PC3}</div><a class="btn sec hall" href="#projects">{I("folder",18)} See all projects</a>
+{bn}{HWEL}{"" if banner else HLATE}<div class="hbh"><h1>What people are building</h1><a class="lnk sm" href="#projects">See all projects</a></div>
+<p class="mu sm hups">Latest updates</p><div class="grp ups">{UP3}</div><a class="btn sec hall" href="#projects">{I("folder",18)} See all projects</a>
 <button class="btn lg hpost" onclick="go('post')">{I("plus",18)} Post up</button>
-<div class="grp hwk"><h3 class="sh">This week</h3>{THISWEEK}</div></div>{nav("m")}'''
+{f'<div class="grp hwk"><h3 class="sh">This week</h3>{THISWEEK}</div>' if banner else ''}</div>{nav("m")}'''
 S['home--bld']=bld(False); S['home--bld-live']=bld(True)
 FULL+=['home--bld','home--bld-live']
 # Comparison: projects card floating over a dimmed map (alternative, not chosen)

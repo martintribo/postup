@@ -42,7 +42,7 @@ S['project']=S['project'].replace('by <span class="cl" onclick="go(\'postup\')">
 fl=['nearby following','nearby','nearby following','nearby']
 parts=S['projects'].split('<article class="fc pc"')
 S['projects']=parts[0]+''.join(f'<article data-f="{fl[i]}" class="fc pc"'+p for i,p in enumerate(parts[1:]))
-S['projects']=S['projects'].replace('<div class="chips pchips">','<div class="chips pchips" onclick="pfilter(event)">').replace('<button class="chip on">Nearby</button><button class="chip">Following</button><button class="chip">Mine</button>','<button class="chip on" data-f="nearby">Nearby</button><button class="chip" data-f="following">Following</button><button class="chip" data-f="mine">Mine</button>')
+S['projects']=S['projects'].replace('<div class="chips pchips">','<div class="chips pchips" data-local onclick="pfilter(event)">').replace('<button class="chip on">Nearby</button><button class="chip">Following</button><button class="chip">Mine</button>','<button class="chip on" data-f="nearby">Nearby</button><button class="chip" data-f="following">Following</button><button class="chip" data-f="mine">Mine</button>')
 S['projects']=S['projects'].replace('</div></div><nav',f'<div class="estate pempty" hidden><span class="ci pj">{I("folder",22)}</span><h2>No projects yet</h2><p class="mu">Add what you\'re working on so people know what to ask about.</p><a class="btn" href="#project-new">{I("plus",18)} New project {LOCK}</a></div></div></div><nav',1)
 # post form: where sheet + join setting
 S['post']=S['post'].replace('<div class="field" onclick="cyc()">','<div class="field" onclick="go(\'where\')">')
@@ -109,12 +109,20 @@ S['invite-ended']=f'''<header class="nb"><span class="ib"></span><b class="brand
 
 # ---------- empty area ----------
 ep=pin_cafe(30,36)+pin_cafe(66,54)+pin_cafe(50,22)
-S['empty-area']=f'''<div class="hm">{mapblock("380px",ep,f'<div class="mtop"><span class="brand">{I("pin",16)} Echo Park</span><a class="ib fl" href="#me" aria-label="Profile">{av("ME",30)}</a></div>')}
+# Empty area: phases 0-1 show recent postups then cafes [M1032] [M1034]; the final phase is the no-recent-activity case:
+# projects first, no map, then a plain Post up; no suggested cafes, we can't pick good ones automatically (Martin, Nov 28 2026) [M1050] [M1053] [F044] [F043]
+S['empty-area']=f'''<div class="hm until-share-and-chat">{mapblock("380px",ep,f'<div class="mtop"><span class="brand">{I("pin",16)} Echo Park</span><a class="ib fl only-in" href="#me" aria-label="Profile">{av("ME",30)}</a></div>')}
 <section class="sheet-p"><span class="grab"></span><div class="sp-h"><h2>Nobody's live nearby</h2></div><p class="mu sm">No one is posted up around Echo Park right now. Here's what people did nearby lately.</p>
 <h3 class="sh">Recently nearby</h3><div class="grp"><div class="lrow" onclick="go('profile')">{av('MK',32)}<div class="lm"><b class="sm">Maya posted up at Bean Theory</b><span class="xs mu">Tue · 3 joined</span></div></div><div class="lrow" onclick="go('profile')">{av('JR',32)}<div class="lm"><b class="sm">Jon posted up at Lot 1 Coffee</b><span class="xs mu">Mon · 2 joined</span></div></div></div>
 <h3 class="sh">Be the first here today</h3>
 {cafe_row('Stories Cafe','0.3 mi').replace("pick(","postAt(")}{cafe_row('Lot 1 Coffee','0.6 mi').replace("pick(","postAt(")}
-<button class="btn" onclick="go('post')">{I("plus",18)} Post up</button></section></div>{nav("m")}'''
+<button class="btn" onclick="go('post')">{I("plus",18)} Post up</button></section></div><div class="since-projects"><header class="nb hnb"><b class="brand2">{I("coffee",16)} postup</b><span></span><span class="nr"><a class="ib only-in" href="#me" aria-label="Profile">{av("ME",30)}</a></span></header>
+<div class="pad hbld eqa"><div class="hbh"><h1>Nobody's posted up near Echo Park yet</h1><a class="lnk sm" href="#projects">See all projects</a></div>
+<p class="mu">Here's what people are building around LA. Follow a project to hear when its maker posts up near you.</p>
+<div class="grp ups">{urow('sf64','Star Fox 64 mod','Corneria II playable','MK','Yesterday','Silver Lake · 2.1 mi')}{urow('pixel','Pixel Garden','New crop sprites','TS','Tue','Venice · 6 mi')}{urow('sketch','Bus Stop Zine','Page 12 inked','JR','Mon','Highland Park · 4 mi')}</div>
+<a class="btn sec hall" href="#projects">{I("folder",18)} See all projects</a>
+<h3 class="sh">Working nearby today?</h3><p class="mu sm">Post up from wherever you are and people around Echo Park can join you.</p>
+<button class="btn lg hpost" onclick="go('post')">{I("plus",18)} Post up</button></div></div>{nav("m")}'''
 
 # ---------- cafe google fail ----------
 S['cafe-gfail']=S['cafe'].replace(re.search(r'<div class="gcard">.*?</div></div></div>',S['cafe'],re.S).group(0),
@@ -218,6 +226,26 @@ DESK=f'''<aside class="rail"><a class="rlogo" href="#home">{I("coffee",22)}</a>{
 # projects welcome + project invite landing
 PW=f'<div class="welcome pwel"><span class="ci sm pj">{I("folder",16)}</span><p>See what people are building. Follow along or post up to work on yours.</p><button class="ib" onclick="this.parentNode.remove()" aria-label="Dismiss">{I("x",18)}</button></div>'
 S['projects']=S['projects'].replace('<div class="hero">',PW+'<div class="hero">',1)
+# Projects opens on Updates: a "Top" feed mixing interesting and recent project updates; Browse keeps the project cards
+# and filters (Martin, Nov 28 2026) [M1052]. Rows use the update's pitch [M1051].
+def ucard(img,icon,proj,pitch,k,when,sig):
+    return (f'<article class="ucard" onclick="go(\'project\')"><img class="ucimg" src="img/{img}.svg" alt="">'
+            f'<div class="lrow urow"><img class="uic" src="img/{icon}.svg" alt=""><div class="lm"><b>{pitch}</b>'
+            f'<span class="xs mu">{proj} · {P[k][0]} · {when} · {sig}</span></div></div></article>')
+def urow2(icon,proj,pitch,k,when,sig):
+    return urow(icon,proj,pitch,k,when,sig)
+UPD=(f'<div class="ptp" data-t="up"><div class="psort"><span class="chip on">Top</span><span class="mu xs">Interesting and recent updates this week</span></div>'
+     +ucard('sf64','sf64','Star Fox 64 mod','Corneria II playable','MK','Yesterday','24 following')
+     +ucard('table2','table2','Lantern Lights','First light-up test works','AL','Sun','9 following')
+     +'<div class="grp ups">'
+     +urow2('pixel','Pixel Garden','New crop sprites','TS','Tue','15 following')
+     +urow2('sketch','Bus Stop Zine','Page 12 inked','JR','Mon','6 following')
+     +urow2('sf64','Star Fox 64 mod','Ship models imported','MK','Oct 9','24 following')
+     +'</div></div>')
+PTABS='<div class="ptabs" role="tablist" data-local onclick="ptab(event)"><button class="on" data-t="up">Updates</button><button data-t="br">Browse</button></div>'
+S['projects']=S['projects'].replace('<div class="hero">',PTABS+UPD+'<div class="ptp" data-t="br" hidden><div class="hero">',1)
+S['projects']=S['projects'].replace('</div></div></div><nav','</div></div></div></div><nav',1)
+
 S['invite-project']=f'''<header class="nb"><span class="ib"></span><b class="brand2">{I("coffee",16)} postup</b><span class="nr"></span></header><div class="pad done inv">
 <img class="invimg" src="img/sf64.svg" alt=""><div class="pair">{av('MK',56)}</div><h1>Maya is building Star Fox 64 mod</h1><p class="mu">See updates, follow, or join her next postup.</p>
 <a class="btn" href="#project">See updates</a><button class="btn sec" onclick="go('join-signin')">Follow {LOCK}</button><a class="lnk sm" href="#profile">Next postup: weekdays at Bean Theory</a>

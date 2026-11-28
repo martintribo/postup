@@ -28,4 +28,5 @@ lines = [
 section = "Phase 0"
 lines = [
   "Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]",
+  "Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]",
 ]

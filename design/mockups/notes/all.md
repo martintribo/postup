@@ -82,6 +82,7 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 
 ### Chrome: Tab bar (phone) · Phase 0
 - Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]
+- Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]
 
 
 ---
@@ -147,6 +148,16 @@ URL: /mockups/?style=fresh&device=phone#home  ·  desktop: /mockups/?style=fresh
 
 ### Phase versions (ask to join)
 - Phase 1 version hides the ask-to-join entry points: postup-ask, postup-ask-2; phase 2 keeps them. [M1036]
+
+### Nobody live [M1050]
+- Two cases when nobody is live (Martin, Nov 28 2026): recent activity nearby → show it; none → rely on projects. [M1050]
+- Recent activity nearby (final phase): Building mode opens with "Lately around here": this week's real postups near you (who, cafe, project, how many joined, photo), See all on Nearby, then What people are building and Post up. The This week cafe row is dropped there. [M1050]
+- No recent activity nearby → `#empty-area` (projects first). [M1050]
+- Rows are real past postups, never filler. [TK§2]
+
+### Project updates [M1051]
+- What people are building shows the latest project updates as rows: the project's icon, the update's pitch in bold, then project · maker · when. Rows fit more real content than cover cards. (Martin, Nov 28 2026) [M1051]
+- Every project has an icon (a square thumbnail, from its cover unless the maker picks one). [M1051]
 
 ---
 
@@ -408,6 +419,9 @@ URL: /mockups/?style=fresh&device=phone#project  ·  desktop: /mockups/?style=fr
 ### Open
 - Image storage for projects (Vercel Blob?). [TK§4]
 
+### Pitch [M1051]
+- Each update's heading is its pitch (one line, see project-update). [M1051]
+
 ---
 
 ## Projects (`projects`)
@@ -430,6 +444,11 @@ URL: /mockups/?style=fresh&device=phone#projects  ·  desktop: /mockups/?style=f
 
 ### Copy
 - Drawn empty heading "No projects yet" reads like the banned empty copy; check against the no-empty-copy rule. [F035] [R4]
+
+### Updates and Browse [M1052]
+- Projects opens on Updates; Browse keeps the project cards with Nearby, Following and Mine. Home's See all projects lands on Updates too. (Martin, Nov 28 2026) [M1052]
+- Updates is sorted Top: a mix of interesting and recent updates this week. The first few show the update's image; the rest are rows with the project icon, the pitch, and project · maker · when · followers. [M1052] [M1051]
+- Open: what counts as interesting for Top (follows, joins at the postups, recency) is not decided. [M1052]
 
 ---
 
@@ -460,6 +479,11 @@ URL: /mockups/?style=fresh&device=phone#project-update  ·  desktop: /mockups/?s
 
 ### Behavior
 - Desktop: centered dialog. [FS]
+
+### Pitch [M1051]
+- The first field is the update's Pitch: one line, at most 60 characters, with a counter. Helper: "One line for lists: what's new, like you'd tell a friend." (Martin, Nov 28 2026) [M1051]
+- Lists of recent updates show the pitch, so it has to read on its own: "Corneria II playable", "New crop sprites", "Page 12 inked". [M1051]
+- Open: whether to suggest a pitch from the notes, and whether to nudge a too-long or vague pitch. [M1051]
 
 ---
 
@@ -725,6 +749,15 @@ URL: /mockups/?style=fresh&device=phone#empty-area  ·  desktop: /mockups/?style
 
 ### Open
 - A fallback list of good cafes for empty areas. [TK§4]
+
+### Final phase [M1050]
+- Final phase: this is the no-recent-activity case (Martin, Nov 28 2026). No map. "Nobody's posted up near Echo Park yet", then What people are building around the city (closest first, labelled with area and distance), See all projects, then "Working nearby today?" and Post up. [M1050] [F044] [F043]
+- No suggested cafes in the final phase: there is no good way to pick good cafes to post up at automatically (Martin, Nov 28 2026). The poster picks the place in Post. [M1053]
+- Phases 0-1 keep the earlier screen: map, Recently nearby, cafes to be the first. [M1032] [M1034]
+- Open: what counts as recent activity nearby (for example any postup within about a mile in the last 7 days) is not decided. [M1050]
+
+### Project updates [M1051]
+- Projects show as latest-update rows (icon, pitch, project · maker · when · area and distance). [M1051]
 
 ---
 
@@ -1363,25 +1396,25 @@ Player: /mockups/flows/first-visit--already-posted.html
 
 ### Steps
 1. **home@out.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), **post@out.none** (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), empty-area@out.none (area has no postups), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: first-visit--nobody step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now), first-visit--nobody-project step 1 (if Nobody around right now)
+   - Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]
+   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), **post@out.none** (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), empty-area@out.none (no recent postups nearby), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--nobody step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now)
 2. **post@out.none** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.none** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.none (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 3. **where@out.none** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.none (Post up), **where-search@out.none** (Search cafes), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--post step 3 (if Not at the nearest cafe), first-visit--too-far step 3 (if Not at the nearest cafe)
+   - enterable flows: first-visit--post step 3 (if Not at the nearest cafe), first-visit--too-far step 3 (if Not at the nearest cafe), first-visit--post-final step 3 (if Not at the nearest cafe), first-visit--quiet-post step 3 (if Not at the nearest cafe)
 4. **where-search@out.none** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.none (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.none** (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 5. **where-search+signin@out.none** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.none (close), where-search@in.none (Continue with Apple), posted@in.none (signs in → continues), **post-already@in.none** (signs in → continues (you already have a live postup)), post-far@in.none (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 6. **post-already@in.none** · user: Forgot they're already live at Lot 1 · action: posts · edge: tap: Continue with Apple (you already have a live postup)
    - You're already posted up at Lot 1 Coffee, with View your postup. [M1039]
    - next site states: back (Back), **live@in.none** (View your postup), home@in.none.live (Back to map), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Back to map), projects@in.none (Projects)
@@ -1397,18 +1430,19 @@ Player: /mockups/flows/first-visit--already-posted.html
 - `first-visit--live-too-far`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--ended-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
 - `first-visit--link-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
+- `first-visit--post-final`: branch out at step 5→5; merge in at step 2 (from its step 2)
+- `first-visit--quiet-post`: branch out at step 5→5; merge in at step 2 (from its step 2)
 - `registered-visit--already-posted`: branch out at step 6→3; merge in at step 6 (from its step 3)
 - `registered-visit--post`: branch out at step 7→4; merge in at step 7 (from its step 4)
 - `host-approve`: branch out at step 7→2; merge in at step 7 (from its step 2)
 - `first-visit--nobody`: branch out at step 1→1; merge in at —
-- `first-visit--nobody-project`: branch out at step 1→1; merge in at —
 - `first-visit--post`: branch out at step 5→5; merge in at —
 - `first-visit--too-far`: branch out at step 5→5; merge in at —
 - `registered-visit--hosting`: branch out at step 7→1; merge in at —
 - `registered-visit--hosting-project`: branch out at step 7→1; merge in at —
 
 ### Screens
-1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
+1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
 2. `#post` · auth=out live=none — Nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#post)
 3. `#where` · auth=out live=none — Change → cafe picker by distance. [F062] [R17] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#where)
 4. `#where-search` · auth=out live=none — Searches a cafe. [FS] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#where-search)
@@ -1483,7 +1517,7 @@ Player: /mockups/flows/first-visit--live-already-posted.html
 2. **post@out.live** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.live** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.live (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 3. **where@out.live** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.live (Post up), **where-search@out.live** (Search cafes), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
@@ -1491,11 +1525,11 @@ Player: /mockups/flows/first-visit--live-already-posted.html
 4. **where-search@out.live** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.live (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.live** (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 5. **where-search+signin@out.live** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.live (close), where-search@in.live (Continue with Apple), posted@in.live (signs in → continues), **post-already@in.live** (signs in → continues (you already have a live postup)), post-far@in.live (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 6. **post-already@in.live** · user: Forgot they're already live at Lot 1 · action: posts · edge: tap: Continue with Apple (you already have a live postup)
    - You're already posted up at Lot 1 Coffee, with View your postup. [M1039]
    - next site states: back (Back), **live@in.live** (View your postup), home@in.live.live (Back to map), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), projects@in.live (Projects)
@@ -1509,6 +1543,8 @@ Player: /mockups/flows/first-visit--live-already-posted.html
 - `first-visit--already-posted`: branch out at step 2→2, step 4→4, step 5→5, step 6→6; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5), step 6 (from its step 6)
 - `first-visit--post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--too-far`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--post-final`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--quiet-post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--ended-post`: branch out at step 5→6; merge in at step 2 (from its step 3)
 - `first-visit--link-post`: branch out at step 5→6; merge in at step 2 (from its step 3)
 - `registered-visit--post`: branch out at step 7→4; merge in at step 7 (from its step 4)
@@ -1555,7 +1591,7 @@ Player: /mockups/flows/first-visit--live-post.html
 2. **post@out.live** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.live** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.live (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 3. **where@out.live** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.live (Post up), **where-search@out.live** (Search cafes), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
@@ -1563,11 +1599,11 @@ Player: /mockups/flows/first-visit--live-post.html
 4. **where-search@out.live** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.live (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.live** (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 5. **where-search+signin@out.live** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.live (close), where-search@in.live (Continue with Apple), **posted@in.live** (signs in → continues), post-already@in.live (signs in → continues (you already have a live postup)), post-far@in.live (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 6. **posted@in.live** · user: Live; wants company · action: signs in · edge: tap: Continue with Apple
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -1577,6 +1613,8 @@ Player: /mockups/flows/first-visit--live-post.html
 - `first-visit--already-posted`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--too-far`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--post-final`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--quiet-post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `registered-visit--post`: branch out at step 6→3; merge in at step 6 (from its step 3)
 - `first-visit`: branch out at step 1→1; merge in at —
 - `first-visit--browse`: branch out at step 1→1; merge in at —
@@ -1618,7 +1656,7 @@ Player: /mockups/flows/first-visit--live-too-far.html
 2. **post@out.live** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.live** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.live (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 3. **where@out.live** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.live (Post up), **where-search@out.live** (Search cafes), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
@@ -1626,11 +1664,11 @@ Player: /mockups/flows/first-visit--live-too-far.html
 4. **where-search@out.live** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.live (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.live** (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 5. **where-search+signin@out.live** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.live (close), where-search@in.live (Continue with Apple), posted@in.live (signs in → continues), post-already@in.live (signs in → continues (you already have a live postup)), **post-far@in.live** (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 6. **post-far@in.live** · user: The cafe they picked is 2 mi away · action: posts · edge: tap: Continue with Apple (the place is too far from you)
    - You're too far away: you can only post up where you are. Best effort in the browser. [M1039]
    - next site states: back (Back), **where@in.live** (Pick a cafe near you), home@in.live.live (Back to map), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), projects@in.live (Projects)
@@ -1644,6 +1682,8 @@ Player: /mockups/flows/first-visit--live-too-far.html
 - `first-visit--too-far`: branch out at step 2→2, step 4→4, step 5→5, step 6→6; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5), step 6 (from its step 6)
 - `first-visit--already-posted`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--post-final`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--quiet-post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--ended-post`: branch out at step 5→6; merge in at step 2 (from its step 3)
 - `first-visit--link-post`: branch out at step 5→6; merge in at step 2 (from its step 3)
 - `first-visit`: branch out at step 1→1; merge in at —
@@ -1680,31 +1720,34 @@ Player: /mockups/flows/first-visit--nobody.html
 
 ### Steps
 1. **home@out.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), **empty-area@out.none** (area has no postups), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now), first-visit--nobody-project step 1 (if Nobody around right now)
-2. **empty-area@out.none** · user: What happens around here? · action: area has no postups · edge: cond: area has no postups
-   - Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. Projects nearby are phase 2. [M1034] [M1032]
-   - next site states: cafe@out.none (cafe), me@out.none (S), post@out.none (Stories Cafe 0.3 mi), **profile@out.none** (Maya posted up at Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), inbox@out.none (Inbox), home@out.none.building (Home), projects@out.none (Projects), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: none
+   - Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]
+   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), **empty-area@out.none** (no recent postups nearby), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now)
+2. **empty-area@out.none** · user: What happens around here? · action: no postups nearby · edge: cond: no recent postups nearby
+   - Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. [M1034] [M1032]
+   - next site states: cafe@out.none (cafe), post@out.none (Stories Cafe 0.3 mi), **profile@out.none** (Maya posted up at Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@out.none (See all projects), home@out.none.building (Home), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--nobody-quiet step 1 (if Is anyone using this?), first-visit--quiet-post step 1 (if Is anyone using this?)
 3. **profile@out.none** · user: Who comes here? · action: taps Maya posted up at Bean Theory · edge: tap: Maya posted up at Bean Theory
    - Maya's profile: regular cafes, past postups. [FS] [M1032]
    - next site states: back (Back), profile+more@out.none (More), profile+signin@out.none (Follow), cafe@out.none (Bean Theory), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project@out.none (Star Fox 64 mod Updated yesterday), home@out.none.building (home), projects@out.none (Projects), cafe-gfail@out.none (Bean Theory (Google card fails))
-   - enterable flows: first-visit--nobody-project step 4 (if Who makes this?)
+   - enterable flows: first-visit--nobody-project step 4 (if Who makes this?), first-visit--nobody-quiet step 3 (if Who makes this?), first-visit--nobody-recent step 2 (if Who comes here?)
 4. **empty-area@out.none** · user: Back to the area · action: taps Back · edge: back
    - The empty-area screen again. [M1032]
-   - next site states: cafe@out.none (cafe), me@out.none (S), post@out.none (Stories Cafe 0.3 mi), profile@out.none (Maya posted up at Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), inbox@out.none (Inbox), home@out.none.building (Home), projects@out.none (Projects), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: none
+   - next site states: cafe@out.none (cafe), post@out.none (Stories Cafe 0.3 mi), profile@out.none (Maya posted up at Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@out.none (See all projects), home@out.none.building (Home), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--nobody-quiet step 1 (if Is anyone using this?), first-visit--quiet-post step 1 (if Is anyone using this?)
 
 ### Connected flows [M1025]
-- `first-visit--nobody-project`: branch out at step 1→1, step 3→4; merge in at step 3 (from its step 4)
+- `first-visit--nobody-quiet`: branch out at step 2→1, step 3→3, step 4→1; merge in at step 3 (from its step 3)
+- `first-visit--quiet-post`: branch out at step 2→1, step 4→1; merge in at —
+- `first-visit--nobody-project`: branch out at step 3→4; merge in at step 3 (from its step 4)
+- `first-visit--nobody-recent`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `first-visit--already-posted`: branch out at step 1→1; merge in at —
 - `first-visit--post`: branch out at step 1→1; merge in at —
 - `first-visit--too-far`: branch out at step 1→1; merge in at —
 
 ### Screens
-1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
-2. `#empty-area` · auth=out live=none — Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. Projects nearby are phase 2. [M1034] [M1032] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#empty-area)
+1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
+2. `#empty-area` · auth=out live=none — Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. [M1034] [M1032] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#empty-area)
 3. `#profile` · auth=out live=none — Maya's profile: regular cafes, past postups. [FS] [M1032] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#profile)
 4. `#empty-area` · auth=out live=none — The empty-area screen again. [M1032] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#empty-area)
 
@@ -1786,25 +1829,25 @@ Player: /mockups/flows/first-visit--post.html
 
 ### Steps
 1. **home@out.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), **post@out.none** (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), empty-area@out.none (area has no postups), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--nobody step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now), first-visit--nobody-project step 1 (if Nobody around right now)
+   - Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]
+   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), **post@out.none** (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), empty-area@out.none (no recent postups nearby), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--nobody step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now)
 2. **post@out.none** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.none** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.none (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 3. **where@out.none** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.none (Post up), **where-search@out.none** (Search cafes), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--already-posted step 3 (if Not at the nearest cafe), first-visit--too-far step 3 (if Not at the nearest cafe)
+   - enterable flows: first-visit--already-posted step 3 (if Not at the nearest cafe), first-visit--too-far step 3 (if Not at the nearest cafe), first-visit--post-final step 3 (if Not at the nearest cafe), first-visit--quiet-post step 3 (if Not at the nearest cafe)
 4. **where-search@out.none** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.none (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.none** (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 5. **where-search+signin@out.none** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.none (close), where-search@in.none (Continue with Apple), **posted@in.none** (signs in → continues), post-already@in.none (signs in → continues (you already have a live postup)), post-far@in.none (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 6. **posted@in.none** · user: Live; wants company · action: signs in · edge: tap: Continue with Apple
    - Posted; link to copy. [FS]
    - next site states: home@in.none.live (Close), live@in.none (Manage postup), cafe@in.none (Cafe), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), posted+share@in.none (Invite friends), inbox@in.none (Inbox), home@in.none.building (Close), project@in.none (Star Fox 64 mod), projects@in.none (Projects), cafe-gfail@in.none (Cafe (Google card fails))
@@ -1818,12 +1861,13 @@ Player: /mockups/flows/first-visit--post.html
 - `first-visit--link-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
 - `registered-visit--post`: branch out at step 6→3; merge in at step 6 (from its step 3)
 - `first-visit--nobody`: branch out at step 1→1; merge in at —
-- `first-visit--nobody-project`: branch out at step 1→1; merge in at —
 - `first-visit--already-posted`: branch out at step 5→5; merge in at —
 - `first-visit--too-far`: branch out at step 5→5; merge in at —
+- `first-visit--post-final`: branch out at —; merge in at step 2 (from its step 2)
+- `first-visit--quiet-post`: branch out at —; merge in at step 2 (from its step 2)
 
 ### Screens
-1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
+1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
 2. `#post` · auth=out live=none — Nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#post)
 3. `#where` · auth=out live=none — Change → cafe picker by distance. [F062] [R17] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#where)
 4. `#where-search` · auth=out live=none — Searches a cafe. [FS] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#where-search)
@@ -1847,25 +1891,25 @@ Player: /mockups/flows/first-visit--too-far.html
 
 ### Steps
 1. **home@out.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), **post@out.none** (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), empty-area@out.none (area has no postups), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--nobody step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now), first-visit--nobody-project step 1 (if Nobody around right now)
+   - Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]
+   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), **post@out.none** (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Building), projects@out.none (Projects), empty-area@out.none (no recent postups nearby), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--nobody step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now)
 2. **post@out.none** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.none** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.none (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 3. **where@out.none** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.none (Post up), **where-search@out.none** (Search cafes), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--already-posted step 3 (if Not at the nearest cafe), first-visit--post step 3 (if Not at the nearest cafe)
+   - enterable flows: first-visit--already-posted step 3 (if Not at the nearest cafe), first-visit--post step 3 (if Not at the nearest cafe), first-visit--post-final step 3 (if Not at the nearest cafe), first-visit--quiet-post step 3 (if Not at the nearest cafe)
 4. **where-search@out.none** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.none (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.none** (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 5. **where-search+signin@out.none** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.none (close), where-search@in.none (Continue with Apple), posted@in.none (signs in → continues), post-already@in.none (signs in → continues (you already have a live postup)), **post-far@in.none** (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 6. **post-far@in.none** · user: The cafe they picked is 2 mi away · action: posts · edge: tap: Continue with Apple (the place is too far from you)
    - You're too far away: you can only post up where you are. Best effort in the browser. [M1039]
    - next site states: back (Back), **where@in.none** (Pick a cafe near you), home@in.none.live (Back to map), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Back to map), projects@in.none (Projects)
@@ -1881,14 +1925,15 @@ Player: /mockups/flows/first-visit--too-far.html
 - `first-visit--live-post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
 - `first-visit--ended-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
 - `first-visit--link-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
+- `first-visit--post-final`: branch out at step 5→5; merge in at step 2 (from its step 2)
+- `first-visit--quiet-post`: branch out at step 5→5; merge in at step 2 (from its step 2)
 - `registered-visit--too-far`: branch out at step 6→3; merge in at step 6 (from its step 3)
 - `first-visit--nobody`: branch out at step 1→1; merge in at —
-- `first-visit--nobody-project`: branch out at step 1→1; merge in at —
 - `first-visit--already-posted`: branch out at step 5→5; merge in at —
 - `first-visit--post`: branch out at step 5→5; merge in at —
 
 ### Screens
-1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
+1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=post-and-join#home)
 2. `#post` · auth=out live=none — Nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#post)
 3. `#where` · auth=out live=none — Change → cafe picker by distance. [F062] [R17] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#where)
 4. `#where-search` · auth=out live=none — Searches a cafe. [FS] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=post-and-join#where-search)
@@ -2000,7 +2045,7 @@ Player: /mockups/flows/registered-visit--already-posted.html
 2. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), posted@in.live (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), **post-already@in.live** (Post up (you already have a live postup)), post-far@in.live (Post up (the place is too far from you))
-   - enterable flows: registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 3. **post-already@in.live** · user: Forgot they're already live at Lot 1 · action: posts · edge: tap: Post up (you already have a live postup)
    - You're already posted up at Lot 1 Coffee, with View your postup. [M1039]
    - next site states: back (Back), **live@in.live** (View your postup), home@in.live.live (Back to map), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), projects@in.live (Projects)
@@ -2016,6 +2061,8 @@ Player: /mockups/flows/registered-visit--already-posted.html
 - `registered-visit--nobody-post`: branch out at step 2→2; merge in at step 2 (from its step 2)
 - `registered-visit--ended-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
 - `registered-visit--link-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--nobody-post-final`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 2→2; merge in at step 2 (from its step 2)
 - `first-visit--already-posted`: branch out at step 3→6; merge in at step 3 (from its step 6)
 - `host-approve`: branch out at step 4→2; merge in at step 4 (from its step 2)
 - `registered-visit`: branch out at step 1→1; merge in at —
@@ -2147,30 +2194,32 @@ Player: /mockups/flows/registered-visit--nobody.html
 
 ### Steps
 1. **home@in.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@in.none (cafe), quiet@in.none (Locate), post@in.none (Post up), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Building), projects@in.none (Projects), **empty-area@in.none** (area has no postups), cafe-gfail@in.none (cafe (Google card fails))
-   - enterable flows: registered-visit--nobody-post step 1 (if Nobody around right now), registered-visit--builds-project step 1 (if Nobody around right now)
-2. **empty-area@in.none** · user: What happens around here? · action: area has no postups · edge: cond: area has no postups
-   - Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. Projects nearby are phase 2. [M1034] [M1032]
-   - next site states: cafe@in.none (cafe), me@in.none (S), post@in.none (Stories Cafe 0.3 mi), **profile@in.none** (Maya posted up at Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), inbox@in.none (Inbox), home@in.none.building (Home), projects@in.none (Projects), cafe-gfail@in.none (cafe (Google card fails))
-   - enterable flows: none
+   - Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]
+   - next site states: cafe@in.none (cafe), quiet@in.none (Locate), post@in.none (Post up), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Building), projects@in.none (Projects), **empty-area@in.none** (no recent postups nearby), cafe-gfail@in.none (cafe (Google card fails))
+   - enterable flows: registered-visit--nobody-post step 1 (if Nobody around right now)
+2. **empty-area@in.none** · user: What happens around here? · action: no postups nearby · edge: cond: no recent postups nearby
+   - Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. [M1034] [M1032]
+   - next site states: cafe@in.none (cafe), me@in.none (S), post@in.none (Stories Cafe 0.3 mi), **profile@in.none** (Maya posted up at Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), inbox@in.none (Inbox), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@in.none (See all projects), home@in.none.building (Home), cafe-gfail@in.none (cafe (Google card fails))
+   - enterable flows: registered-visit--nobody-quiet step 1 (if Is anyone using this?), registered-visit--quiet-post step 1 (if Is anyone using this?)
 3. **profile@in.none** · user: Who comes here? · action: taps Maya posted up at Bean Theory · edge: tap: Maya posted up at Bean Theory
    - Maya's profile: regular cafes, past postups. [FS] [M1032]
    - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), project@in.none (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: following step 1 (if Likes someone's work)
+   - enterable flows: registered-visit--nobody-quiet step 3 (if Who makes this?), registered-visit--nobody-recent step 2 (if Who comes here?), following step 1 (if Likes someone's work)
 4. **empty-area@in.none** · user: Back to the area · action: taps Back · edge: back
    - The empty-area screen again. [M1032]
-   - next site states: cafe@in.none (cafe), me@in.none (S), post@in.none (Stories Cafe 0.3 mi), profile@in.none (Maya posted up at Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), inbox@in.none (Inbox), home@in.none.building (Home), projects@in.none (Projects), cafe-gfail@in.none (cafe (Google card fails))
-   - enterable flows: none
+   - next site states: cafe@in.none (cafe), me@in.none (S), post@in.none (Stories Cafe 0.3 mi), profile@in.none (Maya posted up at Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), inbox@in.none (Inbox), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@in.none (See all projects), home@in.none.building (Home), cafe-gfail@in.none (cafe (Google card fails))
+   - enterable flows: registered-visit--nobody-quiet step 1 (if Is anyone using this?), registered-visit--quiet-post step 1 (if Is anyone using this?)
 
 ### Connected flows [M1025]
+- `registered-visit--nobody-quiet`: branch out at step 2→1, step 3→3, step 4→1; merge in at step 3 (from its step 3)
+- `registered-visit--quiet-post`: branch out at step 2→1, step 4→1; merge in at —
+- `registered-visit--nobody-recent`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--nobody-post`: branch out at step 1→1; merge in at —
-- `registered-visit--builds-project`: branch out at step 1→1; merge in at —
 - `following`: branch out at step 3→1; merge in at —
 
 ### Screens
-1. `#home` · auth=in live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=live&ph=post-and-join#home)
-2. `#empty-area` · auth=in live=none — Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. Projects nearby are phase 2. [M1034] [M1032] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=post-and-join#empty-area)
+1. `#home` · auth=in live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=live&ph=post-and-join#home)
+2. `#empty-area` · auth=in live=none — Nobody's live nearby: Recently nearby (past postups), then cafes to be the first. [M1034] [M1032] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=post-and-join#empty-area)
 3. `#profile` · auth=in live=none — Maya's profile: regular cafes, past postups. [FS] [M1032] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=post-and-join#profile)
 4. `#empty-area` · auth=in live=none — The empty-area screen again. [M1032] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=post-and-join#empty-area)
 
@@ -2191,13 +2240,13 @@ Player: /mockups/flows/registered-visit--nobody-post.html
 
 ### Steps
 1. **home@in.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@in.none (cafe), quiet@in.none (Locate), **post@in.none** (Post up), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Building), projects@in.none (Projects), empty-area@in.none (area has no postups), cafe-gfail@in.none (cafe (Google card fails))
-   - enterable flows: registered-visit--nobody step 1 (if Nobody around right now), registered-visit--builds-project step 1 (if Nobody around right now)
+   - Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035]
+   - next site states: cafe@in.none (cafe), quiet@in.none (Locate), **post@in.none** (Post up), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Building), projects@in.none (Projects), empty-area@in.none (no recent postups nearby), cafe-gfail@in.none (cafe (Google card fails))
+   - enterable flows: registered-visit--nobody step 1 (if Nobody around right now)
 2. **post@in.none** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.none (Bean Theory Nearest · 0.4 mi Chang), **posted@in.none** (Post up), home@in.none.live (home), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), project-new@in.none (Project), home@in.none.building (home), projects@in.none (Projects), post-already@in.none (Post up (you already have a live postup)), post-far@in.none (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 3. **posted@in.none** · user: Live · action: taps Post up · edge: tap: Post up
    - Posted; link to copy. [FS]
    - next site states: home@in.none.live (Close), live@in.none (Manage postup), cafe@in.none (Cafe), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), posted+share@in.none (Invite friends), inbox@in.none (Inbox), home@in.none.building (Close), project@in.none (Star Fox 64 mod), projects@in.none (Projects), cafe-gfail@in.none (Cafe (Google card fails))
@@ -2211,10 +2260,11 @@ Player: /mockups/flows/registered-visit--nobody-post.html
 - `registered-visit--link-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
 - `desktop-browse`: branch out at step 2→3; merge in at step 2 (from its step 3)
 - `registered-visit--nobody`: branch out at step 1→1; merge in at —
-- `registered-visit--builds-project`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-post-final`: branch out at —; merge in at step 2 (from its step 2)
+- `registered-visit--quiet-post`: branch out at —; merge in at step 2 (from its step 2)
 
 ### Screens
-1. `#home` · auth=in live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=live&ph=post-and-join#home)
+1. `#home` · auth=in live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode before the final phase). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=live&ph=post-and-join#home)
 2. `#post` · auth=in live=none — Post up with the nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=post-and-join#post)
 3. `#posted` · auth=in live=none — Posted; link to copy. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=post-and-join#posted)
 
@@ -2241,7 +2291,7 @@ Player: /mockups/flows/registered-visit--post.html
 2. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), **posted@in.live** (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), post-already@in.live (Post up (you already have a live postup)), post-far@in.live (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 3. **posted@in.live** · user: Live · action: taps Post up · edge: tap: Post up
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), **live@in.live** (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -2267,6 +2317,8 @@ Player: /mockups/flows/registered-visit--post.html
 - `registered-visit--already-posted`: branch out at step 2→2, step 5→1; merge in at —
 - `registered-visit--nobody-post`: branch out at step 2→2; merge in at step 2 (from its step 2)
 - `registered-visit--too-far`: branch out at step 2→2, step 5→1; merge in at —
+- `registered-visit--nobody-post-final`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 2→2; merge in at step 2 (from its step 2)
 - `host-approve`: branch out at step 4→2; merge in at step 4 (from its step 2)
 - `registered-visit--hosting`: branch out at step 4→1; merge in at —
 - `registered-visit--hosting-project`: branch out at step 4→1; merge in at —
@@ -2372,7 +2424,7 @@ Player: /mockups/flows/registered-visit--too-far.html
 2. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), posted@in.live (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), post-already@in.live (Post up (you already have a live postup)), **post-far@in.live** (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 3. **post-far@in.live** · user: The cafe they picked is 2 mi away · action: posts · edge: tap: Post up (the place is too far from you)
    - You're too far away: you can only post up where you are. Best effort in the browser. [M1039]
    - next site states: back (Back), **where@in.live** (Pick a cafe near you), home@in.live.live (Back to map), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), projects@in.live (Projects)
@@ -2387,6 +2439,8 @@ Player: /mockups/flows/registered-visit--too-far.html
 - `registered-visit--nobody-post`: branch out at step 2→2; merge in at step 2 (from its step 2)
 - `registered-visit--ended-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
 - `registered-visit--link-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--nobody-post-final`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 2→2; merge in at step 2 (from its step 2)
 - `first-visit--too-far`: branch out at step 3→6; merge in at step 3 (from its step 6)
 - `registered-visit`: branch out at step 1→1; merge in at —
 - `registered-visit--cancelled`: branch out at step 1→1; merge in at —
@@ -2489,7 +2543,7 @@ Player: /mockups/flows/first-visit--ended-post.html
 3. **post@out.live** · user: Filling in the post · action: taps Post up · edge: tap: Post up
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.live** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.live (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 4. **where@out.live** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.live (Post up), **where-search@out.live** (Search cafes), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
@@ -2497,11 +2551,11 @@ Player: /mockups/flows/first-visit--ended-post.html
 5. **where-search@out.live** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.live (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.live** (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 6. **where-search+signin@out.live** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.live (close), where-search@in.live (Continue with Apple), **posted@in.live** (signs in → continues), post-already@in.live (signs in → continues (you already have a live postup)), post-far@in.live (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 7. **posted@in.live** · user: Live; wants company · action: signs in · edge: tap: Continue with Apple
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -2511,6 +2565,8 @@ Player: /mockups/flows/first-visit--ended-post.html
 - `first-visit--already-posted`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
 - `first-visit--post`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
 - `first-visit--too-far`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
+- `first-visit--post-final`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
+- `first-visit--quiet-post`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
 - `first-visit--live-already-posted`: branch out at step 6→5; merge in at step 3 (from its step 2)
 - `first-visit--live-too-far`: branch out at step 6→5; merge in at step 3 (from its step 2)
 - `registered-visit--post`: branch out at step 7→3; merge in at step 7 (from its step 3)
@@ -2659,7 +2715,7 @@ Player: /mockups/flows/first-visit--link-post.html
 3. **post@out.live** · user: Filling in the post · action: taps Post up · edge: tap: Post up here
    - Nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), **where@out.live** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.live (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
 4. **where@out.live** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
    - Change → cafe picker by distance. [F062] [R17]
    - next site states: back (Back), where+signin@out.live (Post up), **where-search@out.live** (Search cafes), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
@@ -2667,11 +2723,11 @@ Player: /mockups/flows/first-visit--link-post.html
 5. **where-search@out.live** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
    - Searches a cafe. [FS]
    - next site states: back (Back), where@out.live (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.live** (Post up), home@out.live.live (home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), project-new@out.live (Project), projects@out.live (Projects)
-   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
 6. **where-search+signin@out.live** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
    - Post up 🔒 → sign-in. [FS] [TK§1]
    - next site states: where-search@out.live (close), where-search@in.live (Continue with Apple), **posted@in.live** (signs in → continues), post-already@in.live (signs in → continues (you already have a live postup)), post-far@in.live (signs in → continues (the place is too far from you))
-   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in)
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
 7. **posted@in.live** · user: Live; wants company · action: signs in · edge: tap: Continue with Apple
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -2681,6 +2737,8 @@ Player: /mockups/flows/first-visit--link-post.html
 - `first-visit--already-posted`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
 - `first-visit--post`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
 - `first-visit--too-far`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
+- `first-visit--post-final`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
+- `first-visit--quiet-post`: branch out at step 3→2, step 5→4, step 6→5; merge in at step 3 (from its step 2), step 5 (from its step 4), step 6 (from its step 5)
 - `first-visit--ended-not-now`: branch out at step 2→3; merge in at step 2 (from its step 3)
 - `first-visit--link-ended`: branch out at step 2→3; merge in at step 2 (from its step 3)
 - `first-visit--live-already-posted`: branch out at step 6→5; merge in at step 3 (from its step 2)
@@ -2727,7 +2785,7 @@ Player: /mockups/flows/registered-visit--ended-post.html
 3. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), **posted@in.live** (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), post-already@in.live (Post up (you already have a live postup)), post-far@in.live (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 4. **posted@in.live** · user: Live · action: taps Post up · edge: tap: Post up
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -2738,6 +2796,8 @@ Player: /mockups/flows/registered-visit--ended-post.html
 - `registered-visit--already-posted`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--nobody-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--too-far`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--nobody-post-final`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--post`: branch out at step 4→3; merge in at step 3 (from its step 2)
 - `registered-visit--link-ended`: branch out at step 2→2; merge in at —
 - `registered-visit--ended-project`: branch out at step 2→2; merge in at —
@@ -3060,7 +3120,7 @@ Player: /mockups/flows/registered-visit--link-post.html
 3. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up here
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), **posted@in.live** (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), post-already@in.live (Post up (you already have a live postup)), post-far@in.live (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 4. **posted@in.live** · user: Live · action: taps Post up · edge: tap: Post up
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -3071,6 +3131,8 @@ Player: /mockups/flows/registered-visit--link-post.html
 - `registered-visit--already-posted`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--nobody-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--too-far`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--nobody-post-final`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--post`: branch out at step 4→3; merge in at step 3 (from its step 2)
 - `registered-visit--link-live`: branch out at step 1→1; merge in at —
 - `registered-visit--link-project`: branch out at step 1→1; merge in at —
@@ -3118,7 +3180,7 @@ Player: /mockups/flows/first-visit--ended-project.html
 5. **profile+signin@out.live** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
    - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
    - next site states: profile@out.live (close), **profile@in.live** (Continue with Apple)
-   - enterable flows: first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next)
+   - enterable flows: first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-quiet step 4 (if Wants to see what Maya makes next)
 6. **profile@in.live** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
    - Signed in and following Maya. [FS] [M1042]
    - next site states: back (Back), profile+more@in.live (More), postup@in.live (Live at Bean Theory Till 4pm · Sta), cafe@in.live (Bean Theory), home@in.live.live (home), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod Updated yesterday), projects@in.live (Projects), cafe-gfail@in.live (Bean Theory (Google card fails))
@@ -3128,6 +3190,7 @@ Player: /mockups/flows/first-visit--ended-project.html
 - `first-visit`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--not-now`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--nobody-project`: branch out at step 5→5; merge in at step 5 (from its step 5)
+- `first-visit--nobody-quiet`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--ended-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--follow-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--hosting-project`: branch out at step 6→3; merge in at step 6 (from its step 3)
@@ -3170,9 +3233,9 @@ Player: /mockups/flows/first-visit--follow-project.html
    - enterable flows: first-visit step 1 (if Curious what this is; sees people live), first-visit--browse step 1 (if Curious what this is; sees people live), first-visit--live-already-posted step 1 (if Curious what this is; sees people live), first-visit--live-post step 1 (if Curious what this is; sees people live), first-visit--live-too-far step 1 (if Curious what this is; sees people live), first-visit--not-now step 1 (if Curious what this is; sees people live)
 2. **home@out.live.building** · user: What are people making? · action: taps Building · edge: tap: Building
    - What people are building: project cards. [M1018b] [M1018c]
-   - next site states: cafe@out.live (Lantern Tea A D M 3 postups), post@out.live (Post up), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), home@out.live.live (Live), projects@out.live (See all projects), **project@out.live** (Star Fox 64 mod M Maya · Yesterday), cafe-gfail@out.live (Lantern Tea A D M 3 postups (Google card fails))
+   - next site states: cafe@out.live (Lantern Tea A D M 3 postups), post@out.live (Post up), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), home@out.live.live (Live), projects@out.live (See all projects), **project@out.live** (Corneria II playable Star Fox 64 mod · Maya · Yesterday), cafe-gfail@out.live (Lantern Tea A D M 3 postups (Google card fails))
    - enterable flows: none
-3. **project@out.live** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Star Fox 64 mod M Maya · Yesterday
+3. **project@out.live** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Corneria II playable Star Fox 64 mod · Maya · Yesterday
    - Project page: updates and who's behind it. [FS] [M1042]
    - next site states: back (Back), project-new@out.live (New), **profile@out.live** (Maya), project-update@out.live (Update), project-attach@out.live (Post up), cafe@out.live (Bean Theory), postup@out.live (M Maya Bean Theory · till 4pm Live), home@out.live.live (Home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), projects@out.live (Projects), cafe-gfail@out.live (Bean Theory (Google card fails))
    - enterable flows: first-visit--ended-project step 3 (if What's this?), first-visit--link-project step 2 (if So that's what Maya is working on)
@@ -3183,7 +3246,7 @@ Player: /mockups/flows/first-visit--follow-project.html
 5. **profile+signin@out.live** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
    - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
    - next site states: profile@out.live (close), **profile@in.live** (Continue with Apple)
-   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next)
+   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-quiet step 4 (if Wants to see what Maya makes next)
 6. **profile@in.live** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
    - Signed in and following Maya. [FS] [M1042]
    - next site states: back (Back), profile+more@in.live (More), postup@in.live (Live at Bean Theory Till 4pm · Sta), cafe@in.live (Bean Theory), home@in.live.live (home), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod Updated yesterday), projects@in.live (Projects), cafe-gfail@in.live (Bean Theory (Google card fails))
@@ -3193,6 +3256,7 @@ Player: /mockups/flows/first-visit--follow-project.html
 - `first-visit`: branch out at step 1→1, step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--not-now`: branch out at step 1→1, step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--nobody-project`: branch out at step 5→5; merge in at step 5 (from its step 5)
+- `first-visit--nobody-quiet`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--ended-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--follow-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--hosting-project`: branch out at step 6→3; merge in at step 6 (from its step 3)
@@ -3245,7 +3309,7 @@ Player: /mockups/flows/first-visit--link-project.html
 4. **profile+signin@out.live** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
    - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
    - next site states: profile@out.live (close), **profile@in.live** (Continue with Apple)
-   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next)
+   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-quiet step 4 (if Wants to see what Maya makes next)
 5. **profile@in.live** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
    - Signed in and following Maya. [FS] [M1042]
    - next site states: back (Back), profile+more@in.live (More), postup@in.live (Live at Bean Theory Till 4pm · Sta), cafe@in.live (Bean Theory), home@in.live.live (home), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod Updated yesterday), projects@in.live (Projects), cafe-gfail@in.live (Bean Theory (Google card fails))
@@ -3255,6 +3319,7 @@ Player: /mockups/flows/first-visit--link-project.html
 - `first-visit`: branch out at step 3→3; merge in at step 3 (from its step 3)
 - `first-visit--not-now`: branch out at step 3→3; merge in at step 3 (from its step 3)
 - `first-visit--nobody-project`: branch out at step 4→5; merge in at step 4 (from its step 5)
+- `first-visit--nobody-quiet`: branch out at step 4→4; merge in at step 4 (from its step 4)
 - `registered-visit--ended-project`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--follow-project`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--hosting-project`: branch out at step 5→3; merge in at step 5 (from its step 3)
@@ -3289,49 +3354,274 @@ Player: /mockups/flows/first-visit--nobody-project.html
 - Understand PostUp from the first screen, whatever the area looks like, then join someone, post up, or leave. [M1024] [M1032] [M1041]
 
 ### Steps
-1. **home@out.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@out.none (cafe), quiet@out.none (Locate), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), **home@out.none.building** (Building), projects@out.none (Projects), empty-area@out.none (area has no postups), cafe-gfail@out.none (cafe (Google card fails))
-   - enterable flows: first-visit--already-posted step 1 (if Nobody around right now), first-visit--nobody step 1 (if Nobody around right now), first-visit--post step 1 (if Nobody around right now), first-visit--too-far step 1 (if Nobody around right now)
+1. **home@out.none.building** · user: Nobody around right now, but people were here this week · action: arrives at / · edge: entry
+   - Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
 2. **home@out.none.building** · user: What are people making? · action: taps Building · edge: tap: Building
    - What people are building: project cards. [M1018b] [M1018c]
-   - next site states: cafe@out.none (Lantern Tea A D M 3 postups), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), **project@out.none** (Star Fox 64 mod M Maya · Yesterday), empty-area@out.none (area has no postups), cafe-gfail@out.none (Lantern Tea A D M 3 postups (Google card fails))
-   - enterable flows: none
-3. **project@out.none** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Star Fox 64 mod M Maya · Yesterday
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), **project@out.none** (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
+3. **project@out.none** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Corneria II playable Star Fox 64 mod · Maya · Yesterday
    - Project page: updates and who's behind it. [FS] [M1042]
    - next site states: back (Back), project-new@out.none (New), **profile@out.none** (Maya), project-update@out.none (Update), project-attach@out.none (Post up), cafe@out.none (Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Home), projects@out.none (Projects), cafe-gfail@out.none (Bean Theory (Google card fails))
-   - enterable flows: none
+   - enterable flows: first-visit--nobody-quiet step 2 (if People do use this)
 4. **profile@out.none** · user: Who makes this? · action: taps Maya · edge: tap: Maya
    - Maya's profile with Follow. [FS] [M1042]
    - next site states: back (Back), profile+more@out.none (More), **profile+signin@out.none** (Follow), cafe@out.none (Bean Theory), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project@out.none (Star Fox 64 mod Updated yesterday), home@out.none.building (home), projects@out.none (Projects), cafe-gfail@out.none (Bean Theory (Google card fails))
-   - enterable flows: first-visit--nobody step 3 (if Who comes here?)
+   - enterable flows: first-visit--nobody step 3 (if Who comes here?), first-visit--nobody-quiet step 3 (if Who makes this?), first-visit--nobody-recent step 2 (if Who comes here?)
 5. **profile+signin@out.none** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
    - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
    - next site states: profile@out.none (close), **profile@in.none** (Continue with Apple)
-   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next)
+   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-quiet step 4 (if Wants to see what Maya makes next)
 6. **profile@in.none** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
    - Signed in and following Maya. [FS] [M1042]
    - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), project@in.none (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), following step 1 (if Likes someone's work)
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-quiet step 3 (if Who makes this?), registered-visit--nobody-recent step 2 (if Who comes here?), following step 1 (if Likes someone's work)
 
 ### Connected flows [M1025]
-- `first-visit--nobody`: branch out at step 1→1, step 4→3; merge in at step 4 (from its step 3)
+- `first-visit--nobody-recent`: branch out at step 1→1, step 2→1, step 4→2; merge in at step 4 (from its step 2)
+- `first-visit--post-final`: branch out at step 1→1, step 2→1; merge in at —
+- `first-visit--nobody`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--ended-project`: branch out at step 5→5; merge in at step 5 (from its step 5)
 - `first-visit--follow-project`: branch out at step 5→5; merge in at step 5 (from its step 5)
 - `first-visit--link-project`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--nobody`: branch out at step 6→3; merge in at step 6 (from its step 3)
-- `first-visit--already-posted`: branch out at step 1→1; merge in at —
-- `first-visit--post`: branch out at step 1→1; merge in at —
-- `first-visit--too-far`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-quiet`: branch out at step 6→3; merge in at step 6 (from its step 3)
+- `registered-visit--nobody-recent`: branch out at step 6→2; merge in at step 6 (from its step 2)
 - `following`: branch out at step 6→1; merge in at —
+- `first-visit--nobody-quiet`: branch out at —; merge in at step 3 (from its step 2)
 
 ### Screens
-1. `#home` · auth=out live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=live&ph=projects#home)
+1. `#home` · auth=out live=none mode=building — Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=building&ph=projects#home)
 2. `#home` · auth=out live=none mode=building — What people are building: project cards. [M1018b] [M1018c] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=building&ph=projects#home)
 3. `#project` · auth=out live=none — Project page: updates and who's behind it. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#project)
 4. `#profile` · auth=out live=none — Maya's profile with Follow. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#profile)
 5. `#profile` + sheet `signin` · auth=out live=none — Follow 🔒 opens the sign-in sheet. [FS] [M1025] (/mockups/?style=fresh&device=phone&auth=out&live=none&ov=signin&ph=projects#profile)
 6. `#profile` · auth=in live=none — Signed in and following Maya. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#profile)
+
+---
+
+## Flow: First visit → Nothing recent nearby: follows a maker (`first-visit--nobody-quiet`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/first-visit--nobody-quiet.html
+
+### Persona
+- First-time visitor, signed out. Arrives at / (someone live nearby or not) or from a link a friend sent.
+
+### Starting state
+- auth=out · live=none · device=phone · entry URL `/`
+
+### Goal
+- Understand PostUp from the first screen, whatever the area looks like, then join someone, post up, or leave. [M1024] [M1032] [M1041]
+
+### Steps
+1. **empty-area@out.none** · user: Is anyone using this? · action: arrives at / · edge: entry
+   - Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044]
+   - next site states: cafe@out.none (cafe), post@out.none (Stories Cafe 0.3 mi), profile@out.none (Maya posted up at Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), **project@out.none** (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@out.none (See all projects), home@out.none.building (Home), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--nobody step 2 (if What happens around here?), first-visit--quiet-post step 1 (if Is anyone using this?)
+2. **project@out.none** · user: People do use this · action: taps Star Fox 64 mod · edge: tap: Corneria II playable Star Fox 64 mod · Maya · Yesterday
+   - The project page: maker, updates, where they post up. [M1050]
+   - next site states: back (Back), project-new@out.none (New), **profile@out.none** (Maya), project-update@out.none (Update), project-attach@out.none (Post up), cafe@out.none (Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.building (Home), projects@out.none (Projects), cafe-gfail@out.none (Bean Theory (Google card fails))
+   - enterable flows: first-visit--nobody-project step 3 (if A Star Fox 64 mod, nice)
+3. **profile@out.none** · user: Who makes this? · action: taps Maya · edge: tap: Maya
+   - Maya's profile with Follow. [FS] [M1042]
+   - next site states: back (Back), profile+more@out.none (More), **profile+signin@out.none** (Follow), cafe@out.none (Bean Theory), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project@out.none (Star Fox 64 mod Updated yesterday), home@out.none.building (home), projects@out.none (Projects), cafe-gfail@out.none (Bean Theory (Google card fails))
+   - enterable flows: first-visit--nobody step 3 (if Who comes here?), first-visit--nobody-project step 4 (if Who makes this?), first-visit--nobody-recent step 2 (if Who comes here?)
+4. **profile+signin@out.none** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
+   - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
+   - next site states: profile@out.none (close), **profile@in.none** (Continue with Apple)
+   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--follow-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next)
+5. **profile@in.none** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
+   - Signed in and following Maya. [FS] [M1042]
+   - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), project@in.none (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-quiet step 3 (if Who makes this?), registered-visit--nobody-recent step 2 (if Who comes here?), following step 1 (if Likes someone's work)
+
+### Connected flows [M1025]
+- `first-visit--nobody`: branch out at step 1→2, step 3→3; merge in at step 1 (from its step 2), step 3 (from its step 3)
+- `first-visit--nobody-recent`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `first-visit--ended-project`: branch out at step 4→5; merge in at step 4 (from its step 5)
+- `first-visit--follow-project`: branch out at step 4→5; merge in at step 4 (from its step 5)
+- `first-visit--link-project`: branch out at step 4→4; merge in at step 4 (from its step 4)
+- `registered-visit--nobody`: branch out at step 5→3; merge in at step 5 (from its step 3)
+- `registered-visit--nobody-quiet`: branch out at step 5→3; merge in at step 5 (from its step 3)
+- `registered-visit--nobody-recent`: branch out at step 5→2; merge in at step 5 (from its step 2)
+- `first-visit--quiet-post`: branch out at step 1→1; merge in at —
+- `following`: branch out at step 5→1; merge in at —
+- `first-visit--nobody-project`: branch out at —; merge in at step 2 (from its step 3)
+
+### Screens
+1. `#empty-area` · auth=out live=none — Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#empty-area)
+2. `#project` · auth=out live=none — The project page: maker, updates, where they post up. [M1050] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#project)
+3. `#profile` · auth=out live=none — Maya's profile with Follow. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#profile)
+4. `#profile` + sheet `signin` · auth=out live=none — Follow 🔒 opens the sign-in sheet. [FS] [M1025] (/mockups/?style=fresh&device=phone&auth=out&live=none&ov=signin&ph=projects#profile)
+5. `#profile` · auth=in live=none — Signed in and following Maya. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#profile)
+
+---
+
+## Flow: First visit → Looks at this week's postups (`first-visit--nobody-recent`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/first-visit--nobody-recent.html
+
+### Persona
+- First-time visitor, signed out. Arrives at / (someone live nearby or not) or from a link a friend sent.
+
+### Starting state
+- auth=out · live=none · device=phone · entry URL `/`
+
+### Goal
+- Understand PostUp from the first screen, whatever the area looks like, then join someone, post up, or leave. [M1024] [M1032] [M1041]
+
+### Steps
+1. **home@out.none.building** · user: Nobody around right now, but people were here this week · action: arrives at / · edge: entry
+   - Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]
+   - next site states: **profile@out.none** (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-project step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
+2. **profile@out.none** · user: Who comes here? · action: taps Maya posted up at Bean Theory · edge: tap: Maya posted up at Bean Theory
+   - Maya's profile: regular cafes, past postups. [FS] [M1032]
+   - next site states: back (Back), profile+more@out.none (More), profile+signin@out.none (Follow), cafe@out.none (Bean Theory), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project@out.none (Star Fox 64 mod Updated yesterday), **home@out.none.building** (home), projects@out.none (Projects), cafe-gfail@out.none (Bean Theory (Google card fails))
+   - enterable flows: first-visit--nobody step 3 (if Who comes here?), first-visit--nobody-project step 4 (if Who makes this?), first-visit--nobody-quiet step 3 (if Who makes this?)
+3. **home@out.none.building** · user: Back to Home · action: taps Back · edge: back
+   - Home again: Lately around here, then What people are building. [M1050]
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-project step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
+
+### Connected flows [M1025]
+- `first-visit--nobody-project`: branch out at step 1→1, step 2→4, step 3→1; merge in at step 2 (from its step 4)
+- `first-visit--post-final`: branch out at step 1→1, step 3→1; merge in at —
+- `first-visit--nobody`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `first-visit--nobody-quiet`: branch out at step 2→3; merge in at step 2 (from its step 3)
+
+### Screens
+1. `#home` · auth=out live=none mode=building — Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=building&ph=projects#home)
+2. `#profile` · auth=out live=none — Maya's profile: regular cafes, past postups. [FS] [M1032] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#profile)
+3. `#home` · auth=out live=none mode=building — Home again: Lately around here, then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=building&ph=projects#home)
+
+---
+
+## Flow: First visit → Posted up (`first-visit--post-final`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/first-visit--post-final.html
+
+### Persona
+- First-time visitor, signed out. Arrives at / (someone live nearby or not) or from a link a friend sent.
+
+### Starting state
+- auth=out · live=none · device=phone · entry URL `/`
+
+### Goal
+- Understand PostUp from the first screen, whatever the area looks like, then join someone, post up, or leave. [M1024] [M1032] [M1041]
+
+### Steps
+1. **home@out.none.building** · user: Nobody around right now, but people were here this week · action: arrives at / · edge: entry
+   - Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), **post@out.none** (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-project step 1 (if Nobody around right now, but people were here this week), first-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week)
+2. **post@out.none** · user: Filling in the post · action: taps Post up · edge: tap: Post up
+   - Nearest cafe prefilled. [FS] [F062]
+   - next site states: back (Back), **where@out.none** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.none (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--quiet-post step 2 (if Filling in the post)
+3. **where@out.none** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
+   - Change → cafe picker by distance. [F062] [R17]
+   - next site states: back (Back), where+signin@out.none (Post up), **where-search@out.none** (Search cafes), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
+   - enterable flows: first-visit--already-posted step 3 (if Not at the nearest cafe), first-visit--post step 3 (if Not at the nearest cafe), first-visit--too-far step 3 (if Not at the nearest cafe), first-visit--quiet-post step 3 (if Not at the nearest cafe)
+4. **where-search@out.none** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
+   - Searches a cafe. [FS]
+   - next site states: back (Back), where@out.none (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.none** (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--quiet-post step 4 (if Looking for the right cafe)
+5. **where-search+signin@out.none** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
+   - Post up 🔒 → sign-in. [FS] [TK§1]
+   - next site states: where-search@out.none (close), where-search@in.none (Continue with Apple), **posted@in.none** (signs in → continues), post-already@in.none (signs in → continues (you already have a live postup)), post-far@in.none (signs in → continues (the place is too far from you))
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--quiet-post step 5 (if Ready; asked to sign in)
+6. **posted@in.none** · user: Live; wants company · action: signs in · edge: tap: Continue with Apple
+   - Posted; link to copy. [FS]
+   - next site states: home@in.none.live (Close), live@in.none (Manage postup), cafe@in.none (Cafe), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), posted+share@in.none (Invite friends), inbox@in.none (Inbox), home@in.none.building (Close), project@in.none (Star Fox 64 mod), projects@in.none (Projects), cafe-gfail@in.none (Cafe (Google card fails))
+   - enterable flows: registered-visit--post step 3 (if Live)
+
+### Connected flows [M1025]
+- `first-visit--live-already-posted`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--live-post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--live-too-far`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--ended-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
+- `first-visit--link-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
+- `first-visit--already-posted`: branch out at step 5→5; merge in at step 2 (from its step 2)
+- `first-visit--too-far`: branch out at step 5→5; merge in at step 2 (from its step 2)
+- `registered-visit--post`: branch out at step 6→3; merge in at step 6 (from its step 3)
+- `first-visit--nobody-project`: branch out at step 1→1; merge in at —
+- `first-visit--nobody-recent`: branch out at step 1→1; merge in at —
+- `first-visit--post`: branch out at —; merge in at step 2 (from its step 2)
+- `first-visit--quiet-post`: branch out at —; merge in at step 2 (from its step 2)
+
+### Screens
+1. `#home` · auth=out live=none mode=building — Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=out&live=none&mode=building&ph=projects#home)
+2. `#post` · auth=out live=none — Nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#post)
+3. `#where` · auth=out live=none — Change → cafe picker by distance. [F062] [R17] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#where)
+4. `#where-search` · auth=out live=none — Searches a cafe. [FS] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#where-search)
+5. `#where-search` + sheet `signin` · auth=out live=none — Post up 🔒 → sign-in. [FS] [TK§1] (/mockups/?style=fresh&device=phone&auth=out&live=none&ov=signin&ph=projects#where-search)
+6. `#posted` · auth=in live=none — Posted; link to copy. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#posted)
+
+---
+
+## Flow: First visit → Nothing recent nearby: is the first (`first-visit--quiet-post`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/first-visit--quiet-post.html
+
+### Persona
+- First-time visitor, signed out. Arrives at / (someone live nearby or not) or from a link a friend sent.
+
+### Starting state
+- auth=out · live=none · device=phone · entry URL `/`
+
+### Goal
+- Understand PostUp from the first screen, whatever the area looks like, then join someone, post up, or leave. [M1024] [M1032] [M1041]
+
+### Steps
+1. **empty-area@out.none** · user: Is anyone using this? · action: arrives at / · edge: entry
+   - Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044]
+   - next site states: cafe@out.none (cafe), **post@out.none** (Stories Cafe 0.3 mi), profile@out.none (Maya posted up at Bean Theory), home@out.none.live (Home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@out.none (See all projects), home@out.none.building (Home), cafe-gfail@out.none (cafe (Google card fails))
+   - enterable flows: first-visit--nobody step 2 (if What happens around here?), first-visit--nobody-quiet step 1 (if Is anyone using this?)
+2. **post@out.none** · user: Filling in the post · action: taps Post up · edge: tap: Post up
+   - Nearest cafe prefilled. [FS] [F062]
+   - next site states: back (Back), **where@out.none** (Bean Theory Nearest · 0.4 mi Chang), post+signin@out.none (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
+   - enterable flows: first-visit--already-posted step 2 (if Filling in the post), first-visit--live-already-posted step 2 (if Filling in the post), first-visit--live-post step 2 (if Filling in the post), first-visit--live-too-far step 2 (if Filling in the post), first-visit--post step 2 (if Filling in the post), first-visit--too-far step 2 (if Filling in the post), first-visit--ended-post step 3 (if Filling in the post), first-visit--link-post step 3 (if Filling in the post), first-visit--post-final step 2 (if Filling in the post)
+3. **where@out.none** · user: Not at the nearest cafe · action: taps Change · edge: tap: Bean Theory Nearest · 0.4 mi Chang
+   - Change → cafe picker by distance. [F062] [R17]
+   - next site states: back (Back), where+signin@out.none (Post up), **where-search@out.none** (Search cafes), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
+   - enterable flows: first-visit--already-posted step 3 (if Not at the nearest cafe), first-visit--post step 3 (if Not at the nearest cafe), first-visit--too-far step 3 (if Not at the nearest cafe), first-visit--post-final step 3 (if Not at the nearest cafe)
+4. **where-search@out.none** · user: Looking for the right cafe · action: searches · edge: tap: Search cafes
+   - Searches a cafe. [FS]
+   - next site states: back (Back), where@out.none (Bean Theory Nearest · 0.4 mi Chang), **where-search+signin@out.none** (Post up), home@out.none.live (home), quiet-feed@out.none (Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), project-new@out.none (Project), home@out.none.building (home), projects@out.none (Projects)
+   - enterable flows: first-visit--already-posted step 4 (if Looking for the right cafe), first-visit--live-already-posted step 4 (if Looking for the right cafe), first-visit--live-post step 4 (if Looking for the right cafe), first-visit--live-too-far step 4 (if Looking for the right cafe), first-visit--post step 4 (if Looking for the right cafe), first-visit--too-far step 4 (if Looking for the right cafe), first-visit--ended-post step 5 (if Looking for the right cafe), first-visit--link-post step 5 (if Looking for the right cafe), first-visit--post-final step 4 (if Looking for the right cafe)
+5. **where-search+signin@out.none** · user: Ready; asked to sign in · action: taps Post up 🔒 · edge: tap: Post up
+   - Post up 🔒 → sign-in. [FS] [TK§1]
+   - next site states: where-search@out.none (close), where-search@in.none (Continue with Apple), **posted@in.none** (signs in → continues), post-already@in.none (signs in → continues (you already have a live postup)), post-far@in.none (signs in → continues (the place is too far from you))
+   - enterable flows: first-visit--already-posted step 5 (if Ready; asked to sign in), first-visit--live-already-posted step 5 (if Ready; asked to sign in), first-visit--live-post step 5 (if Ready; asked to sign in), first-visit--live-too-far step 5 (if Ready; asked to sign in), first-visit--post step 5 (if Ready; asked to sign in), first-visit--too-far step 5 (if Ready; asked to sign in), first-visit--ended-post step 6 (if Ready; asked to sign in), first-visit--link-post step 6 (if Ready; asked to sign in), first-visit--post-final step 5 (if Ready; asked to sign in)
+6. **posted@in.none** · user: Live; wants company · action: signs in · edge: tap: Continue with Apple
+   - Posted; link to copy. [FS]
+   - next site states: home@in.none.live (Close), live@in.none (Manage postup), cafe@in.none (Cafe), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), posted+share@in.none (Invite friends), inbox@in.none (Inbox), home@in.none.building (Close), project@in.none (Star Fox 64 mod), projects@in.none (Projects), cafe-gfail@in.none (Cafe (Google card fails))
+   - enterable flows: registered-visit--post step 3 (if Live)
+
+### Connected flows [M1025]
+- `first-visit--live-already-posted`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--live-post`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--live-too-far`: branch out at step 2→2, step 4→4, step 5→5; merge in at step 2 (from its step 2), step 4 (from its step 4), step 5 (from its step 5)
+- `first-visit--ended-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
+- `first-visit--link-post`: branch out at step 2→3, step 4→5, step 5→6; merge in at step 2 (from its step 3), step 4 (from its step 5), step 5 (from its step 6)
+- `first-visit--nobody`: branch out at step 1→2; merge in at step 1 (from its step 2)
+- `first-visit--already-posted`: branch out at step 5→5; merge in at step 2 (from its step 2)
+- `first-visit--too-far`: branch out at step 5→5; merge in at step 2 (from its step 2)
+- `registered-visit--post`: branch out at step 6→3; merge in at step 6 (from its step 3)
+- `first-visit--nobody-quiet`: branch out at step 1→1; merge in at —
+- `first-visit--post`: branch out at —; merge in at step 2 (from its step 2)
+- `first-visit--post-final`: branch out at —; merge in at step 2 (from its step 2)
+
+### Screens
+1. `#empty-area` · auth=out live=none — Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#empty-area)
+2. `#post` · auth=out live=none — Nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#post)
+3. `#where` · auth=out live=none — Change → cafe picker by distance. [F062] [R17] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#where)
+4. `#where-search` · auth=out live=none — Searches a cafe. [FS] (/mockups/?style=fresh&device=phone&auth=out&live=none&ph=projects#where-search)
+5. `#where-search` + sheet `signin` · auth=out live=none — Post up 🔒 → sign-in. [FS] [TK§1] (/mockups/?style=fresh&device=phone&auth=out&live=none&ov=signin&ph=projects#where-search)
+6. `#posted` · auth=in live=none — Posted; link to copy. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#posted)
 
 ---
 
@@ -3349,10 +3639,10 @@ Player: /mockups/flows/registered-visit--builds-project.html
 - Get to a postup, post up, or follow or post a project, from whichever way they arrive. [M1044]
 
 ### Steps
-1. **home@in.none.live** · user: Nobody around right now · action: arrives at / · edge: entry
-   - Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035]
-   - next site states: cafe@in.none (cafe), quiet@in.none (Locate), post@in.none (Post up), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Building), **projects@in.none** (Projects), empty-area@in.none (area has no postups), cafe-gfail@in.none (cafe (Google card fails))
-   - enterable flows: registered-visit--nobody step 1 (if Nobody around right now), registered-visit--nobody-post step 1 (if Nobody around right now)
+1. **home@in.none.building** · user: Nobody around right now, but people were here this week · action: arrives at / · edge: entry
+   - Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]
+   - next site states: profile@in.none (Maya posted up at Bean Theory), quiet-feed@in.none (See all on Nearby), me@in.none (S), post@in.none (Post up), inbox@in.none (Inbox), home@in.none.live (Live), **projects@in.none** (See all projects), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@in.none (no recent postups nearby)
+   - enterable flows: registered-visit--nobody-post-final step 1 (if Nobody around right now, but people were here this week), registered-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week)
 2. **projects@in.none** · user: Wants a home for their project · action: opens Projects · edge: tap: Projects
    - Projects, "+". [FS]
    - next site states: **project-new@in.none** (New project), project@in.none (Star Fox 64 mod M Maya · Yesterday), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home)
@@ -3364,7 +3654,7 @@ Player: /mockups/flows/registered-visit--builds-project.html
 4. **project@in.none** · user: Project exists · action: taps Create · edge: tap: Create
    - New project page. [FS]
    - next site states: back (Back), project-new@in.none (New), profile@in.none (Maya), **project-update@in.none** (Update), project-attach@in.none (Post up), cafe@in.none (Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: following step 2 (if Wants to see what else is being built)
+   - enterable flows: registered-visit--nobody-quiet step 2 (if People do use this), following step 2 (if Wants to see what else is being built)
 5. **project-update@in.none** · user: Sharing progress · action: taps Update · edge: tap: Update
    - Post an update with image. [FS] [R35]
    - next site states: back (Back), **project@in.none** (Post update), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (home), projects@in.none (Projects)
@@ -3372,7 +3662,7 @@ Player: /mockups/flows/registered-visit--builds-project.html
 6. **project@in.none** · user: Update can wait; post up first · action: taps Back · edge: back
    - Back on the project (Update has no Post up link, as in the app). [M1031-draft]
    - next site states: back (Back), project-new@in.none (New), profile@in.none (Maya), project-update@in.none (Update), **project-attach@in.none** (Post up), cafe@in.none (Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: following step 2 (if Wants to see what else is being built)
+   - enterable flows: registered-visit--nobody-quiet step 2 (if People do use this), following step 2 (if Wants to see what else is being built)
 7. **project-attach@in.none** · user: Working on it at a cafe · action: taps Post up for this · edge: tap: Post up for this
    - Post up for this project, now or earlier today. [FS]
    - next site states: back (Back), **posted@in.none** (Post up), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (home), projects@in.none (Projects), post-already@in.none (Post up (you already have a live postup)), post-far@in.none (Post up (the place is too far from you))
@@ -3384,12 +3674,13 @@ Player: /mockups/flows/registered-visit--builds-project.html
 
 ### Connected flows [M1025]
 - `following`: branch out at step 2→3, step 4→2, step 6→2; merge in at step 2 (from its step 3), step 4 (from its step 2), step 6 (from its step 2)
+- `registered-visit--nobody-quiet`: branch out at step 4→2, step 6→2; merge in at step 4 (from its step 2), step 6 (from its step 2)
 - `registered-visit--post`: branch out at step 8→3; merge in at step 8 (from its step 3)
-- `registered-visit--nobody`: branch out at step 1→1; merge in at —
-- `registered-visit--nobody-post`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-post-final`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-recent`: branch out at step 1→1; merge in at —
 
 ### Screens
-1. `#home` · auth=in live=none mode=live — Home with nobody live: map of cafes and a Post up invite (no Building mode in phase 1). [M1018c] [M1035] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=live&ph=projects#home)
+1. `#home` · auth=in live=none mode=building — Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=building&ph=projects#home)
 2. `#projects` · auth=in live=none — Projects, "+". [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#projects)
 3. `#project-new` · auth=in live=none — Cover, name, kind, one line. [FS] [drawn] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#project-new)
 4. `#project` · auth=in live=none — New project page. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#project)
@@ -3474,9 +3765,9 @@ Player: /mockups/flows/registered-visit--follow-project.html
    - enterable flows: registered-visit step 1 (if Wants company now), registered-visit--already-posted step 1 (if Wants company now), registered-visit--cancelled step 1 (if Wants company now), registered-visit--ended step 1 (if Wants company now), registered-visit--post step 1 (if Wants company now), registered-visit--report step 1 (if Wants company now), registered-visit--too-far step 1 (if Wants company now), registered-visit--full step 1 (if Wants company now), desktop-browse step 1 (if At a laptop; browsing), catch-up step 1 (if What did I miss?)
 2. **home@in.live.building** · user: What are people making? · action: taps Building · edge: tap: Building
    - What people are building: project cards. [M1018b] [M1018c]
-   - next site states: cafe@in.live (Lantern Tea A D M 3 postups), me@in.live (S), post@in.live (Post up), quiet-feed@in.live (Nearby), inbox@in.live (Inbox), home@in.live.live (Live), projects@in.live (See all projects), **project@in.live** (Star Fox 64 mod M Maya · Yesterday), cafe-gfail@in.live (Lantern Tea A D M 3 postups (Google card fails))
+   - next site states: cafe@in.live (Lantern Tea A D M 3 postups), me@in.live (S), post@in.live (Post up), quiet-feed@in.live (Nearby), inbox@in.live (Inbox), home@in.live.live (Live), projects@in.live (See all projects), **project@in.live** (Corneria II playable Star Fox 64 mod · Maya · Yesterday), cafe-gfail@in.live (Lantern Tea A D M 3 postups (Google card fails))
    - enterable flows: none
-3. **project@in.live** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Star Fox 64 mod M Maya · Yesterday
+3. **project@in.live** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Corneria II playable Star Fox 64 mod · Maya · Yesterday
    - Project page: updates and who's behind it. [FS] [M1042]
    - next site states: back (Back), project-new@in.live (New), **profile@in.live** (Maya), project-update@in.live (Update), project-attach@in.live (Post up), cafe@in.live (Bean Theory), postup@in.live (M Maya Bean Theory · till 4pm Live), home@in.live.live (Home), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), projects@in.live (Projects), cafe-gfail@in.live (Bean Theory (Google card fails))
    - enterable flows: registered-visit--ended-project step 3 (if What's this?), registered-visit--hosting-project step 2 (if What's Maya making?), registered-visit--joined-project step 2 (if What are they working on?), registered-visit--link-project step 2 (if So that's what Maya is working on)
@@ -3657,6 +3948,185 @@ Player: /mockups/flows/registered-visit--link-project.html
 2. `#project` · auth=in live=live — Project page from the shared postup. [FS] [M1043] (/mockups/?style=fresh&device=phone&auth=in&live=live&ph=projects#project)
 3. `#profile` · auth=in live=live — Maya's profile with Follow. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=in&live=live&ph=projects#profile)
 4. `#profile` · auth=in live=live — Following Maya. [FS] [M1044] (/mockups/?style=fresh&device=phone&auth=in&live=live&ph=projects#profile)
+
+---
+
+## Flow: Registered visit → Is the first today (`registered-visit--nobody-post-final`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/registered-visit--nobody-post-final.html
+
+### Persona
+- Signed-in user. Arrives at / (someone live nearby or not), from a link a friend sent, or back while hosting or joined.
+
+### Starting state
+- auth=in · live=none · device=phone · entry URL `/`
+
+### Goal
+- Get to a postup, post up, or follow or post a project, from whichever way they arrive. [M1044]
+
+### Steps
+1. **home@in.none.building** · user: Nobody around right now, but people were here this week · action: arrives at / · edge: entry
+   - Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]
+   - next site states: profile@in.none (Maya posted up at Bean Theory), quiet-feed@in.none (See all on Nearby), me@in.none (S), **post@in.none** (Post up), inbox@in.none (Inbox), home@in.none.live (Live), projects@in.none (See all projects), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@in.none (no recent postups nearby)
+   - enterable flows: registered-visit--builds-project step 1 (if Nobody around right now, but people were here this week), registered-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week)
+2. **post@in.none** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
+   - Post up with the nearest cafe prefilled. [FS] [F062]
+   - next site states: back (Back), where@in.none (Bean Theory Nearest · 0.4 mi Chang), **posted@in.none** (Post up), home@in.none.live (home), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), project-new@in.none (Project), home@in.none.building (home), projects@in.none (Projects), post-already@in.none (Post up (you already have a live postup)), post-far@in.none (Post up (the place is too far from you))
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+3. **posted@in.none** · user: Live · action: taps Post up · edge: tap: Post up
+   - Posted; link to copy. [FS]
+   - next site states: home@in.none.live (Close), live@in.none (Manage postup), cafe@in.none (Cafe), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), posted+share@in.none (Invite friends), inbox@in.none (Inbox), home@in.none.building (Close), project@in.none (Star Fox 64 mod), projects@in.none (Projects), cafe-gfail@in.none (Cafe (Google card fails))
+   - enterable flows: registered-visit--post step 3 (if Live)
+
+### Connected flows [M1025]
+- `registered-visit--post`: branch out at step 2→2, step 3→3; merge in at step 2 (from its step 2), step 3 (from its step 3)
+- `registered-visit--already-posted`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--too-far`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--ended-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--link-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `desktop-browse`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--builds-project`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-recent`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-post`: branch out at —; merge in at step 2 (from its step 2)
+- `registered-visit--quiet-post`: branch out at —; merge in at step 2 (from its step 2)
+
+### Screens
+1. `#home` · auth=in live=none mode=building — Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=building&ph=projects#home)
+2. `#post` · auth=in live=none — Post up with the nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#post)
+3. `#posted` · auth=in live=none — Posted; link to copy. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#posted)
+
+---
+
+## Flow: Registered visit → Nothing recent nearby: follows a maker (`registered-visit--nobody-quiet`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/registered-visit--nobody-quiet.html
+
+### Persona
+- Signed-in user. Arrives at / (someone live nearby or not), from a link a friend sent, or back while hosting or joined.
+
+### Starting state
+- auth=in · live=none · device=phone · entry URL `/`
+
+### Goal
+- Get to a postup, post up, or follow or post a project, from whichever way they arrive. [M1044]
+
+### Steps
+1. **empty-area@in.none** · user: Is anyone using this? · action: arrives at / · edge: entry
+   - Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044]
+   - next site states: cafe@in.none (cafe), me@in.none (S), post@in.none (Stories Cafe 0.3 mi), profile@in.none (Maya posted up at Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), inbox@in.none (Inbox), **project@in.none** (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@in.none (See all projects), home@in.none.building (Home), cafe-gfail@in.none (cafe (Google card fails))
+   - enterable flows: registered-visit--nobody step 2 (if What happens around here?), registered-visit--quiet-post step 1 (if Is anyone using this?)
+2. **project@in.none** · user: People do use this · action: taps Star Fox 64 mod · edge: tap: Corneria II playable Star Fox 64 mod · Maya · Yesterday
+   - The project page: maker, updates, where they post up. [M1050]
+   - next site states: back (Back), project-new@in.none (New), **profile@in.none** (Maya), project-update@in.none (Update), project-attach@in.none (Post up), cafe@in.none (Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
+   - enterable flows: registered-visit--builds-project step 4 (if Project exists), following step 2 (if Wants to see what else is being built)
+3. **profile@in.none** · user: Who makes this? · action: taps Maya · edge: tap: Maya
+   - Maya's profile with Follow. [FS] [M1042]
+   - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), project@in.none (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-recent step 2 (if Who comes here?), following step 1 (if Likes someone's work)
+4. **profile@in.none** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
+   - Following Maya. [FS] [M1044]
+   - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), project@in.none (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-recent step 2 (if Who comes here?), following step 1 (if Likes someone's work)
+
+### Connected flows [M1025]
+- `registered-visit--nobody`: branch out at step 1→2, step 3→3, step 4→3; merge in at step 1 (from its step 2), step 3 (from its step 3), step 4 (from its step 3)
+- `following`: branch out at step 2→2, step 3→1, step 4→1; merge in at step 2 (from its step 2)
+- `registered-visit--nobody-recent`: branch out at step 3→2, step 4→2; merge in at step 3 (from its step 2), step 4 (from its step 2)
+- `registered-visit--builds-project`: branch out at step 2→4; merge in at step 2 (from its step 4)
+- `registered-visit--quiet-post`: branch out at step 1→1; merge in at —
+
+### Screens
+1. `#empty-area` · auth=in live=none — Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#empty-area)
+2. `#project` · auth=in live=none — The project page: maker, updates, where they post up. [M1050] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#project)
+3. `#profile` · auth=in live=none — Maya's profile with Follow. [FS] [M1042] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#profile)
+4. `#profile` · auth=in live=none — Following Maya. [FS] [M1044] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#profile)
+
+---
+
+## Flow: Registered visit → Looks at this week's postups (`registered-visit--nobody-recent`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/registered-visit--nobody-recent.html
+
+### Persona
+- Signed-in user. Arrives at / (someone live nearby or not), from a link a friend sent, or back while hosting or joined.
+
+### Starting state
+- auth=in · live=none · device=phone · entry URL `/`
+
+### Goal
+- Get to a postup, post up, or follow or post a project, from whichever way they arrive. [M1044]
+
+### Steps
+1. **home@in.none.building** · user: Nobody around right now, but people were here this week · action: arrives at / · edge: entry
+   - Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050]
+   - next site states: **profile@in.none** (Maya posted up at Bean Theory), quiet-feed@in.none (See all on Nearby), me@in.none (S), post@in.none (Post up), inbox@in.none (Inbox), home@in.none.live (Live), projects@in.none (See all projects), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@in.none (no recent postups nearby)
+   - enterable flows: registered-visit--builds-project step 1 (if Nobody around right now, but people were here this week), registered-visit--nobody-post-final step 1 (if Nobody around right now, but people were here this week)
+2. **profile@in.none** · user: Who comes here? · action: taps Maya posted up at Bean Theory · edge: tap: Maya posted up at Bean Theory
+   - Maya's profile: regular cafes, past postups. [FS] [M1032]
+   - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), project@in.none (Star Fox 64 mod Updated yesterday), **home@in.none.building** (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-quiet step 3 (if Who makes this?), following step 1 (if Likes someone's work)
+3. **home@in.none.building** · user: Back to Home · action: taps Back · edge: back
+   - Home again: Lately around here, then What people are building. [M1050]
+   - next site states: profile@in.none (Maya posted up at Bean Theory), quiet-feed@in.none (See all on Nearby), me@in.none (S), post@in.none (Post up), inbox@in.none (Inbox), home@in.none.live (Live), projects@in.none (See all projects), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@in.none (no recent postups nearby)
+   - enterable flows: registered-visit--builds-project step 1 (if Nobody around right now, but people were here this week), registered-visit--nobody-post-final step 1 (if Nobody around right now, but people were here this week)
+
+### Connected flows [M1025]
+- `registered-visit--builds-project`: branch out at step 1→1, step 3→1; merge in at —
+- `registered-visit--nobody-post-final`: branch out at step 1→1, step 3→1; merge in at —
+- `registered-visit--nobody`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--nobody-quiet`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `following`: branch out at step 2→1; merge in at —
+
+### Screens
+1. `#home` · auth=in live=none mode=building — Home in Building mode: Lately around here (this week's postups near you), then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=building&ph=projects#home)
+2. `#profile` · auth=in live=none — Maya's profile: regular cafes, past postups. [FS] [M1032] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#profile)
+3. `#home` · auth=in live=none mode=building — Home again: Lately around here, then What people are building. [M1050] (/mockups/?style=fresh&device=phone&auth=in&live=none&mode=building&ph=projects#home)
+
+---
+
+## Flow: Registered visit → Nothing recent nearby: is the first (`registered-visit--quiet-post`)
+Priority: **Phase 2: Projects** · Status: Draft, inferred from the notes; confirm with Martin [M1024]
+Player: /mockups/flows/registered-visit--quiet-post.html
+
+### Persona
+- Signed-in user. Arrives at / (someone live nearby or not), from a link a friend sent, or back while hosting or joined.
+
+### Starting state
+- auth=in · live=none · device=phone · entry URL `/`
+
+### Goal
+- Get to a postup, post up, or follow or post a project, from whichever way they arrive. [M1044]
+
+### Steps
+1. **empty-area@in.none** · user: Is anyone using this? · action: arrives at / · edge: entry
+   - Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044]
+   - next site states: cafe@in.none (cafe), me@in.none (S), **post@in.none** (Stories Cafe 0.3 mi), profile@in.none (Maya posted up at Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), inbox@in.none (Inbox), project@in.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), projects@in.none (See all projects), home@in.none.building (Home), cafe-gfail@in.none (cafe (Google card fails))
+   - enterable flows: registered-visit--nobody step 2 (if What happens around here?), registered-visit--nobody-quiet step 1 (if Is anyone using this?)
+2. **post@in.none** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
+   - Post up with the nearest cafe prefilled. [FS] [F062]
+   - next site states: back (Back), where@in.none (Bean Theory Nearest · 0.4 mi Chang), **posted@in.none** (Post up), home@in.none.live (home), quiet-feed@in.none (Nearby), me@in.none (S), inbox@in.none (Inbox), project-new@in.none (Project), home@in.none.building (home), projects@in.none (Projects), post-already@in.none (Post up (you already have a live postup)), post-far@in.none (Post up (the place is too far from you))
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+3. **posted@in.none** · user: Live · action: taps Post up · edge: tap: Post up
+   - Posted; link to copy. [FS]
+   - next site states: home@in.none.live (Close), live@in.none (Manage postup), cafe@in.none (Cafe), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), posted+share@in.none (Invite friends), inbox@in.none (Inbox), home@in.none.building (Close), project@in.none (Star Fox 64 mod), projects@in.none (Projects), cafe-gfail@in.none (Cafe (Google card fails))
+   - enterable flows: registered-visit--post step 3 (if Live)
+
+### Connected flows [M1025]
+- `registered-visit--post`: branch out at step 2→2, step 3→3; merge in at step 2 (from its step 2), step 3 (from its step 3)
+- `registered-visit--nobody`: branch out at step 1→2; merge in at step 1 (from its step 2)
+- `registered-visit--already-posted`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--too-far`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `registered-visit--ended-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--link-post`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `desktop-browse`: branch out at step 2→3; merge in at step 2 (from its step 3)
+- `registered-visit--nobody-quiet`: branch out at step 1→1; merge in at —
+- `registered-visit--nobody-post`: branch out at —; merge in at step 2 (from its step 2)
+- `registered-visit--nobody-post-final`: branch out at —; merge in at step 2 (from its step 2)
+
+### Screens
+1. `#empty-area` · auth=in live=none — Nobody's posted up near Echo Park yet: what people are building around LA, then cafes to be the first. No map. [M1050] [F044] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#empty-area)
+2. `#post` · auth=in live=none — Post up with the nearest cafe prefilled. [FS] [F062] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#post)
+3. `#posted` · auth=in live=none — Posted; link to copy. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#posted)
 
 ---
 
@@ -3855,11 +4325,11 @@ Player: /mockups/flows/following.html
 1. **profile@in.none** · user: Likes someone's work · action: opens a profile · edge: entry
    - Follow → Following. [FS]
    - next site states: back (Back), profile+more@in.none (More), cafe@in.none (Bean Theory), home@in.none.live (home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), **project@in.none** (Star Fox 64 mod Updated yesterday), home@in.none.building (home), projects@in.none (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: registered-visit--nobody step 3 (if Who comes here?)
+   - enterable flows: registered-visit--nobody step 3 (if Who comes here?), registered-visit--nobody-quiet step 3 (if Who makes this?), registered-visit--nobody-recent step 2 (if Who comes here?)
 2. **project@in.none** · user: Wants to see what else is being built · action: taps Maya's project · edge: tap: Star Fox 64 mod Updated yesterday
    - Profile has no tab bar (as in the app), so: project first, then the Projects tab. [M1031-draft]
    - next site states: back (Back), project-new@in.none (New), profile@in.none (Maya), project-update@in.none (Update), project-attach@in.none (Post up), cafe@in.none (Bean Theory), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home), **projects@in.none** (Projects), cafe-gfail@in.none (Bean Theory (Google card fails))
-   - enterable flows: registered-visit--builds-project step 4 (if Project exists)
+   - enterable flows: registered-visit--builds-project step 4 (if Project exists), registered-visit--nobody-quiet step 2 (if People do use this)
 3. **projects@in.none** · user: Wants to see who they follow · action: taps Projects · edge: tap: Projects
    - Projects → Following filter. [FS] [R32]
    - next site states: project-new@in.none (New project), project@in.none (Star Fox 64 mod M Maya · Yesterday), home@in.none.live (Home), quiet-feed@in.none (Nearby), post@in.none (Post up), me@in.none (S), inbox@in.none (Inbox), home@in.none.building (Home)
@@ -3874,8 +4344,10 @@ Player: /mockups/flows/following.html
    - enterable flows: registered-visit step 2 (if Found someone), registered-visit--cancelled step 2 (if Found someone), registered-visit--ended step 2 (if Found someone), registered-visit--report step 2 (if Found someone), registered-visit--full step 2 (if Found someone), registered-visit--link-ended step 4 (if Could go to this one), desktop-browse step 2 (if Checking one postup)
 
 ### Connected flows [M1025]
+- `registered-visit--nobody-quiet`: branch out at step 1→3, step 2→2; merge in at step 1 (from its step 3), step 2 (from its step 2)
 - `registered-visit--builds-project`: branch out at step 2→4, step 3→2; merge in at step 2 (from its step 4), step 3 (from its step 2)
 - `registered-visit--nobody`: branch out at step 1→3; merge in at step 1 (from its step 3)
+- `registered-visit--nobody-recent`: branch out at step 1→2; merge in at step 1 (from its step 2)
 - `ask-join`: branch out at step 4→4; merge in at step 4 (from its step 4)
 - `catch-up`: branch out at step 4→3; merge in at step 4 (from its step 3)
 - `registered-visit`: branch out at step 5→2; merge in at step 5 (from its step 2)
@@ -3986,12 +4458,14 @@ Player: /mockups/flows/delete-account.html
    - enterable flows: none
 4. **home@out.none.building** · user: Gone · action: confirms · edge: tap: Delete account
    - Signed out at Home. [M1024]
-   - next site states: cafe@out.none (Lantern Tea A D M 3 postups), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Star Fox 64 mod M Maya · Yesterday), empty-area@out.none (area has no postups), cafe-gfail@out.none (Lantern Tea A D M 3 postups (Google card fails))
-   - enterable flows: first-visit--nobody-project step 2 (if What are people making?)
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-project step 1 (if Nobody around right now, but people were here this week), first-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
 
 ### Connected flows [M1025]
-- `first-visit--nobody-project`: branch out at step 4→2; merge in at step 4 (from its step 2)
 - `settings-notify`: branch out at step 2→1; merge in at —
+- `first-visit--nobody-project`: branch out at step 4→1; merge in at —
+- `first-visit--nobody-recent`: branch out at step 4→1; merge in at —
+- `first-visit--post-final`: branch out at step 4→1; merge in at —
 
 ### Screens
 1. `#me` · auth=in live=none — My profile → Settings. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#me)
@@ -4035,7 +4509,7 @@ Player: /mockups/flows/desktop-browse.html
 3. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), **posted@in.live** (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), post-already@in.live (Post up (you already have a live postup)), post-far@in.live (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--link-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company)
 4. **posted@in.live** · user: Live · action: taps Post up · edge: tap: Post up
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -4047,6 +4521,8 @@ Player: /mockups/flows/desktop-browse.html
 - `registered-visit--too-far`: branch out at step 1→1, step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--link-ended`: branch out at step 2→4; merge in at step 2 (from its step 4)
 - `registered-visit--nobody-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--nobody-post-final`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--follow-project`: branch out at step 1→1; merge in at —
 - `catch-up`: branch out at step 1→1; merge in at —
 - `registered-visit`: branch out at step 2→2; merge in at —
@@ -4088,12 +4564,14 @@ Player: /mockups/flows/settings-notify.html
    - enterable flows: delete-account step 2 (if Looking for the delete option)
 2. **home@out.none.building** · user: Done for now · action: taps Sign out · edge: tap: Sign out
    - Signed out. [M1024]
-   - next site states: cafe@out.none (Lantern Tea A D M 3 postups), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Star Fox 64 mod M Maya · Yesterday), empty-area@out.none (area has no postups), cafe-gfail@out.none (Lantern Tea A D M 3 postups (Google card fails))
-   - enterable flows: first-visit--nobody-project step 2 (if What are people making?)
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-project step 1 (if Nobody around right now, but people were here this week), first-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
 
 ### Connected flows [M1025]
 - `delete-account`: branch out at step 1→2; merge in at step 1 (from its step 2)
-- `first-visit--nobody-project`: branch out at step 2→2; merge in at step 2 (from its step 2)
+- `first-visit--nobody-project`: branch out at step 2→1; merge in at —
+- `first-visit--nobody-recent`: branch out at step 2→1; merge in at —
+- `first-visit--post-final`: branch out at step 2→1; merge in at —
 
 ### Screens
 1. `#settings` · auth=in live=none — Toggles; Sign out. [FS] [F065] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#settings)

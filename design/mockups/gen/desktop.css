@@ -125,3 +125,12 @@ html.ixon #index.ixpage{display:block;position:fixed;inset:0;z-index:400;overflo
 html.ixon #index.ixpage>*{max-width:720px;margin-left:auto;margin-right:auto}
 html.ixon .dev,html.ixon .notes{display:none!important}
 html.emb .mock,html.emb .pmenu,html.emb .notes{display:none!important}
+
+/* Empty area, final phase: no map, a full page like Home's Building mode [M1050] */
+html[data-vph="projects"][data-device=desktop] .dev:has(#empty-area.on) .dmap{display:none}
+html[data-vph="projects"][data-device=desktop] .dev:has(#empty-area.on) .ph{left:92px;right:0;top:0;bottom:0;width:auto;border-radius:0;box-shadow:none;border:0;background:var(--n0)}
+html[data-vph="projects"][data-device=desktop] #empty-area .hnb{display:none}
+
+/* Projects Updates | Browse on desktop [M1052] */
+[data-device=desktop] .pjs .ptabs{grid-column:1/3;max-width:360px}[data-device=desktop] .pjs .ptp[data-t=up]{grid-column:1/3;width:100%;max-width:760px}[data-device=desktop] .pjs .ptp[data-t=br]:not([hidden]){display:contents}
+[data-device=desktop] .ucimg{aspect-ratio:3/1}

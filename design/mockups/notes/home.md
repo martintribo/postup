@@ -52,6 +52,16 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 ## Phase versions (ask to join)
 - Phase 1 version hides the ask-to-join entry points: postup-ask, postup-ask-2; phase 2 keeps them. [M1036]
 
+## Nobody live [M1050]
+- Two cases when nobody is live (Martin, Nov 28 2026): recent activity nearby → show it; none → rely on projects. [M1050]
+- Recent activity nearby (final phase): Building mode opens with "Lately around here": this week's real postups near you (who, cafe, project, how many joined, photo), See all on Nearby, then What people are building and Post up. The This week cafe row is dropped there. [M1050]
+- No recent activity nearby → `#empty-area` (projects first). [M1050]
+- Rows are real past postups, never filler. [TK§2]
+
+## Project updates [M1051]
+- What people are building shows the latest project updates as rows: the project's icon, the update's pitch in bold, then project · maker · when. Rows fit more real content than cover cards. (Martin, Nov 28 2026) [M1051]
+- Every project has an icon (a square thumbnail, from its cover unless the maker picks one). [M1051]
+
 ## Global rules (every screen)
 ### Home page (/)
 - **`/` is `#home`, called Home.** Two modes on the same URL, no redirect: **Live** (map + Live now) and **Building** (projects first). [M1018b]
@@ -128,6 +138,7 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 
 ### Chrome: Tab bar (phone) · Phase 0
 - Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]
+- Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]
 
 ## Sources cited
 - **F003** — Map provider must have a hard cap; prefer failing over surprise charges. (Martin, S03 t63u): “I'd like to find a map provider that has some limit cap so I don't get charged a bunch if we get lots of traffic, I'd rather the site jsut fail”

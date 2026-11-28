@@ -32,3 +32,11 @@ section = "Behavior"
 lines = [
   "Desktop: centered dialog. [FS]",
 ]
+
+[[notes]]
+section = "Pitch [M1051]"
+lines = [
+  "The first field is the update's Pitch: one line, at most 60 characters, with a counter. Helper: \"One line for lists: what's new, like you'd tell a friend.\" (Martin, Nov 28 2026) [M1051]",
+  "Lists of recent updates show the pitch, so it has to read on its own: \"Corneria II playable\", \"New crop sprites\", \"Page 12 inked\". [M1051]",
+  "Open: whether to suggest a pitch from the notes, and whether to nudge a too-long or vague pitch. [M1051]",
+]

@@ -26,12 +26,14 @@ Player: /mockups/flows/delete-account.html
    - enterable flows: none
 4. **home@out.none.building** · user: Gone · action: confirms · edge: tap: Delete account
    - Signed out at Home. [M1024]
-   - next site states: cafe@out.none (Lantern Tea A D M 3 postups), post@out.none (Post up), quiet-feed@out.none (Nearby), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Star Fox 64 mod M Maya · Yesterday), empty-area@out.none (area has no postups), cafe-gfail@out.none (Lantern Tea A D M 3 postups (Google card fails))
-   - enterable flows: first-visit--nobody-project step 2 (if What are people making?)
+   - next site states: profile@out.none (Maya posted up at Bean Theory), quiet-feed@out.none (See all on Nearby), post@out.none (Post up), me@out.none (S), inbox@out.none (Inbox), home@out.none.live (Live), projects@out.none (See all projects), project@out.none (Corneria II playable Star Fox 64 mod · Maya · Yesterday), empty-area@out.none (no recent postups nearby)
+   - enterable flows: first-visit--nobody-project step 1 (if Nobody around right now, but people were here this week), first-visit--nobody-recent step 1 (if Nobody around right now, but people were here this week), first-visit--post-final step 1 (if Nobody around right now, but people were here this week)
 
 ## Connected flows [M1025]
-- `first-visit--nobody-project`: branch out at step 4→2; merge in at step 4 (from its step 2)
 - `settings-notify`: branch out at step 2→1; merge in at —
+- `first-visit--nobody-project`: branch out at step 4→1; merge in at —
+- `first-visit--nobody-recent`: branch out at step 4→1; merge in at —
+- `first-visit--post-final`: branch out at step 4→1; merge in at —
 
 ## Screens
 1. `#me` · auth=in live=none — My profile → Settings. [FS] (/mockups/?style=fresh&device=phone&auth=in&live=none&ph=projects#me)

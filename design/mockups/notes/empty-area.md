@@ -24,6 +24,15 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 ## Open
 - A fallback list of good cafes for empty areas. [TK§4]
 
+## Final phase [M1050]
+- Final phase: this is the no-recent-activity case (Martin, Nov 28 2026). No map. "Nobody's posted up near Echo Park yet", then What people are building around the city (closest first, labelled with area and distance), See all projects, then "Working nearby today?" and Post up. [M1050] [F044] [F043]
+- No suggested cafes in the final phase: there is no good way to pick good cafes to post up at automatically (Martin, Nov 28 2026). The poster picks the place in Post. [M1053]
+- Phases 0-1 keep the earlier screen: map, Recently nearby, cafes to be the first. [M1032] [M1034]
+- Open: what counts as recent activity nearby (for example any postup within about a mile in the last 7 days) is not decided. [M1050]
+
+## Project updates [M1051]
+- Projects show as latest-update rows (icon, pitch, project · maker · when · area and distance). [M1051]
+
 ## Global rules (every screen)
 ### Home page (/)
 - **`/` is `#home`, called Home.** Two modes on the same URL, no redirect: **Live** (map + Live now) and **Building** (projects first). [M1018b]
@@ -100,6 +109,7 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 
 ### Chrome: Tab bar (phone) · Phase 0
 - Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]
+- Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]
 
 ## Sources cited
 - **F013** — General UX rule: little on screen at a time; drill-down with back button. (Martin, S05 t119u): “In general I want to stick to there is always not much on the screen at at time”

@@ -198,6 +198,10 @@ S['project']=f'''<div class="hero-img sm"><img src="img/sf64.svg" alt=""><div cl
 <div class="tl"><div class="ti"><b>Corneria II playable</b><span class="mu sm">Yesterday · at <span class="cl" onclick="go('cafe')">Bean Theory</span></span><img src="img/table1.svg" alt="" onclick="go('cafe')"></div>
 <div class="ti"><b>Ship models imported</b><span class="mu sm">Oct 9</span></div></div></div>{nav("p")}'''
 
+# Recent project updates as rows: project icon, the update's one-line pitch, project · maker · when (Martin, Nov 28 2026) [M1051]
+def urow(img,proj,pitch,k,when,where=''):
+    return (f'<div class="lrow urow" onclick="go(\'project\')"><img class="uic" src="img/{img}.svg" alt=""><div class="lm"><b>{pitch}</b>'
+            f'<span class="xs mu">{proj} · {P[k][0]} · {when}{" · "+where if where else ""}</span></div>{I("chev",18,"mu")}</div>')
 def pcard(name,k,img,upd,when,cafe,n):
     nm,c=P[k]
     return f'''<article class="fc pc" onclick="go('project')"><div class="fm"><img src="img/{img}.svg" alt=""></div><div class="fbd"><b class="fw">{name}</b>
@@ -210,7 +214,7 @@ S['projects']=f'''{top("Projects",f'<a class="ib" href="#project-new" aria-label
 S['project-new']=f'''{top("New project")}<div class="pad form"><button class="cover">{I("image",22)}<span class="sm">Add cover</span></button>
 <label>Name</label><input class="in" value="Pixel Garden"><label>Kind</label>{seg(['Code','Game','Art','Other'],'Game','k')}
 <label>One line</label><input class="in" value="A tiny pixel-art farming game"></div><div class="cta"><button class="btn" onclick="go('project')">Create</button></div>'''
-S['project-update']=f'''{top("Update")}<div class="pad form"><label>Title</label><input class="in" value="Corneria II playable"><label>Notes</label><textarea class="in" rows="4">Boss fight still in progress.</textarea>
+S['project-update']=f'''{top("Update")}<div class="pad form"><label>Pitch</label><input class="in" value="Corneria II playable" maxlength="60" oninput="this.nextElementSibling.firstChild.textContent=this.value.length+&quot; / 60&quot;"><p class="mu xs upc"><span>20 / 60</span> · One line for lists: what's new, like you'd tell a friend.</p><label>Notes</label><textarea class="in" rows="4">Boss fight still in progress.</textarea>
 <label class="addph">{I("camera",18)} Add image<input type="file" accept="image/*" hidden></label></div><div class="cta"><button class="btn" onclick="go('project')">Post update</button></div>'''
 S['project-attach']=f'''{top("Post up")}<div class="pad form"><label>Project</label><div class="field"><span class="ci sm pj">{I("folder",16)}</span><div class="lm"><b>Star Fox 64 mod</b></div></div>
 <label>Where</label><div class="chips"><button class="chip on">Bean Theory</button><button class="chip">Grindhouse</button><button class="chip">Lantern Tea</button></div>
@@ -239,7 +243,8 @@ exec(open('gen/flows.py').read())
 JS=PU_PHASES_JS+FOLD_JS+open('gen/app.js').read()+open('gen/scen.js').read()+open('gen/ixpage.js').read()
 body=''.join(f'<section class="scr{" full" if k in FULL else " dlg" if k in DLG else ""}" id="{k}" data-v="{k}">{v}</section>' for k,v in S.items())
 html=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff">
-<title>PostUp · mockups</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@500;700&family=Archivo+Black&display=swap" rel="stylesheet"><style>{CSS}{NOTES_CSS}{MENU_CSS}</style></head>
+<title>PostUp · mockups</title><script>/* Site review frames (rv=1): take the screen from the #hash, then drop it before the browser scrolls to it, which would also scroll the review page */if(/[?&]rv=1/.test(location.search)&&location.hash){{window.PU_RV_SCR=location.hash.slice(1);history.replaceState(null,"",location.pathname+location.search)}}</script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@500;700&family=Archivo+Black&display=swap" rel="stylesheet"><style>{CSS}{NOTES_CSS}{MENU_CSS}</style></head>
 <body><div class="dev">{DESK}<div class="sb"><b>9:41</b><span class="isl"></span><span class="sbi">●●● ▴ ▮</span></div><div class="ph">{body}</div>{OVS}<span class="mock">Mockup · <span id="stn">Fresh</span></span></div>{NOTES_HTML}{MENU_HTML}<script>{JS}{NOTES_JS}{MENU_JS}</script></body></html>'''
 open('index.html','w').write(html)
+exec(open('gen/sitenav.py').read())
 print('ok',len(S))

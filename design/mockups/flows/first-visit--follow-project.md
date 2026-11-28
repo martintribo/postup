@@ -18,9 +18,9 @@ Player: /mockups/flows/first-visit--follow-project.html
    - enterable flows: first-visit step 1 (if Curious what this is; sees people live), first-visit--browse step 1 (if Curious what this is; sees people live), first-visit--live-already-posted step 1 (if Curious what this is; sees people live), first-visit--live-post step 1 (if Curious what this is; sees people live), first-visit--live-too-far step 1 (if Curious what this is; sees people live), first-visit--not-now step 1 (if Curious what this is; sees people live)
 2. **home@out.live.building** · user: What are people making? · action: taps Building · edge: tap: Building
    - What people are building: project cards. [M1018b] [M1018c]
-   - next site states: cafe@out.live (Lantern Tea A D M 3 postups), post@out.live (Post up), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), home@out.live.live (Live), projects@out.live (See all projects), **project@out.live** (Star Fox 64 mod M Maya · Yesterday), cafe-gfail@out.live (Lantern Tea A D M 3 postups (Google card fails))
+   - next site states: cafe@out.live (Lantern Tea A D M 3 postups), post@out.live (Post up), quiet-feed@out.live (Nearby), me@out.live (S), inbox@out.live (Inbox), home@out.live.live (Live), projects@out.live (See all projects), **project@out.live** (Corneria II playable Star Fox 64 mod · Maya · Yesterday), cafe-gfail@out.live (Lantern Tea A D M 3 postups (Google card fails))
    - enterable flows: none
-3. **project@out.live** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Star Fox 64 mod M Maya · Yesterday
+3. **project@out.live** · user: A Star Fox 64 mod, nice · action: taps a project · edge: tap: Corneria II playable Star Fox 64 mod · Maya · Yesterday
    - Project page: updates and who's behind it. [FS] [M1042]
    - next site states: back (Back), project-new@out.live (New), **profile@out.live** (Maya), project-update@out.live (Update), project-attach@out.live (Post up), cafe@out.live (Bean Theory), postup@out.live (M Maya Bean Theory · till 4pm Live), home@out.live.live (Home), quiet-feed@out.live (Nearby), post@out.live (Post up), me@out.live (S), inbox@out.live (Inbox), projects@out.live (Projects), cafe-gfail@out.live (Bean Theory (Google card fails))
    - enterable flows: first-visit--ended-project step 3 (if What's this?), first-visit--link-project step 2 (if So that's what Maya is working on)
@@ -31,7 +31,7 @@ Player: /mockups/flows/first-visit--follow-project.html
 5. **profile+signin@out.live** · user: Wants to see what Maya makes next · action: taps Follow · edge: tap: Follow
    - Follow 🔒 opens the sign-in sheet. [FS] [M1025]
    - next site states: profile@out.live (close), **profile@in.live** (Continue with Apple)
-   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next)
+   - enterable flows: first-visit--ended-project step 5 (if Wants to see what Maya makes next), first-visit--link-project step 4 (if Wants to see what Maya makes next), first-visit--nobody-project step 5 (if Wants to see what Maya makes next), first-visit--nobody-quiet step 4 (if Wants to see what Maya makes next)
 6. **profile@in.live** · user: Signed up; following Maya · action: signs in · edge: tap: Continue with Apple
    - Signed in and following Maya. [FS] [M1042]
    - next site states: back (Back), profile+more@in.live (More), postup@in.live (Live at Bean Theory Till 4pm · Sta), cafe@in.live (Bean Theory), home@in.live.live (home), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod Updated yesterday), projects@in.live (Projects), cafe-gfail@in.live (Bean Theory (Google card fails))
@@ -41,6 +41,7 @@ Player: /mockups/flows/first-visit--follow-project.html
 - `first-visit`: branch out at step 1→1, step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--not-now`: branch out at step 1→1, step 4→3; merge in at step 4 (from its step 3)
 - `first-visit--nobody-project`: branch out at step 5→5; merge in at step 5 (from its step 5)
+- `first-visit--nobody-quiet`: branch out at step 5→4; merge in at step 5 (from its step 4)
 - `registered-visit--ended-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--follow-project`: branch out at step 6→4; merge in at step 6 (from its step 4)
 - `registered-visit--hosting-project`: branch out at step 6→3; merge in at step 6 (from its step 3)

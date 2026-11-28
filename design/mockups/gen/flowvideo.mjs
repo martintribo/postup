@@ -1,12 +1,11 @@
 // Render one critical flow as an MP4 on a 390x844 phone frame.
 // Usage: node gen/flowvideo.mjs <flow-id> [out.mp4]   (run from anywhere; needs a built mockups dir, ffmpeg, Chrome)
-// Playwright comes from /workspace/postup-pm/videos/tools/node_modules (playwright-core).
-import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
-const require = createRequire('/workspace/postup-pm/videos/tools/');
-const { chromium } = require('playwright-core');
+// Playwright and Chrome: see gen/browser.mjs (PLAYWRIGHT_DIR, CHROME_PATH).
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
+import { launch, tmpDir } from './browser.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const id = process.argv[2] || 'cautious-joiner';
-const OUT = process.argv[3] || `/workspace/postup-pm/videos/${id}.mp4`;
+const id = process.argv[2] || 'ask-join';
+const OUT = path.resolve(process.argv[3] || `${id}.mp4`);
 const W = 390, H = 844, HOLD = 2.3, TAP = 0.7, FADE = 0.4, CARD = 3.2;
 const flows = JSON.parse(execFileSync('python3', ['-c', `import json;import os;os.chdir('${ROOT}');exec(open('gen/flowload.py').read());print(json.dumps(FLOWS))`]));
 const f = flows.find(x => x.id === id); if (!f) throw new Error('no flow ' + id);
@@ -19,17 +18,17 @@ const srv = http.createServer((req, res) => { let p = decodeURIComponent(req.url
   const ty = { '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.css': 'text/css', '.js': 'text/javascript' }[path.extname(fp)] || 'application/octet-stream';
   res.writeHead(200, { 'content-type': ty }); fs.createReadStream(fp).pipe(res); }).listen(0);
 const base = `http://127.0.0.1:${srv.address().port}`;
-const tmp = fs.mkdtempSync('/tmp/flowvid-'); const shots = [];
+const tmp = tmpDir('flowvid-'); const shots = [];
 const CSS = `#fvcap{position:fixed;left:10px;right:10px;top:10px;z-index:9999;background:rgba(20,20,19,.88);color:#fff;border-radius:14px;padding:10px 14px;font:500 14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #fvcap b{display:block;font-size:12px;color:#7ee2b0;letter-spacing:.03em;margin-bottom:2px}
 #fvring{position:fixed;z-index:9998;border:3px solid #10a364;border-radius:14px;box-shadow:0 0 0 6px rgba(16,163,100,.25);pointer-events:none}
 #fvdot{position:fixed;z-index:9999;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(16,163,100,.45);border:2px solid #fff;pointer-events:none}
-.mock,.pmenu{display:none!important}`;
+.mock,.pmenu,.sitenav{display:none!important}:root{--snh:0px!important}`;
 const cardHTML = (h, rows, kicker) => `<html><body style="margin:0;width:${W}px;height:${H}px;display:flex;flex-direction:column;justify-content:center;padding:32px;box-sizing:border-box;background:linear-gradient(160deg,#0f7a4f,#10a364);color:#fff;font:16px/1.45 Inter,system-ui,sans-serif">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8">${kicker}</div>
 <h1 style="font-size:28px;line-height:1.15;margin:10px 0 18px;font-weight:800">${h}</h1>${rows.map(r => `<p style="margin:0 0 12px;opacity:.95">${r}</p>`).join('')}</body></html>`;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const b = await launch();
 const pg = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
 let n = 0; const snap = async dur => { const p = `${tmp}/${String(n++).padStart(3, '0')}.png`; await pg.screenshot({ path: p }); shots.push([p, dur]); };
 const s0 = f.start;

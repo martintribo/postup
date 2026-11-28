@@ -23,7 +23,7 @@ Player: /mockups/flows/registered-visit--link-post.html
 3. **post@in.live** · user: At a cafe, wants company · action: taps Post up · edge: tap: Post up here
    - Post up with the nearest cafe prefilled. [FS] [F062]
    - next site states: back (Back), where@in.live (Bean Theory Nearest · 0.4 mi Chang), **posted@in.live** (Post up), home@in.live.live (home), quiet-feed@in.live (Nearby), me@in.live (S), inbox@in.live (Inbox), project-new@in.live (Project), projects@in.live (Projects), post-already@in.live (Post up (you already have a live postup)), post-far@in.live (Post up (the place is too far from you))
-   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
+   - enterable flows: registered-visit--already-posted step 2 (if At a cafe, wants company), registered-visit--nobody-post step 2 (if At a cafe, wants company), registered-visit--post step 2 (if At a cafe, wants company), registered-visit--too-far step 2 (if At a cafe, wants company), registered-visit--ended-post step 3 (if At a cafe, wants company), registered-visit--nobody-post-final step 2 (if At a cafe, wants company), registered-visit--quiet-post step 2 (if At a cafe, wants company), desktop-browse step 3 (if At a cafe, wants company)
 4. **posted@in.live** · user: Live · action: taps Post up · edge: tap: Post up
    - Posted; link to copy. [FS]
    - next site states: home@in.live.live (Close), live@in.live (Manage postup), cafe@in.live (Cafe), quiet-feed@in.live (Nearby), post@in.live (Post up), me@in.live (S), posted+share@in.live (Invite friends), inbox@in.live (Inbox), project@in.live (Star Fox 64 mod), projects@in.live (Projects), cafe-gfail@in.live (Cafe (Google card fails))
@@ -34,6 +34,8 @@ Player: /mockups/flows/registered-visit--link-post.html
 - `registered-visit--already-posted`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--nobody-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--too-far`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--nobody-post-final`: branch out at step 3→2; merge in at step 3 (from its step 2)
+- `registered-visit--quiet-post`: branch out at step 3→2; merge in at step 3 (from its step 2)
 - `registered-visit--post`: branch out at step 4→3; merge in at step 3 (from its step 2)
 - `registered-visit--link-live`: branch out at step 1→1; merge in at —
 - `registered-visit--link-project`: branch out at step 1→1; merge in at —

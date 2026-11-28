@@ -25,6 +25,11 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 ## Copy
 - Drawn empty heading "No projects yet" reads like the banned empty copy; check against the no-empty-copy rule. [F035] [R4]
 
+## Updates and Browse [M1052]
+- Projects opens on Updates; Browse keeps the project cards with Nearby, Following and Mine. Home's See all projects lands on Updates too. (Martin, Nov 28 2026) [M1052]
+- Updates is sorted Top: a mix of interesting and recent updates this week. The first few show the update's image; the rest are rows with the project icon, the pitch, and project · maker · when · followers. [M1052] [M1051]
+- Open: what counts as interesting for Top (follows, joins at the postups, recency) is not decided. [M1052]
+
 ## Global rules (every screen)
 ### Home page (/)
 - **`/` is `#home`, called Home.** Two modes on the same URL, no redirect: **Live** (map + Live now) and **Building** (projects first). [M1018b]
@@ -101,6 +106,7 @@ Tags: F### = fact (Martin's words or an agreed answer), FS = final-screens.md, T
 
 ### Chrome: Tab bar (phone) · Phase 0
 - Phase 0 version hides: inbox (no chat, so no Inbox); the tab bar is Map, Nearby, Post up. [M1037]
+- Post up stays in the centre: Phase 0 orders the three tabs Home, Post up, Nearby (Martin, Nov 28 2026). [M1049]
 
 ## Sources cited
 - **F013** — General UX rule: little on screen at a time; drill-down with back button. (Martin, S05 t119u): “In general I want to stick to there is always not much on the screen at at time”

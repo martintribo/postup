@@ -144,6 +144,7 @@ def _pid(v):
         return v is not None and M.pid(v) in M.PBY
     except ValueError:
         return False
+def _ovl(a,b): return any(M.in_phase(dict(since=a.get('since'),until=a.get('until')),p) and M.in_phase(dict(since=b.get('since'),until=b.get('until')),p) for p in M.PIDS)
 # outcomes [M1040]: each outcome is a labelled, source-tagged alternative ending that branches off the main path at a real step
 for fid,f in fl.items():
     if f.get('parent'): continue
@@ -170,7 +171,8 @@ for fid,f in fl.items():
         if at==0:  # start branch [M1041]: its own entry state, reached by arriving
             st_=o.get('start') or {}
             if not st_.get('screen') or st_.get('auth') not in M.DIMS['auth'] or st_.get('live') not in M.DIMS['live']: err(p,ctx,f'outcome {o["id"]}: a start branch needs start = {{ screen, auth, live, ... }}',nth=k)
-            elif st_==f['start'] or any((y.get('start')==st_ and y.get('at')==0) for y in os_[:k]): err(p,ctx,f'outcome {o["id"]}: start branch has the same start state as another entry; it is not a different entry',nth=k)
+            # same start only matters when the phases overlap [M1050]
+            elif st_==f['start'] and _ovl(o,f) or any((y.get('start')==st_ and y.get('at')==0 and _ovl(o,y)) for y in os_[:k]): err(p,ctx,f'outcome {o["id"]}: start branch has the same start state as another entry; it is not a different entry',nth=k)
             if 'arrive' not in b: err(p,ctx,f'outcome {o["id"]}: a start branch begins with an arrive step',nth=k)
         else:
             if 'start' in o: err(p,ctx,f'outcome {o["id"]}: only start branches (at = 0) have their own start',nth=k)
@@ -291,6 +293,7 @@ if GS:
                 for e,ks in ENT.items():
                     for gid,g in GS_.items():
                         php=M.entry_phase(fl,ks,g,f)
+                        if e!='main' and f"{fid}--{e}" in fl and not M.in_phase(fl[f"{fid}--{e}"],php): continue  # entry ends before that phase [M1050]
                         can=M.goal_reachable(sc,fl,ks,g,php)
                         has=any(fl[k].get('result')=='goal:'+gid and M.in_phase(fl[k], php) for k in ks)
                         if (e,gid) in EXC:

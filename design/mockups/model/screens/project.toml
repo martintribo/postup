@@ -60,3 +60,9 @@ section = "Open"
 lines = [
   "Image storage for projects (Vercel Blob?). [TK§4]",
 ]
+
+[[notes]]
+section = "Pitch [M1051]"
+lines = [
+  "Each update's heading is its pitch (one line, see project-update). [M1051]",
+]

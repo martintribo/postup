@@ -12,7 +12,7 @@ DIMS={'auth':('in','out'),'live':('live','none'),'tab':('live','building')}
 # View phase [M1035] [M1047-draft]: a dimension like auth, but not part of the state id. Phase ids and order
 # live in model/phases.toml. An item may set since= / until= (inclusive phase ids); untagged = every phase.
 # A flow is walked in its `since` phase if set, otherwise the latest phase. The "All" UI view renders the latest phase.
-TAG=r'\[(F\d{3}|FS|TK§\d|R\d+⚠?|drawn|unsourced|M1018[bc]?|M1024|M1025|M1030|M1031-draft|M1032|M1033|M1034|M1035|M1036|M1037|M1038|M1039|M1040|M1041|M1042|M1043|M1044|M1045|M1046|M1047-draft|M1047|M1048)\]'
+TAG=r'\[(F\d{3}|FS|TK§\d|R\d+⚠?|drawn|unsourced|M1018[bc]?|M1024|M1025|M1030|M1031-draft|M1032|M1033|M1034|M1035|M1036|M1037|M1038|M1039|M1040|M1041|M1042|M1043|M1044|M1045|M1046|M1047-draft|M1047|M1048|M1049|M1050|M1051|M1052|M1053)\]'
 
 # ---- phases.toml [M1047-draft] ----
 PHASES=[]; PBY={}; PIDS=[]; LATEST=None; PEXCEPT=[]; PHASES_FILE=None; ALIAS={}
@@ -444,6 +444,13 @@ def tabbar_cols_css(sc):
         n=sum(1 for l in tb.get('links') or [] if in_phase(l, ph))
         if n:
             lines.append(f'html[data-vph="{ph}"] .tab.t5{{grid-template-columns:repeat({n},1fr)}}')
+        # Post up sits in the centre of the tab bar; with an odd count of tabs, put it in the middle (Martin, Nov 28 2026) [M1049]
+        av=[l for l in tb.get('links') or [] if in_phase(l, ph)]
+        pu=[l for l in av if l['id']=='post-up']
+        if pu and n%2==1:
+            rest=[l for l in av if l['id']!='post-up']
+            order=rest[:n//2]+pu+rest[n//2:]
+            lines.append(''.join(f'html[data-vph="{ph}"] .tab.t5 a[href="#{l["to"]}"]{{order:{i}}}' for i,l in enumerate(order)))
     return '\n'.join(lines)
 
 def js_phase_config():
