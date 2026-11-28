@@ -19,7 +19,15 @@ const config: CapacitorConfig = {
 			? { url: origin, cleartext: origin.startsWith('http://'), errorPath: 'offline.html', allowNavigation: [new URL(origin).host] }
 			: { androidScheme: 'https' },
 	plugins: {
-		PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] }
+		PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
+		// Bundled shell only. Remote mode loads postup.now itself, where the
+		// webview already shares that origin's cookies.
+		...(mode === 'bundled'
+			? {
+					CapacitorHttp: { enabled: true },
+					CapacitorCookies: { enabled: true }
+				}
+			: {})
 	}
 };
 
