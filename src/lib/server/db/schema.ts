@@ -1,4 +1,4 @@
-import { pgEnum, index, pgTable, serial, integer, text, timestamp, real, boolean, primaryKey, jsonb } from 'drizzle-orm/pg-core';
+import { pgEnum, index, pgTable, serial, integer, text, timestamp, real, boolean, primaryKey, jsonb, varchar } from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
 	id: text('id').primaryKey(),
@@ -150,6 +150,8 @@ export const agentToken = pgTable('agent_token', {
 export const projectStatus = pgTable('project_status', {
 	id: serial('id').primaryKey(),
 	projectId: integer('project_id').notNull().references(() => project.id),
+	/** One line for lists, at most 60 characters. [M1051] Null on rows written before the pitch field. */
+	pitch: varchar('pitch', { length: 60 }),
 	title: text('title'),
 	body: text('body').notNull(),
 	occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }).notNull(),

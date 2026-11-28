@@ -7,7 +7,7 @@ import { firstImage, stripImages } from '$lib/server/projects-view';
 
 export type FeedItem =
 	| { kind: 'postup'; id: number; at: string; who: string; username: string | null; avatarUrl: string | null; activity: string; cafe: string; placeId: number | null; projectName: string | null; projectId: number | null; live: boolean; miles: number | null; photo: string | null; joined: string[] }
-	| { kind: 'update'; id: number; at: string; projectId: number; projectName: string; title: string | null; body: string; who: string | null; username: string | null; avatarUrl: string | null; photo: string | null };
+	| { kind: 'update'; id: number; at: string; projectId: number; projectName: string; pitch: string | null; title: string | null; body: string; who: string | null; username: string | null; avatarUrl: string | null; photo: string | null };
 
 const DAYS = 7;
 const RADIUS_MI = 25;
@@ -49,7 +49,7 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 
 	const projectIds = [...new Set(posts.map((p) => p.projectId).filter((x): x is number => !!x))];
 	const updates = await db
-		.select({ id: projectStatus.id, at: projectStatus.occurredAt, projectId: project.id, projectName: project.name, title: projectStatus.title, body: projectStatus.body, projectDesc: project.description, who: user.displayName, username: user.username, avatarUrl: user.avatarUrl })
+		.select({ id: projectStatus.id, at: projectStatus.occurredAt, projectId: project.id, projectName: project.name, pitch: projectStatus.pitch, title: projectStatus.title, body: projectStatus.body, projectDesc: project.description, who: user.displayName, username: user.username, avatarUrl: user.avatarUrl })
 		.from(projectStatus)
 		.innerJoin(project, eq(projectStatus.projectId, project.id))
 		.leftJoin(user, eq(project.userId, user.id))
@@ -94,7 +94,7 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 			projectId: p.projectHidden ? null : p.projectId,
 			live: !!p.live
 		})),
-		...updates.map((u) => ({ kind: 'update' as const, id: u.id, at: u.at.toISOString(), projectId: u.projectId, projectName: u.projectName, title: u.title, body: stripImages(u.body) || u.body, who: u.who || u.username, username: u.username, avatarUrl: u.avatarUrl, photo: firstImage(u.body) ?? firstImage(u.projectDesc) }))
+		...updates.map((u) => ({ kind: 'update' as const, id: u.id, at: u.at.toISOString(), projectId: u.projectId, projectName: u.projectName, pitch: u.pitch, title: u.title, body: stripImages(u.body) || u.body, who: u.who || u.username, username: u.username, avatarUrl: u.avatarUrl, photo: firstImage(u.body) ?? firstImage(u.projectDesc) }))
 	].sort((a, b) => b.at.localeCompare(a.at));
 
 	return { items: items.slice(0, limit), weekCount: posts.length };

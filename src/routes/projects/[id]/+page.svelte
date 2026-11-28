@@ -33,7 +33,7 @@
 </div>
 {:else}
 <div class="scr-project" data-testid="project-page">
-	<div class="hero-img sm" class:nocover={!p.cover}>
+	<div class={['hero-img sm', { nocover: !p.cover }]}>
 		{#if p.cover}<img src={p.cover} alt="" />{/if}
 		<div class="hg"></div>
 		<TopBar clear href="/projects">
@@ -99,7 +99,7 @@
 			<div class="tl">
 				{#each data.updates as u (u.id)}
 					<div class="ti">
-						<b>{u.title || u.body.split('\n')[0]}</b>
+						<b>{u.pitch || u.title || u.body.split('\n')[0]}</b>
 						<span class="mu sm">{u.when}{#if u.placeName} · at {#if u.placeId}<a class="cl" href="/places/{u.placeId}">{u.placeName}</a>{:else}{u.placeName}{/if}{/if}</span>
 						{#if u.title && u.body}<p class="sm">{u.body}</p>{/if}
 						{#if u.image}{#if u.placeId}<a href="/places/{u.placeId}"><img src={u.image} alt="" loading="lazy" /></a>{:else}<img src={u.image} alt="" loading="lazy" />{/if}{/if}

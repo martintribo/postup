@@ -116,6 +116,10 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		}
 		const bodyText = typeof payload.body === 'string' ? payload.body.trim() : '';
 		const titleRaw = typeof payload.title === 'string' ? payload.title.trim() : '';
+		const pitchRaw = typeof payload.pitch === 'string' ? payload.pitch.trim() : '';
+		if ([...pitchRaw].length > 60) {
+			return json({ error: 'Staged status pitch is longer than 60 characters' }, { status: 422 });
+		}
 		const occurredAtRaw = typeof payload.occurredAt === 'string' ? payload.occurredAt : '';
 		if (!bodyText) {
 			return json({ error: 'Staged status is missing a body' }, { status: 422 });
@@ -128,6 +132,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			.insert(projectStatus)
 			.values({
 				projectId: change.targetProjectId,
+				pitch: pitchRaw || null,
 				title: titleRaw || null,
 				body: bodyText,
 				occurredAt

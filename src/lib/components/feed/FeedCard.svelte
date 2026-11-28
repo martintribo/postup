@@ -26,7 +26,7 @@
 			{#if profile}<a class="fh lk2" href={profile}><Av name={it.who} src={it.avatarUrl} size={28} /><b>{it.who}</b></a>{:else}<Av name={it.who || it.projectName} src={it.avatarUrl} size={28} /><b>{it.who || it.projectName}</b>{/if}
 			<span class="mu sm">· {it.when}{dist ? ` · ${dist}` : ''}</span>
 		</div>
-		<p class="fw">{it.kind === 'postup' ? it.activity : it.title || it.body}</p>
+		<p class="fw">{it.kind === 'postup' ? it.activity : it.pitch || it.title || it.body}</p>
 		<div class="fmeta">
 			{#if it.projectName && projHref}<a class="tag" href={projHref}>{it.projectName}</a>{/if}
 			{#if it.kind === 'update'}<span class="mu sm">Update</span>

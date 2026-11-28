@@ -37,21 +37,21 @@ export async function listProjectCards(
 	const rows = (await db.execute(sql`
 		select p.id, p.name, p.type, p.short_description as short, p.description,
 			coalesce(u.display_name, u.username) as owner, u.avatar_url as "ownerAvatar",
-			s.title as "lastTitle", s.body as "lastBody", s.occurred_at as "lastAt",
+			s.pitch as "lastPitch", s.title as "lastTitle", s.body as "lastBody", s.occurred_at as "lastAt",
 			(select pl.name from post po left join place pl on pl.id = po.place_id where po.project_id = p.id order by po.start_time desc limit 1) as cafe,
 			(select po.location from post po where po.project_id = p.id order by po.start_time desc limit 1) as "cafeText",
 			(select count(*)::int from post po where po.project_id = p.id and po.start_time > now() - interval '7 days') as week,
 			greatest(p.updated_at, coalesce(s.occurred_at, p.updated_at), coalesce(p.last_post_up_at, p.updated_at)) as touched
 			${miles}
 		from project p left join "user" u on u.id = p.user_id
-		left join lateral (select title, body, occurred_at from project_status where project_id = p.id order by occurred_at desc limit 1) s on true
+		left join lateral (select pitch, title, body, occurred_at from project_status where project_id = p.id order by occurred_at desc limit 1) s on true
 		where p.hidden = false and p.active = true ${where}
 		${order} limit 60`)) as unknown as Record<string, any>[];
 	return [...rows].map((r) => ({
 		id: r.id, name: r.name, type: r.type, short: r.short,
 		cover: firstImage(r.description) ?? firstImage(r.lastBody),
 		owner: r.owner, ownerAvatar: r.ownerAvatar,
-		lastUpdate: r.lastTitle || stripImages(r.lastBody) || null,
+		lastUpdate: r.lastPitch || r.lastTitle || stripImages(r.lastBody) || null,
 		lastAt: r.lastAt ? new Date(r.lastAt).toISOString() : null,
 		cafe: r.cafe ?? r.cafeText ?? null, week: r.week ?? 0
 	}));

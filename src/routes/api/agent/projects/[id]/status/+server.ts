@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { cleanPitch } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { project, projectChange } from '$lib/server/db/schema';
 import { and, eq } from 'drizzle-orm';
@@ -35,6 +36,12 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		return json({ error: 'body (text) is required' }, { status: 400 });
 	}
 	const title = typeof body.title === 'string' ? body.title.trim() : '';
+	let pitchOut: string | null = null;
+	if (typeof body.pitch === 'string' && body.pitch.trim()) {
+		const pitch = cleanPitch(body.pitch);
+		if (!pitch.ok) return json({ error: pitch.error }, { status: 400 });
+		pitchOut = pitch.pitch;
+	}
 
 	const occurredAtRaw = typeof body.occurredAt === 'string' ? body.occurredAt : '';
 	const occurredAt = occurredAtRaw ? new Date(occurredAtRaw) : new Date();
@@ -50,6 +57,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			action: 'status_update',
 			targetProjectId: id,
 			payload: {
+				pitch: pitchOut,
 				title: title || null,
 				body: text,
 				occurredAt: occurredAt.toISOString()
