@@ -1,0 +1,78 @@
+# API contracts
+
+Source of truth for types: `src/lib/contracts/index.ts`.
+Call them through `src/lib/api/client.ts`. Paths are relative (`/api/...`) so the native shell can rebase them. The client does not send a bearer token. Sign-in stays the httpOnly `auth-session` cookie.
+
+The static Capacitor build has no server loads and no form actions. New screens load and mutate through these endpoints. Do not add a new `+page.server.ts` load or a new form action. Existing page loads stay until the area that owns them migrates them.
+
+`POST /api/auth/native` and `POST /api/devices` belong to the native agent. Do not change them on this branch.
+
+## Shell (foundation)
+
+| Method | Path | Auth | Type | Purpose |
+| --- | --- | --- | --- | --- |
+| GET | `/api/session` | public | `SessionPayload` | User, unread count, oauth providers. Replaces the root layout server load. |
+| GET | `/api/me` | session | `MePayload` | Signed-in profile. 401 when signed out. |
+
+`SessionUser` is `{ id, username, displayName, avatarUrl }`.
+
+## Home and browse
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/feed` | public | Nearby feed when nobody is live. |
+| GET | `/api/places/nearby` | public | Cafes near a point. |
+| GET | `/api/places/refresh` | public | Refresh one Google place. |
+| POST | `/api/places/parking` | public | Parking note. |
+
+## Postup, join, and host
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/postups/:id` | public | One postup. |
+| PATCH | `/api/postups/:id` | session | Host edits or ends it. |
+| POST | `/api/postups/:id/join` | session | Join, or ask to join. |
+| DELETE | `/api/postups/:id/join` | session | Leave. |
+| PATCH | `/api/postups/:id/requests/:rid` | session | Host approves or declines. |
+
+## Inbox and social
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/postups/:id/messages` | session | Chat history. |
+| POST | `/api/postups/:id/messages` | session | Send a message. |
+| POST | `/api/follows` | session | Follow a person or a project. Body `{ targetType, targetId }`. |
+| DELETE | `/api/follows` | session | Unfollow. Same body. |
+| POST | `/api/notifications/read` | session | Mark notifications read. |
+
+## Projects
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/projects` | session | Create a project. |
+| POST | `/api/projects/:id/updates` | session | Post an update. |
+| POST | `/api/projects/:id/images` | session | Upload an image. |
+
+`POST /api/projects/:id/updates` body is `ProjectUpdateInput`:
+
+- `pitch` (required): one line, at most 60 characters (`PITCH_MAX`). This is the line lists show. [M1051]
+- `notes` (optional): longer text, stored as the update body.
+- `title` (optional).
+
+Response `{ update: ProjectUpdate }` with `201`. Errors are `{ error: string }`.
+
+The column is `project_status.pitch` (`varchar(60)`, nullable for rows written before this field). Lists prefer pitch, then title, then body.
+
+## Profile and safety
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/blocks` | session | Block. |
+| DELETE | `/api/blocks` | session | Unblock. |
+| POST | `/api/reports` | session | Report a user, postup, message, or project. |
+
+## Fake data
+
+`npm run db:seed` fills the database in `DATABASE_URL`. It refuses a Neon URL. `npm run hub:services` runs it unless `FAKE_DATA=0`.
+
+The seed is idempotent. It keeps Maya Chen live at Bean Theory in the launch area, a Corneria II update whose pitch is `Corneria II playable`, plus `Visible Seed Project` and hidden `HIDDEN-E2E-PROJECT`.

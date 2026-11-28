@@ -81,6 +81,11 @@ fi
   --schema ./src/lib/server/db/schema.ts \
   --url "$DATABASE_URL"
 
+if [[ "${FAKE_DATA:-1}" != "0" ]]; then
+  echo "hub-services: seeding fake data (FAKE_DATA=0 to skip)"
+  node scripts/seed-fake.mjs
+fi
+
 mkdir -p "$ROOT/.hub"
 PIDFILE="$ROOT/.hub/vite.pid"
 LOG="$ROOT/.hub/vite.log"
