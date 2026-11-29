@@ -270,6 +270,16 @@ export const deviceToken = pgTable('device_token', {
 	lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }).$defaultFn(() => new Date())
 });
 
+/**
+ * Fixed-window request counters (auth, uploads, paid APIs).
+ * Additive. Drop the table to roll it back; nothing else references it.
+ */
+export const rateBucket = pgTable('rate_bucket', {
+	key: text('key').primaryKey(),
+	count: integer('count').notNull(),
+	windowStart: timestamp('window_start', { withTimezone: true, mode: 'date' }).notNull()
+});
+
 /** M11: follow a person or a project. */
 export const follow = pgTable(
 	'follow',

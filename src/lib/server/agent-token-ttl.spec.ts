@@ -17,4 +17,9 @@ describe('resolveAgentTokenTtl', () => {
 		expect(resolveAgentTokenTtl(31, '30').ok).toBe(false);
 		expect(resolveAgentTokenTtl(0, '30').ok).toBe(false);
 	});
+
+	it('ignores a longer lifetime on a hosted runtime', () => {
+		expect(resolveAgentTokenTtl(30, '30', true).ok).toBe(false);
+		expect(resolveAgentTokenTtl(undefined, '30', true)).toEqual({ ok: true, ms: AGENT_TOKEN_HOUR_MS });
+	});
 });

@@ -3,6 +3,8 @@ import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 import { AGENT_SCOPES, createAgentToken, revokeAgentToken, type AgentScope } from '$lib/server/auth';
 import { resolveAgentTokenTtl } from '$lib/server/agent-token-ttl';
+import { rateLimitSubject, tooMany } from '$lib/server/rate-limit';
+import { requireSso } from '$lib/server/sso';
 import { db } from '$lib/server/db';
 import { agentToken } from '$lib/server/db/schema';
 import { and, desc, eq, isNull } from 'drizzle-orm';
@@ -33,6 +35,10 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 	if (!locals.user) {
 		return json({ error: 'Must be logged in' }, { status: 401 });
 	}
+	const denied = await requireSso(locals.user.id);
+	if (denied) return denied;
+	const gate = await rateLimitSubject('auth.agent-token', locals.user.id);
+	if (!gate.ok) return tooMany(gate.retryAfterSec);
 
 	let scope: AgentScope = 'projects';
 	const body = await request.json().catch(() => null);
@@ -48,7 +54,8 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 
 	const ttl = resolveAgentTokenTtl(
 		body && typeof body === 'object' ? (body as { days?: unknown }).days : undefined,
-		env.AGENT_TOKEN_MAX_DAYS
+		env.AGENT_TOKEN_MAX_DAYS,
+		Boolean(env.VERCEL || env.VERCEL_ENV)
 	);
 	if (!ttl.ok) return json({ error: ttl.error }, { status: 400 });
 

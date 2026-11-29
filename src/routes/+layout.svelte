@@ -102,7 +102,7 @@
 		<main class="app-main">{#if navigating.to?.url.pathname === '/nearby' && page.url.pathname !== '/nearby'}<NearbySkeleton />{:else}{@render children()}{/if}</main>
 	</div>
 {/if}
-<SignInSheet providers={page.data?.providers ?? []} />
+<SignInSheet providers={page.data?.providers ?? []} password={page.data?.password === true} />
 
 {#if showSwitcher}
 	<StyleSwitcher current={theme} />

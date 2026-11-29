@@ -68,6 +68,12 @@ export async function setLiveCover(
 	if (!target || target.userId !== userId) {
 		return { error: 'Project not found or not owned by user', status: 404 };
 	}
+	const { guardUpload } = await import('$lib/server/uploads');
+	const blocked = await guardUpload(userId);
+	if (blocked) {
+		const body = (await blocked.json()) as { error?: string };
+		return { error: body.error || 'Upload blocked', status: blocked.status };
+	}
 	let coverUrl: string | null;
 	try {
 		coverUrl = await saveImage(file, 'projects');

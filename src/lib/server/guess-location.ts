@@ -36,6 +36,12 @@ export async function guessLocation(
 	const ip = forwarded || clientAddress;
 	if (ip && !isPrivate(ip)) {
 		try {
+			const { rateLimitSubject } = await import('$lib/server/rate-limit');
+			const gate = await rateLimitSubject('ip-api', ip);
+			if (!gate.ok) {
+				const a = config.launchArea;
+				return { latitude: a.latitude, longitude: a.longitude, city: a.name, source: 'default' };
+			}
 			const r = await fetcher(`http://ip-api.com/json/${ip}?fields=status,lat,lon,city,country`);
 			const d = await r.json();
 			if (d.status === 'success') {

@@ -9,8 +9,11 @@ export const AGENT_TOKEN_HOUR_MS = HOUR_MS;
  */
 export function resolveAgentTokenTtl(
 	requestedDays: unknown,
-	maxDaysEnv: string | undefined
+	maxDaysEnv: string | undefined,
+	hosted = false
 ): { ok: true; ms: number } | { ok: false; error: string } {
+	// A hosted runtime ignores AGENT_TOKEN_MAX_DAYS. Prod cannot mint a multi-day token.
+	if (hosted) maxDaysEnv = undefined;
 	if (requestedDays == null || requestedDays === '') return { ok: true, ms: HOUR_MS };
 	const days = typeof requestedDays === 'number' ? requestedDays : Number(requestedDays);
 	if (!Number.isInteger(days) || days < 1) {

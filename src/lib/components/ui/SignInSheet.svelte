@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Global sign-in sheet (mockup #post-signin): opens over the current screen. */
 	import { signin } from '$lib/signin.svelte';
-	let { providers = [] }: { providers?: string[] } = $props();
+	let { providers = [], password = false }: { providers?: string[]; password?: boolean } = $props();
 	const href = (p: string) => `/auth/${p}?next=${encodeURIComponent(signin.next)}`;
 	const close = () => (signin.open = false);
 	const sso = $derived(providers.filter((p) => p !== 'mock'));
@@ -29,7 +29,9 @@
 		{#if providers.includes('mock')}
 			<a class="sso" href={href('mock')} data-sveltekit-reload data-testid="signin-mock">Continue (dev sign-in)</a>
 		{/if}
-		<a class="tx ctr sm" href="/login?next={encodeURIComponent(signin.next)}" data-sveltekit-reload data-signin-skip>Use a PostUp username</a>
+		{#if password}
+			<a class="tx ctr sm" href="/login?next={encodeURIComponent(signin.next)}" data-sveltekit-reload data-signin-skip>Use a PostUp username</a>
+		{/if}
 		<button class="tx" onclick={close}>Not now</button>
 	</div>
 {/if}

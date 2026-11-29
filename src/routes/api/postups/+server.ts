@@ -6,7 +6,8 @@ import { db } from '$lib/server/db';
 import { place, post, project } from '$lib/server/db/schema';
 import { reverseGeocode } from '$lib/server/location';
 import { computeEndsAt, liveCondition, upsertGooglePlace } from '$lib/server/postups';
-import { saveImage } from '$lib/server/uploads';
+import { guardUpload, saveImage } from '$lib/server/uploads';
+import { requireSso } from '$lib/server/sso';
 
 /** The poster's own live postup and projects. Signed out returns empty lists. */
 export const GET: RequestHandler = async ({ locals, url }) => {
@@ -58,6 +59,8 @@ function str(v: unknown): string {
 export const POST: RequestHandler = async (event) => {
 	const user = event.locals.user;
 	if (!user) return json({ error: 'Sign in to post up' }, { status: 401 });
+	const denied = await requireSso(user.id);
+	if (denied) return denied;
 
 	const ct = event.request.headers.get('content-type') || '';
 	let raw: Record<string, unknown>;
@@ -114,6 +117,10 @@ export const POST: RequestHandler = async (event) => {
 
 	let photoUrl: string | null = null;
 	try {
+		if (photo && typeof photo !== 'string' && photo.size > 0) {
+			const blocked = await guardUpload(user.id);
+			if (blocked) return blocked;
+		}
 		photoUrl = await saveImage(photo, 'postups');
 	} catch (e) {
 		return json({ error: (e as Error).message }, { status: 400 });

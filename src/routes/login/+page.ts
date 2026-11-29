@@ -9,5 +9,5 @@ export const load: PageLoad = async ({ parent, url }) => {
 	const raw = url.searchParams.get('next') || '/';
 	const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
 	if (session.user) redirect(302, next);
-	return { title: 'Sign in', next, providers: session.providers };
+	return { title: 'Sign in', next, providers: session.providers, password: session.password };
 };

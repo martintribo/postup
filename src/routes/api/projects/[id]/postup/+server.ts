@@ -28,6 +28,9 @@ export const GET: RequestHandler = async (event) => {
 export const POST: RequestHandler = async (event) => {
 	const user = event.locals.user;
 	if (!user) return json({ error: 'Sign in to post up' }, { status: 401 });
+	const { requireSso } = await import('$lib/server/sso');
+	const denied = await requireSso(user.id);
+	if (denied) return denied;
 	const row = await loadProject(Number(event.params.id));
 	if (!row) return json({ error: 'Project not found' }, { status: 404 });
 
