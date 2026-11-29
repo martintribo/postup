@@ -5,6 +5,13 @@
 		{
 			"idx": 0,
 			"version": "7",
+			"when": 1760371100000,
+			"tag": "0002_main_to_foundation",
+			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
 			"when": 1760371200000,
 			"tag": "0001_drop_place_photo_archive",
 			"breakpoints": true
