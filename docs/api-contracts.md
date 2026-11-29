@@ -29,8 +29,11 @@ The static Capacitor build has no server loads and no form actions. New screens 
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
+| GET | `/api/postups?mine=1` | public | Caller's live postup and their projects. Signed out: `{ live: null, projects: [] }`. |
+| POST | `/api/postups` | session | Create a postup. JSON, or multipart with an optional `photo`. `201 { postup: { id } }`. `409` `{ code: "already-live", live }` when the account is already live. |
 | GET | `/api/postups/:id` | public | One postup. |
 | PATCH | `/api/postups/:id` | session | Host edits or ends it. |
+| POST | `/api/postups/:id/photo` | session | Host spot photo. |
 | POST | `/api/postups/:id/join` | session | Join, or ask to join. |
 | DELETE | `/api/postups/:id/join` | session | Leave. |
 | PATCH | `/api/postups/:id/requests/:rid` | session | Host approves or declines. |
