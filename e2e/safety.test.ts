@@ -7,10 +7,14 @@ test('report a postup, admin hides it; block hides the poster and stops joining'
 	const t = Date.now();
 	await page.goto(`/auth/mock?id=bad-${t}&name=Bad%20Poster`);
 	const origin = new URL(page.url()).origin;
-	const mk = (activity: string) =>
-		page.request.post('/?/create', { headers: { 'content-type': 'application/x-www-form-urlencoded', origin }, data: new URLSearchParams({ activity, location: 'Bean Theory', latitude: '33.976', longitude: '-118.417', hours: '2' }).toString() });
-	await mk(`spam-${t}`);
-	await mk(`other-${t}`);
+	const created = await page.request.post('/api/postups', {
+		data: { activity: `spam-${t}`, placeName: 'Bean Theory', latitude: 33.976, longitude: -118.417, until: '2h' }
+	});
+	expect(created.ok()).toBeTruthy();
+	// A second live postup for the same person is rejected by POST /api/postups, so clone the row.
+	await sql`insert into post (name, activity, location, latitude, longitude, hours, created_at, start_time, ends_at, status, join_mode, user_id)
+		select name, ${'other-' + t}, location, latitude, longitude, hours, now(), now(), now() + interval '2 hours', 'live', join_mode, user_id
+		from post where activity=${'spam-' + t}`;
 	const [spam] = await sql`select id from post where activity=${'spam-' + t}`;
 	const [other] = await sql`select id from post where activity=${'other-' + t}`;
 

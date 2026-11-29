@@ -1,31 +1,14 @@
 import type { Actions } from './$types';
-import { superValidate } from 'sveltekit-superforms/server';
-import { zod4 } from 'sveltekit-superforms/adapters';
-import { z } from 'zod';
 import { fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { post } from '$lib/server/db/schema';
 import * as auth from '$lib/server/auth';
 import { eq } from 'drizzle-orm';
 import { reverseGeocode } from '$lib/server/location';
-import { config } from '$lib/config';
-import { computeEndsAt, upsertGooglePlace } from '$lib/server/postups';
-
-const postSchema = z.object({
-	activity: z.string().min(1, 'Activity is required'),
-	goals: z.string().optional(),
-	location: z.string().min(1, 'Location is required'),
-	latitude: z.number(),
-	longitude: z.number(),
-	hours: z.number().int().min(1, 'Hours must be at least 1').max(24, 'Hours cannot exceed 24'),
-	projectId: z.number().int().optional(),
-	placeId: z.number().int().optional(),
-	googlePlaceId: z.string().optional()
-});
 
 /**
- * The home screen loads from GET /api/home. These actions stay so the existing
- * e2e suite can still POST /?/create. The screen itself does not use them.
+ * The home screen loads from GET /api/home. Creating a postup is POST /api/postups.
+ * These actions stay for location and session only.
  */
 export const actions: Actions = {
 	delete: async (event) => {
@@ -82,54 +65,6 @@ export const actions: Actions = {
 	clearLocation: async (event) => {
 		event.cookies.delete(auth.userLocationCookieName, { path: '/' });
 		return { locationCleared: true };
-	},
-	create: async (event) => {
-		if (!event.locals.user) {
-			return fail(401, { message: 'You must be logged in to post up' });
-		}
-
-		const form = await superValidate(event.request, zod4(postSchema));
-		if (!form.valid) return fail(400, { form });
-
-		try {
-			const geocodeResult = await reverseGeocode(form.data.latitude, form.data.longitude);
-
-			let placeId = form.data.placeId ?? null;
-			if (!placeId && form.data.googlePlaceId) {
-				placeId = await upsertGooglePlace(
-					{ googlePlaceId: form.data.googlePlaceId, name: form.data.location, latitude: form.data.latitude, longitude: form.data.longitude },
-					event.locals.user!.id
-				);
-			}
-			const startTime = new Date();
-			const result = await db
-				.insert(post)
-				.values({
-					userId: event.locals.user!.id,
-					joinMode: config.defaultJoinMode,
-					placeId,
-					projectId: form.data.projectId ?? null,
-					startTime,
-					endsAt: computeEndsAt(startTime, form.data.hours),
-					name: event.locals.user!.username,
-					activity: form.data.activity,
-					goals: form.data.goals || null,
-					location: form.data.location,
-					latitude: form.data.latitude,
-					longitude: form.data.longitude,
-					hours: form.data.hours,
-					neighborhood: geocodeResult.neighborhood,
-					locality: geocodeResult.locality,
-					district: geocodeResult.district,
-					sessionId: event.locals.session?.id
-				})
-				.returning();
-
-			return { form, createdId: result[0]?.id ?? null };
-		} catch (error) {
-			console.error('Error creating post:', error);
-			return fail(500, { form, message: 'Failed to create post' });
-		}
 	},
 	logout: async (event) => {
 		if (!event.locals.session) {
