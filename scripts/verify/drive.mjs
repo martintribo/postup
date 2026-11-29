@@ -23,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { chromium } from 'playwright';
+import { readHub } from './hub-env.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const verifyRoot = path.join(root, '.hub', 'verify');
@@ -76,10 +77,13 @@ function envFile() {
 }
 
 function hub() {
-	const env = envFile();
-	const port = env.PORT || process.env.PORT || '15018';
-	const origin = `http://127.0.0.1:${port}`;
-	return { env, port, origin };
+	const info = readHub(root);
+	return {
+		env: info.env,
+		port: String(info.testPort),
+		origin: info.testOrigin,
+		testUrl: info.testUrl
+	};
 }
 
 function fail(message) {
@@ -131,11 +135,19 @@ function pidCwd(pid) {
 	}
 }
 
-function vitePid() {
-	const file = path.join(root, '.hub', 'vite.pid');
+function readPidFile(name) {
+	const file = path.join(root, '.hub', name);
 	if (!fs.existsSync(file)) return null;
 	const pid = Number(fs.readFileSync(file, 'utf8').trim());
 	return Number.isInteger(pid) ? pid : null;
+}
+
+function vitePid() {
+	return readPidFile('vite-test.pid');
+}
+
+function browsingPid() {
+	return readPidFile('vite.pid');
 }
 
 async function status(url, redirect) {
@@ -209,20 +221,23 @@ function parseGeo(value) {
 }
 
 async function doctor() {
-	const { env, port, origin } = hub();
+	const { env, port, origin, testUrl } = hub();
 	const problems = [];
 	let sessionCode = 0;
 	try {
 		sessionCode = await status(`${origin}/api/session`, 'follow');
 	} catch {
-		problems.push(`nothing is answering ${origin}`);
+		sessionCode = 0;
 	}
-	if (sessionCode && sessionCode !== 200) problems.push(`/api/session returned ${sessionCode}`);
-	const pid = vitePid();
-	const cwd = pid ? pidCwd(pid) : null;
-	if (!pid || !pidAlive(pid)) problems.push('.hub/vite.pid is missing or dead; not killing whatever else is on the port');
-	else if (cwd !== root) problems.push(`.hub/vite.pid ${pid} cwd is ${cwd || 'unknown'}`);
-	else console.log(`port ${port} pid ${pid} cwd matches`);
+	if (sessionCode !== 200) {
+		if (!sessionCode) problems.push(`nothing is answering ${origin}`);
+		else problems.push(`/api/session returned ${sessionCode}`);
+	} else {
+		const pid = vitePid();
+		const cwd = pid ? pidCwd(pid) : null;
+		if (pid && pidAlive(pid) && cwd === root) console.log(`port ${port} pid ${pid} cwd matches`);
+		else console.log(`port ${port} answering`);
+	}
 
 	let head = 'unknown';
 	try {
@@ -232,9 +247,9 @@ async function doctor() {
 		problems.push('git rev-parse failed');
 	}
 
-	const dbUrl = env.DATABASE_URL || '';
-	if (!dbUrl) problems.push('DATABASE_URL missing from .env.local');
-	else if (/neon\.tech|neon\.build/i.test(dbUrl)) problems.push('DATABASE_URL points at Neon; refusing');
+	const dbUrl = testUrl;
+	if (!dbUrl) problems.push('test database URL is missing');
+	else if (/neon\.tech|neon\.build/i.test(dbUrl)) problems.push('test database URL points at Neon; refusing');
 	else {
 		const sql = postgres(dbUrl, { max: 1, connect_timeout: 5 });
 		try {
@@ -264,8 +279,7 @@ async function doctor() {
 		problems.push('mock sign-in request failed');
 	}
 	if (mockCode === 302) console.log('mock sign-in on');
-	else problems.push(`mock sign-in returned ${mockCode || 'no response'}; OAUTH_MOCK must be on in the hub process`);
-	if (env.OAUTH_MOCK === '0') problems.push('OAUTH_MOCK=0 in .env.local');
+	else problems.push(`mock sign-in returned ${mockCode || 'no response'}; the test hub must be started with OAUTH_MOCK=1`);
 
 	if (problems.length) {
 		for (const p of problems) console.error(`doctor: ${p}`);
@@ -285,43 +299,46 @@ async function launch() {
 		up = false;
 	}
 	const before = vitePid();
-	if (up && before && pidAlive(before) && pidCwd(before) === root) {
-		const owner = { startedVite: false, pid: before, port, origin };
+	if (up) {
+		const owner = { startedVite: false, pid: before, port, origin, role: 'test' };
 		fs.writeFileSync(ownerPath, JSON.stringify(owner, null, 2) + '\n');
-		console.log(`launch: already up ${origin} pid ${before}`);
+		console.log(`launch: already up ${origin}${before ? ` pid ${before}` : ''}`);
 		return;
 	}
-	if (before && pidAlive(before)) fail(`launch: pid ${before} is alive but ${origin} is not ready; see .hub/vite.log`);
-	console.log('launch: starting hub:services');
+	if (before && pidAlive(before)) fail(`launch: test pid ${before} is alive but ${origin} is not ready; see .hub/vite-test.log`);
+	console.log('launch: starting hub:test');
 	const code = await new Promise((resolve) => {
-		const child = spawn('bash', ['scripts/hub-services.sh'], {
+		const child = spawn('bash', ['scripts/hub-test.sh'], {
 			cwd: root,
-			env: { ...process.env, ...envFile(), PORT: port, HOST: '127.0.0.1' },
+			env: { ...process.env, HOST: '127.0.0.1' },
 			stdio: 'inherit'
 		});
 		child.on('exit', (c) => resolve(c ?? 1));
 	});
-	if (code !== 0) fail(`launch: hub:services exited ${code}`);
+	if (code !== 0) fail(`launch: hub:test exited ${code}`);
 	const after = vitePid();
-	const owner = { startedVite: true, pid: after, port, origin };
+	const owner = { startedVite: true, pid: after, port, origin, role: 'test' };
 	fs.writeFileSync(ownerPath, JSON.stringify(owner, null, 2) + '\n');
 	console.log(`launch: started ${origin} pid ${after}`);
 }
 
 function restoreSeed() {
-	const env = { ...process.env, ...envFile() };
-	if (!env.DATABASE_URL) fail('cleanup: DATABASE_URL missing');
-	if (/neon\.tech|neon\.build/i.test(env.DATABASE_URL)) fail('cleanup: refusing a Neon URL');
+	const { testUrl } = hub();
+	if (!testUrl || !testUrl.endsWith('/postup_test')) fail('cleanup: refusing to reseed a database other than postup_test');
+	if (/neon\.tech|neon\.build/i.test(testUrl)) fail('cleanup: refusing a Neon URL');
+	const env = { ...process.env, ...envFile(), DATABASE_URL: testUrl };
 	execFileSync(process.execPath, ['scripts/seed-fake.mjs'], { cwd: root, env, stdio: 'inherit' });
 }
 
 function cleanup(flags) {
 	const ownerPath = path.join(verifyRoot, 'owner.json');
+	const browse = browsingPid();
 	if (fs.existsSync(ownerPath)) {
 		const owner = JSON.parse(fs.readFileSync(ownerPath, 'utf8'));
-		if (owner.startedVite && owner.pid && pidAlive(owner.pid) && pidCwd(owner.pid) === root) {
+		const ownTest = owner.startedVite && owner.pid && owner.pid !== browse && pidAlive(owner.pid) && pidCwd(owner.pid) === root;
+		if (ownTest) {
 			process.kill(owner.pid, 'SIGTERM');
-			console.log(`cleanup: stopped vite pid ${owner.pid}`);
+			console.log(`cleanup: stopped test vite pid ${owner.pid}`);
 		} else console.log('cleanup: left the existing hub running');
 	} else console.log('cleanup: no launch owner file; left the hub running');
 	restoreSeed();

@@ -117,6 +117,9 @@ PY
 
 export DATABASE_URL="$URL"
 
+# Empty test database only. Schema and seed stay on scripts/hub-test.sh.
+node scripts/verify/ensure-test-db.mjs
+
 if [[ ! -d node_modules ]]; then
   if command -v pnpm >/dev/null 2>&1; then
     pnpm install

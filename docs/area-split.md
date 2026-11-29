@@ -39,6 +39,17 @@ The backend agent owns endpoint behavior that is not a screen: feed queries, joi
 
 `project_status.pitch` is `varchar(60)`. `cleanPitch` in `src/lib/contracts` is the check. `POST /api/projects/:id/updates` is the mutation. The existing update form action still writes the same column until the Projects agent moves that page onto the client.
 
+## Test data
+
+Every area hub keeps two databases in its own Postgres container.
+
+- Browsing: Vite from `npm run hub:services` on `PORT`, database `postup`. This is the site a person opens. On app/foundation that is `127.0.0.1:15018`. It should hold the seed and that person's own actions.
+- Tests: Vite from `npm run hub:test` on `PORT + 1000`, database `postup_test`. On app/foundation that is `127.0.0.1:16018`. area-home's browsing port 15020 uses test port 16020. The same offset applies on every other area hub. e2e, `FLOW_REPLAY`, and `scripts/verify/drive.mjs` use this server only.
+
+`npm run hub:services` creates the empty `postup_test` database and then leaves it alone. `npm run hub:test` pushes the schema and seeds it unless `FAKE_DATA=0`. Both bind `127.0.0.1`. Neither reads a Neon URL.
+
+`npm run hub:clean-browsing` deletes every user except `seed-maya`, `seed-sam`, and username `martin`, deletes the posts that are not theirs and not `session_id=seed-fake-live`, then reseeds database `postup`. It refuses any other database name.
+
 ## Flow harness
 
 `e2e/first-visit.test.ts` replays the signed-out start of model flow `first-visit`: Home, Maya's live row, her postup, Join locked.
@@ -47,4 +58,4 @@ The backend agent owns endpoint behavior that is not a screen: feed queries, joi
 FLOW_REPLAY=1 npx playwright test --config=playwright.hub.config.ts
 ```
 
-The hub server must be up (`npm run hub:services`, which seeds unless `FAKE_DATA=0`). Area agents add the next flow beside this test. The default `npm run test:e2e` skips it.
+That config starts `scripts/hub-test.sh --foreground` when the test port is down, and it sets `DATABASE_URL` to `postup_test`. `npm run test:e2e` uses the same test hub. Area agents add the next flow beside this test. Do not point either command at `npm run hub:services`.

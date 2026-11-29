@@ -26,6 +26,8 @@
 		"storybook": "storybook dev -p 6008 --host 0.0.0.0",
 		"build-storybook": "storybook build",
 		"hub:services": "bash scripts/hub-services.sh",
+		"hub:test": "bash scripts/hub-test.sh",
+		"hub:clean-browsing": "node scripts/hub-clean-browsing.mjs",
 		"import:dev": "node scripts/import-dev-data.mjs"
 	},
 	"devDependencies": {

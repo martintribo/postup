@@ -4,7 +4,7 @@ This directory is the maintained source for verifying PostUp the way a person us
 
 ## Baseline preconditions
 
-- One hub for this worktree. On app/foundation that is `http://127.0.0.1:15018` from `.env.local`. Do not start a second one.
+- The browsing hub stays on `PORT` (15018 on app/foundation) and database `postup`. Drive this map against the test hub: `PORT + 1000` and database `postup_test`. On app/foundation that is `http://127.0.0.1:16018`. Do not point these commands at the browsing hub. Other area worktrees use the same offset on their own `PORT`.
 - `node scripts/verify/drive.mjs doctor` prints `doctor ok` before the first command of a journey.
 - The seed post is live: Maya Chen, Sketching Corneria II, at Bean Theory (`33.9765,-118.4176`).
 - Mock sign-in is on (`/auth/mock` returns 302).

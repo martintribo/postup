@@ -5,9 +5,9 @@ description: Drive the PostUp web app the way a person does. Launch the hub, moc
 
 # Verify PostUp
 
-Drive the real hub. Read the feature map in `skills/verify-postup/features/` before touching the app. One worktree has one hub. On app/foundation that is `http://127.0.0.1:15018`. Do not drive another area's port, do not start a second Vite, and do not bind `0.0.0.0`.
+Drive the test hub, not the browsing hub Martin uses. Read the feature map in `skills/verify-postup/features/` before touching the app. Each worktree has two hubs. The browsing hub is `PORT` from `.env.local` (15018 on app/foundation) and database `postup`. This skill uses `PORT + 1000` (16018 on app/foundation) and database `postup_test` in the same Postgres. Do not drive another area's port, do not restart the browsing Vite, and do not bind `0.0.0.0`.
 
-The helper is `scripts/verify/drive.mjs`. Run it from the repo root. It loads `.env.local` itself and never prints secret values.
+The helper is `scripts/verify/drive.mjs`. Run it from the repo root. It loads `.env.local` itself and never prints secret values. `npm run hub:test` is the same server.
 
 ## Launch
 
@@ -15,11 +15,11 @@ The helper is `scripts/verify/drive.mjs`. Run it from the repo root. It loads `.
 node scripts/verify/drive.mjs launch
 ```
 
-Ready means `GET /api/session` returns 200 and `.hub/vite.pid` is a live process whose cwd is this worktree. Launch writes `.hub/verify/owner.json`.
+Ready means `GET /api/session` on the test origin returns 200. A missing `.hub/vite-test.pid` is fine when Playwright is already serving that port in the foreground. Launch writes `.hub/verify/owner.json`. It does not read `.hub/vite.pid`.
 
-If that check already passes, launch prints `already up` and does not restart Vite, Postgres, or the seed. If nothing is listening and the pid file is dead, launch runs `bash scripts/hub-services.sh` with `HOST=127.0.0.1` and the port from `.env.local`. That script starts Docker Postgres, pushes the schema, seeds unless `FAKE_DATA=0`, and starts Vite with `OAUTH_MOCK=1` when that variable is unset. It refuses a Neon `DATABASE_URL`.
+If the test origin already answers, launch prints `already up` and does not restart Vite, Postgres, or the seed. If nothing is listening, launch runs `bash scripts/hub-test.sh` with `HOST=127.0.0.1`. That script creates database `postup_test` if needed, pushes the schema, seeds unless `FAKE_DATA=0`, and starts Vite on `PORT + 1000` with `OAUTH_MOCK=1`. It refuses a Neon `DATABASE_URL`. It does not start `hub:services` and it does not touch the browsing database.
 
-Mock sign-in is `GET /auth/mock?id=<id>&name=<Name>`. The hub process must have mock on. A 302 from that URL is the ready signal. A 404 means the running server was started without it.
+Mock sign-in is `GET /auth/mock?id=<id>&name=<Name>`. The test process must have mock on. A 302 from that URL is the ready signal. A 404 means the running server was started without it.
 
 ## Doctor
 
@@ -29,9 +29,9 @@ node scripts/verify/drive.mjs doctor
 
 Read-only. Run it before the first drive and again after anything surprising. It checks:
 
-- `127.0.0.1:$PORT/api/session` is 200 and `.hub/vite.pid` belongs to this worktree
+- `127.0.0.1:$(PORT+1000)/api/session` is 200. When `.hub/vite-test.pid` is a live process, its cwd is this worktree. A 200 with no pid file still passes
 - `git rev-parse --short HEAD`
-- local Postgres answers, and the seed post `session_id=seed-fake-live` is `live` (Maya Chen, Sketching Corneria II, Bean Theory)
+- database `postup_test` answers, and the seed post `session_id=seed-fake-live` is `live` (Maya Chen, Sketching Corneria II, Bean Theory). The check does not open database `postup`
 - `PUBLIC_MAPBOX_ACCESS_TOKEN`, `MAPBOX_ACCESS_TOKEN`, `GOOGLE_PLACES_API_KEY`, and `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` are non-empty in `.env.local` (names and present or missing only)
 - `/auth/mock` returns 302
 
@@ -74,7 +74,7 @@ A saved status line is not enough. Read the body. A mutation is proven by a seco
 node scripts/verify/drive.mjs cleanup --run RUN
 ```
 
-Cleanup restores the seed by running `scripts/seed-fake.mjs` against the local database. It deletes `.hub/verify/sessions/<run>/` (the browser profile). It does not delete `.hub/verify/evidence/`. It sends `SIGTERM` only to a Vite pid that this skill's launch started and whose cwd is still this worktree. It does not stop Postgres, and it does not kill a hub that was already running.
+Cleanup restores the seed by running `scripts/seed-fake.mjs` against database `postup_test` only. It deletes `.hub/verify/sessions/<run>/` (the browser profile). It does not delete `.hub/verify/evidence/`. It sends `SIGTERM` only to a test Vite pid that this skill's launch started, whose cwd is still this worktree, and which is not the browsing pid in `.hub/vite.pid`. It does not stop Postgres, and it does not kill a hub that was already running. It does not reseed the browsing database.
 
 Run cleanup after a failed attempt too, so a broken profile does not linger. Then confirm the evidence files are still on disk.
 
