@@ -217,39 +217,52 @@ Also required before Steps:
 
 ## Full schema dump
 
-This set is read-only. Run it when the preflight raises, or when a table's columns are still unread. Paste the four results into a file. It is optional before a migrate that you expect to pass: a shape `0002` cannot handle raises inside the command, and the transaction rolls the schema and the journal insert back. The empty `drizzle` schema can remain after that failure. It holds no app rows. Run the same command again after the snapshot is restored, or immediately when the session ended cleanly.
+This is one read-only query. Paste it into the Neon SQL editor as it is. It returns one grid with every public table's columns, constraints, indexes, row counts, the enums, and whether the drizzle journal exists. Export or copy the whole grid into a file. On staging it is about 100 rows before the migration.
+
+It is not a gate. The preflight in `0002` checks the cases that would break the app or lose data, and it rolls everything back when one is hit. Run the dump before the migration as a record of the exact shape that was migrated. Run it again whenever the preflight raises, and send both the error and the grid back.
 
 ```sql
-SELECT table_name, ordinal_position, column_name, data_type, udt_name, is_nullable, column_default
-FROM information_schema.columns
-WHERE table_schema = 'public'
-ORDER BY table_name, ordinal_position;
+SELECT section, table_name, item, detail
+FROM (
+  SELECT 1 AS ord, 'column' AS section, c.table_name::text AS table_name,
+    lpad(c.ordinal_position::text, 3, '0') || ' ' || c.column_name AS item,
+    c.data_type || ' (' || c.udt_name || ') ' ||
+      CASE WHEN c.is_nullable = 'YES' THEN 'null' ELSE 'not null' END ||
+      COALESCE(' default ' || c.column_default, '') AS detail
+  FROM information_schema.columns c
+  WHERE c.table_schema = 'public'
+  UNION ALL
+  SELECT 2, 'constraint', t.relname::text, con.conname::text, pg_get_constraintdef(con.oid)
+  FROM pg_constraint con
+  JOIN pg_class t ON t.oid = con.conrelid
+  JOIN pg_namespace n ON n.oid = t.relnamespace
+  WHERE n.nspname = 'public'
+  UNION ALL
+  SELECT 3, 'index', i.tablename::text, i.indexname::text, i.indexdef
+  FROM pg_indexes i
+  WHERE i.schemaname = 'public'
+  UNION ALL
+  SELECT 4, 'rows', t.relname::text, 'count',
+    (xpath('/row/n/text()', query_to_xml(format('SELECT count(*) AS n FROM %I.%I', n.nspname, t.relname), false, true, '')))[1]::text
+  FROM pg_class t
+  JOIN pg_namespace n ON n.oid = t.relnamespace
+  WHERE n.nspname = 'public' AND t.relkind = 'r'
+  UNION ALL
+  SELECT 5, 'enum', t.typname::text, lpad(e.enumsortorder::text, 3, '0'), e.enumlabel::text
+  FROM pg_type t
+  JOIN pg_enum e ON e.enumtypid = t.oid
+  JOIN pg_namespace n ON n.oid = t.typnamespace
+  WHERE n.nspname = 'public'
+  UNION ALL
+  SELECT 6, 'journal', 'drizzle.__drizzle_migrations', 'exists',
+    (to_regclass('drizzle.__drizzle_migrations') IS NOT NULL)::text
+) d
+ORDER BY ord, table_name, item;
 ```
 
-```sql
-SELECT c.relname AS table_name, con.conname, con.contype, pg_get_constraintdef(con.oid) AS def
-FROM pg_constraint con
-JOIN pg_class c ON c.oid = con.conrelid
-JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname = 'public'
-ORDER BY 1, 2;
-```
+`section` is `column`, `constraint`, `index`, `rows`, `enum`, or `journal`. Column `detail` is the data type, the `udt_name` in brackets, the nullability, and the default. Constraint `detail` is `pg_get_constraintdef`. Index `detail` is `indexdef`.
 
-```sql
-SELECT tablename, indexname, indexdef
-FROM pg_indexes
-WHERE schemaname = 'public'
-ORDER BY 1, 2;
-```
-
-```sql
-SELECT c.relname AS table_name,
-  (xpath('//n/text()', query_to_xml(format('select count(*)::text as n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::bigint AS rows
-FROM pg_class c
-JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname = 'public' AND c.relkind = 'r'
-ORDER BY 1;
-```
+The preflight does not check a column's nullability or default, or a constraint the migration does not add. Those do not stop the migration, and the dump is where they show up.
 
 ## One transaction
 
@@ -257,15 +270,41 @@ ORDER BY 1;
 
 ## Steps
 
-1. Snapshot or branch the staging database. That snapshot is the rollback.
-2. Run the column check. The clean 30-row result goes straight to the migrate command. The staging shape goes through the per-table check. The full schema dump is optional on that path. Run it when the preflight raises.
+Staging already passed the column check and Drift check 2, apart from the three agent tables, which `0002` now handles. These steps are for staging only.
+
+1. Make sure the undo branch `staging-before-migrate` still exists and was made from `staging` after the last write. If it is gone, branch `staging` again first. That branch is the rollback.
+2. Optional: run the full schema dump above on `staging` and save the grid.
 3. Check out the `app/foundation` commit that contains these files. Run this with the staging URL only. Do not run `npm run db:push` against Neon.
 
 ```bash
 DATABASE_URL='<Neon staging branch URL>' npm run db:migrate
 ```
 
-4. Open `https://staging.postup.now` and test Google sign-in. Home should load. An existing project and post should still be there. Google sign-in should create a session. Session validation reads `display_name`, `avatar_url`, and `deleted_at`. The feed reads `post.status` and `ends_at`.
+   Success ends with `migrations applied successfully!`. Lines that mention `check_for_column_name_collision` or `already exists, skipping` are notices from the `IF NOT EXISTS` statements, not errors.
+
+   If it fails with `migration preflight: ...`, nothing in `public` changed and no journal row was written. Stop, run the full schema dump, and send the error and the grid back. Any other SQL error also rolls back. Send it back the same way. Do not retry with edits to the SQL.
+
+4. Run this read-only check on `staging`:
+
+```sql
+SELECT
+  (SELECT count(*) FROM drizzle.__drizzle_migrations) AS journal_rows,
+  (SELECT count(*) FROM "user") AS users,
+  (SELECT count(*) FROM post) AS posts,
+  (SELECT count(*) FROM project) AS projects,
+  (SELECT count(*) FROM place) AS places,
+  (SELECT count(*) FROM project WHERE user_id IS NOT NULL) AS project_owners,
+  (SELECT count(*) FROM post WHERE ends_at IS NULL) AS posts_without_ends_at,
+  (SELECT count(*) FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'project_status' AND column_name = 'pitch') AS pitch_column,
+  (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND c.relkind = 'r'
+       AND c.relname IN ('rate_bucket', 'paid_cache', 'paid_spend', 'oauth_account')) AS new_tables;
+```
+
+   Expected: `journal_rows` 2, `users` 16, `posts` 12, `projects` 9, `places` 1059, `project_owners` 4, `posts_without_ends_at` 0, `pitch_column` 1, `new_tables` 4. The three agent tables keep the row counts the dump showed.
+
+5. Open `https://staging.postup.now` and test Google sign-in. Home should load. An existing project and post should still be there. Google sign-in should create a session. Session validation reads `display_name`, `avatar_url`, and `deleted_at`. The feed reads `post.status` and `ends_at`.
 
 Production stays on the current schema until staging looks right. The same command with the production URL, and any merge of `app/foundation` into `main`, wait for Martin's go-ahead. Vercel deploys `main` and does not run this SQL.
 
@@ -314,4 +353,13 @@ ALTER TABLE "user" ALTER COLUMN password_hash SET NOT NULL;
 
 ## Local proof
 
-On `127.0.0.1:25027`, database `postup`, which had `main`'s four tables and a small seed: `npm run db:migrate` kept Maya and Sam, both posts, and both projects. Password hashes were unchanged. `ends_at` was filled. `rate_bucket`, `paid_cache`, and `paid_spend` exist. The same two files then migrated an empty `postup_test` that had been created from that pre-migration schema. Playwright against that database: 47 passed (`FLOW_REPLAY=1`, feature flags on), including sign-in, a live postup, and the post-host flow. Nothing here was run against Neon.
+Nothing here was run against Neon. Each database was a scratch database on the worktree hub's local Postgres (`127.0.0.1:25018`), and `drizzle-kit migrate` ran with `DATABASE_URL` set to it.
+
+| Database | Shape before | Migrate | Checked after |
+| --- | --- | --- | --- |
+| `postup_mig_clean` | `main` `684fb0d`: `user`, `session`, `post`, `project`, 4 users, 2 posts, 5 projects. No `place`. | exit 0, journal 2 rows | Hashes kept, `password_hash` nullable, `ends_at` filled, `rate_bucket`/`paid_cache`/`paid_spend` created, `project_status.pitch` is `varchar`. |
+| `postup_mig_drift` | Staging drift: `main` plus `post.place_id`, `post.goals`, `project.user_id` (4 owners), `place` with `photo_ref` set, `place_review`, `place_tag`, and the `20292fd` `agent_token`, `project_change`, `project_status` without `pitch`, one row each. FK names as on staging. | exit 0, journal 2 rows | Every row kept. `photo_ref` kept, empty photo columns absent. `pitch` added as `varchar(60)`, null on the old row. No duplicate FKs. `google_place_id` unique added. The full schema dump matches the clean result except `photo_ref` and the fixture's `now()` defaults. |
+| `postup_mig_dup` | Two places with the same `google_place_id`, plus a `project_status` row. | exit 1, `migration preflight: place.google_place_id has duplicate values` | Both places kept, no unique constraint, no `pitch`, no `rate_bucket`, no `ends_at`, journal 0 rows. After one duplicate was deleted, the same command applied both files and kept the status row. |
+| `postup_mig_badtype` | `project_status.pitch` is `text`, with a row. | exit 1, `migration preflight: project_status.pitch is text, expected varchar` | Row kept, no `ends_at`, journal 0 rows. |
+
+Playwright ran with `postup_test` created from the migrated clean and drift databases (`TEMPLATE`), seeded with `scripts/seed-fake.mjs`, Vite on `127.0.0.1:16018` with `OAUTH_MOCK=1`, `FLOW_REPLAY=1`, and the feature flags on. Clean: 47 passed. Drift: 47 passed. The two rejected databases are not migrated, so there is no app run against them.

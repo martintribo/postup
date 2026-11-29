@@ -13,7 +13,7 @@
 DO $$
 DECLARE
 	bad text;
-	n integer;
+	cnt bigint;
 	r record;
 	labels text[];
 BEGIN
@@ -139,45 +139,40 @@ BEGIN
 		RAISE EXCEPTION 'migration preflight: %', bad;
 	END IF;
 
-	IF to_regclass('public.place') IS NOT NULL
-		AND EXISTS (
-			SELECT 1 FROM information_schema.columns
-			WHERE table_schema = 'public' AND table_name = 'place' AND column_name = 'google_place_id'
-		)
-		AND EXISTS (
-			SELECT 1 FROM place WHERE google_place_id IS NOT NULL
-			GROUP BY google_place_id HAVING count(*) > 1
-		)
-	THEN
-		RAISE EXCEPTION 'migration preflight: place.google_place_id has duplicate values';
+	-- Each data check runs through EXECUTE behind its own IF, so a table or column
+	-- that does not exist is never planned. A clean main database has no place.
+	IF to_regclass('public.place') IS NOT NULL AND EXISTS (
+		SELECT 1 FROM information_schema.columns
+		WHERE table_schema = 'public' AND table_name = 'place' AND column_name = 'google_place_id'
+	) THEN
+		EXECUTE 'SELECT count(*) FROM (SELECT 1 FROM public.place WHERE google_place_id IS NOT NULL GROUP BY google_place_id HAVING count(*) > 1) d' INTO cnt;
+		IF cnt > 0 THEN
+			RAISE EXCEPTION 'migration preflight: place.google_place_id has duplicate values';
+		END IF;
 	END IF;
 
-	IF to_regclass('public.post') IS NOT NULL AND to_regclass('public.place') IS NOT NULL
-		AND EXISTS (
-			SELECT 1 FROM information_schema.columns
-			WHERE table_schema = 'public' AND table_name = 'post' AND column_name = 'place_id'
-		)
-		AND EXISTS (
-			SELECT 1 FROM post p
-			WHERE p.place_id IS NOT NULL
-				AND NOT EXISTS (SELECT 1 FROM place x WHERE x.id = p.place_id)
-		)
-	THEN
-		RAISE EXCEPTION 'migration preflight: post.place_id has values missing from place';
+	IF EXISTS (
+		SELECT 1 FROM information_schema.columns
+		WHERE table_schema = 'public' AND table_name = 'post' AND column_name = 'place_id'
+	) THEN
+		IF to_regclass('public.place') IS NULL THEN
+			EXECUTE 'SELECT count(*) FROM public.post WHERE place_id IS NOT NULL' INTO cnt;
+		ELSE
+			EXECUTE 'SELECT count(*) FROM public.post p WHERE p.place_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.place x WHERE x.id = p.place_id)' INTO cnt;
+		END IF;
+		IF cnt > 0 THEN
+			RAISE EXCEPTION 'migration preflight: post.place_id has values missing from place';
+		END IF;
 	END IF;
 
-	IF to_regclass('public.project') IS NOT NULL
-		AND EXISTS (
-			SELECT 1 FROM information_schema.columns
-			WHERE table_schema = 'public' AND table_name = 'project' AND column_name = 'user_id'
-		)
-		AND EXISTS (
-			SELECT 1 FROM project j
-			WHERE j.user_id IS NOT NULL
-				AND NOT EXISTS (SELECT 1 FROM "user" u WHERE u.id = j.user_id)
-		)
-	THEN
-		RAISE EXCEPTION 'migration preflight: project.user_id has values missing from user';
+	IF EXISTS (
+		SELECT 1 FROM information_schema.columns
+		WHERE table_schema = 'public' AND table_name = 'project' AND column_name = 'user_id'
+	) THEN
+		EXECUTE 'SELECT count(*) FROM public.project j WHERE j.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public."user" u WHERE u.id = j.user_id)' INTO cnt;
+		IF cnt > 0 THEN
+			RAISE EXCEPTION 'migration preflight: project.user_id has values missing from user';
+		END IF;
 	END IF;
 
 	IF EXISTS (
@@ -249,8 +244,8 @@ BEGIN
 		) THEN
 			CONTINUE;
 		END IF;
-		EXECUTE format('SELECT count(*) FROM %I', r.tbl) INTO n;
-		IF n > 0 THEN
+		EXECUTE format('SELECT count(*) FROM %I', r.tbl) INTO cnt;
+		IF cnt > 0 THEN
 			RAISE EXCEPTION 'migration preflight: %.% is missing and the table has rows', r.tbl, r.col;
 		END IF;
 	END LOOP;

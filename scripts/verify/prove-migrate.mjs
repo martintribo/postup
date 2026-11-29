@@ -1,0 +1,451 @@
+/**
+ * Local proof for drizzle/0002 + 0001 against scratch databases on the hub Postgres:
+ * postup_mig_clean (main 684fb0d), postup_mig_drift (staging drift), and two shapes
+ * the preflight must reject (postup_mig_dup, postup_mig_badtype).
+ * Refuses a non-local host. Never prints a connection string. Never migrates `postup`.
+ *
+ *   node scripts/verify/prove-migrate.mjs
+ */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postgres from 'postgres';
+import { readHub } from './hub-env.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const hub = readHub(root);
+const parsed = new URL(hub.browserUrl);
+if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') {
+	throw new Error('refusing non-local database host');
+}
+if (/neon/i.test(hub.browserUrl)) throw new Error('refusing neon');
+if (!parsed.pathname.endsWith('/postup'))
+	throw new Error('admin url must be the browsing database postup');
+
+function urlFor(name) {
+	const u = new URL(hub.browserUrl);
+	u.pathname = '/' + name;
+	return u.toString();
+}
+
+const admin = postgres(hub.browserUrl, { max: 1, onnotice() {} });
+
+async function recreate(name) {
+	await admin.unsafe(
+		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${name}' AND pid <> pg_backend_pid()`
+	);
+	await admin.unsafe(`DROP DATABASE IF EXISTS ${name}`);
+	await admin.unsafe(`CREATE DATABASE ${name}`);
+	return postgres(urlFor(name), { max: 1, onnotice() {} });
+}
+
+async function execAll(db, statements) {
+	for (const stmt of statements) await db.unsafe(stmt);
+}
+
+function migrate(name) {
+	return new Promise((resolve) => {
+		const child = spawn(root + '/node_modules/.bin/drizzle-kit', ['migrate'], {
+			cwd: root,
+			env: { ...process.env, DATABASE_URL: urlFor(name) }
+		});
+		let out = '';
+		child.stdout.on('data', (d) => {
+			out += d;
+		});
+		child.stderr.on('data', (d) => {
+			out += d;
+		});
+		child.on('close', (code) => {
+			resolve({
+				code,
+				out: out.replace(/postgres:\/\/\S+/gi, 'postgres://redacted')
+			});
+		});
+	});
+}
+
+const past = `now() - interval '5 days'`;
+
+const mainTables = [
+	`CREATE TABLE "user" (
+		id text PRIMARY KEY,
+		age integer,
+		username text NOT NULL UNIQUE,
+		password_hash text NOT NULL
+	)`,
+	`CREATE TABLE session (
+		id text PRIMARY KEY,
+		user_id text NOT NULL REFERENCES "user"(id),
+		expires_at timestamptz NOT NULL
+	)`,
+	`CREATE TABLE post (
+		id serial PRIMARY KEY,
+		name text NOT NULL,
+		activity text NOT NULL,
+		location text NOT NULL,
+		latitude real NOT NULL,
+		longitude real NOT NULL,
+		hours integer NOT NULL,
+		neighborhood text,
+		locality text,
+		district text,
+		session_id text,
+		created_at timestamptz NOT NULL,
+		start_time timestamptz NOT NULL
+	)`,
+	`CREATE TABLE project (
+		id serial PRIMARY KEY,
+		name text NOT NULL,
+		type text NOT NULL DEFAULT 'software',
+		short_description text NOT NULL,
+		description text NOT NULL,
+		active boolean NOT NULL DEFAULT true,
+		session_id text,
+		created_at timestamptz NOT NULL,
+		updated_at timestamptz NOT NULL,
+		last_post_up_at timestamptz
+	)`
+];
+
+function usersAndRows(withDriftColumns) {
+	const postExtra = withDriftColumns ? ', goals, place_id' : '';
+	const postVals = withDriftColumns ? ', null, null' : '';
+	const projExtra = withDriftColumns ? ', user_id' : '';
+	return [
+		`INSERT INTO "user" (id, username, password_hash) VALUES
+			('u1','maya','hash-maya'),
+			('u2','sam','hash-sam'),
+			('u3','a','hash-a'),
+			('u4','b','hash-b')`,
+		`INSERT INTO post (name, activity, location, latitude, longitude, hours, created_at, start_time${postExtra}) VALUES
+			('Coffee','chat','Bean',34.0,-118.2,2, ${past}, ${past}${postVals}),
+			('Walk','walk','Park',34.1,-118.3,1, ${past}, ${past}${postVals})`,
+		`INSERT INTO project (name, type, short_description, description, created_at, updated_at${projExtra}) VALUES
+			('P1','software','s','d', now(), now()${withDriftColumns ? ",'u1'" : ''}),
+			('P2','software','s','d', now(), now()${withDriftColumns ? ",'u2'" : ''}),
+			('P3','software','s','d', now(), now()${withDriftColumns ? ",'u3'" : ''}),
+			('P4','software','s','d', now(), now()${withDriftColumns ? ",'u4'" : ''}),
+			('P5','software','s','d', now(), now()${withDriftColumns ? ', null' : ''})`
+	];
+}
+
+const driftExtras = [
+	`ALTER TABLE post ADD COLUMN goals text`,
+	`ALTER TABLE post ADD COLUMN place_id integer`,
+	`ALTER TABLE project ADD COLUMN user_id text`,
+	`CREATE TABLE place (
+		id serial PRIMARY KEY,
+		name text NOT NULL,
+		address text NOT NULL,
+		latitude real NOT NULL,
+		longitude real NOT NULL,
+		mapbox_id text,
+		category text,
+		open_hours jsonb,
+		website text,
+		phone text,
+		google_place_id text,
+		parking text,
+		session_id text,
+		created_by text,
+		created_at timestamptz NOT NULL DEFAULT now(),
+		updated_at timestamptz NOT NULL DEFAULT now(),
+		photo_ref text
+	)`,
+	`ALTER TABLE place ADD CONSTRAINT place_created_by_user_id_fk FOREIGN KEY (created_by) REFERENCES "user"(id)`,
+	`CREATE TABLE place_review (
+		id serial PRIMARY KEY,
+		place_id integer NOT NULL REFERENCES place(id),
+		user_id text REFERENCES "user"(id),
+		session_id text,
+		rating integer NOT NULL,
+		text text,
+		wifi_rating integer,
+		noise_level text,
+		has_outlets boolean,
+		created_at timestamptz NOT NULL DEFAULT now()
+	)`,
+	`CREATE TABLE place_tag (
+		id serial PRIMARY KEY,
+		place_id integer NOT NULL REFERENCES place(id),
+		tag text NOT NULL,
+		votes integer NOT NULL DEFAULT 1
+	)`,
+	`CREATE TABLE agent_token (
+		id text PRIMARY KEY,
+		user_id text NOT NULL REFERENCES "user"(id),
+		agent_session_id text NOT NULL,
+		scope text NOT NULL DEFAULT 'projects',
+		expires_at timestamptz NOT NULL,
+		revoked_at timestamptz,
+		created_at timestamptz NOT NULL DEFAULT now()
+	)`,
+	`CREATE TABLE project_status (
+		id serial PRIMARY KEY,
+		project_id integer NOT NULL REFERENCES project(id),
+		title text,
+		body text NOT NULL,
+		occurred_at timestamptz NOT NULL,
+		created_at timestamptz NOT NULL DEFAULT now()
+	)`,
+	`CREATE TABLE project_change (
+		id serial PRIMARY KEY,
+		user_id text NOT NULL REFERENCES "user"(id),
+		agent_session_id text NOT NULL,
+		action text NOT NULL,
+		target_project_id integer REFERENCES project(id),
+		payload jsonb NOT NULL,
+		status text NOT NULL DEFAULT 'pending',
+		created_at timestamptz NOT NULL DEFAULT now(),
+		reviewed_at timestamptz
+	)`,
+	`INSERT INTO place (name, address, latitude, longitude, google_place_id, photo_ref, created_by)
+		VALUES ('Drift Cafe','1 Main',34.2,-118.6,'g-drift','kept-photo','u1')`,
+	`INSERT INTO place_review (place_id, user_id, rating, text) VALUES ((SELECT id FROM place LIMIT 1), 'u1', 5, 'good wifi')`,
+	`INSERT INTO place_tag (place_id, tag) VALUES ((SELECT id FROM place LIMIT 1), 'quiet')`,
+	`UPDATE post SET place_id = (SELECT id FROM place LIMIT 1), goals = 'ship' WHERE name = 'Coffee'`,
+	`ALTER TABLE post ADD CONSTRAINT post_place_id_place_id_fk FOREIGN KEY (place_id) REFERENCES place(id)`,
+	`UPDATE project SET user_id = 'u1' WHERE name = 'P1'`,
+	`UPDATE project SET user_id = 'u2' WHERE name = 'P2'`,
+	`UPDATE project SET user_id = 'u3' WHERE name = 'P3'`,
+	`UPDATE project SET user_id = 'u4' WHERE name = 'P4'`,
+	`ALTER TABLE project ADD CONSTRAINT project_user_id_user_id_fk FOREIGN KEY (user_id) REFERENCES "user"(id)`,
+	`INSERT INTO project_status (project_id, title, body, occurred_at)
+		VALUES ((SELECT id FROM project WHERE name = 'P1'), 'Old', 'old status', now())`,
+	`INSERT INTO agent_token (id, user_id, agent_session_id, expires_at)
+		VALUES ('tok1','u1','sess-1', now() + interval '1 day')`,
+	`INSERT INTO project_change (user_id, agent_session_id, action, payload)
+		VALUES ('u1','sess-1','edit','{}'::jsonb)`
+];
+
+const dupExtras = [
+	`ALTER TABLE post ADD COLUMN goals text`,
+	`ALTER TABLE post ADD COLUMN place_id integer`,
+	`ALTER TABLE project ADD COLUMN user_id text`,
+	`CREATE TABLE place (
+		id serial PRIMARY KEY,
+		name text NOT NULL,
+		address text NOT NULL,
+		latitude real NOT NULL,
+		longitude real NOT NULL,
+		google_place_id text,
+		photo_ref text,
+		created_at timestamptz NOT NULL DEFAULT now(),
+		updated_at timestamptz NOT NULL DEFAULT now()
+	)`,
+	`INSERT INTO place (name, address, latitude, longitude, google_place_id, photo_ref) VALUES
+		('A','a',1,1,'dup-g','kept-photo'),
+		('B','b',1,1,'dup-g','kept-photo')`,
+	`CREATE TABLE project_status (
+		id serial PRIMARY KEY,
+		project_id integer NOT NULL REFERENCES project(id),
+		body text NOT NULL,
+		occurred_at timestamptz NOT NULL,
+		created_at timestamptz NOT NULL DEFAULT now()
+	)`,
+	`INSERT INTO project_status (project_id, body, occurred_at)
+		VALUES ((SELECT id FROM project LIMIT 1), 'keep me', now())`
+];
+
+function fail(label, detail) {
+	console.log('FAIL', label);
+	if (detail) console.log(String(detail).slice(-1500));
+	process.exitCode = 1;
+}
+
+async function column(db, table, col) {
+	const rows = await db`
+		SELECT udt_name, is_nullable, character_maximum_length
+		FROM information_schema.columns
+		WHERE table_schema = 'public' AND table_name = ${table} AND column_name = ${col}`;
+	return rows[0] || null;
+}
+
+async function journalCount(db) {
+	const reg = await db`SELECT to_regclass('drizzle.__drizzle_migrations') AS j`;
+	if (!reg[0].j) return null;
+	const rows = await db`SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations`;
+	return rows[0].n;
+}
+
+const browseBefore = await admin`SELECT count(*)::int AS n FROM "user"`;
+const browseJournalBefore = await admin`SELECT to_regclass('drizzle.__drizzle_migrations') AS j`;
+
+// --- clean ---
+{
+	const db = await recreate('postup_mig_clean');
+	await execAll(db, [...mainTables, ...usersAndRows(false)]);
+	await db.end();
+	const result = await migrate('postup_mig_clean');
+	const db2 = postgres(urlFor('postup_mig_clean'), { max: 1, onnotice() {} });
+	const users = await db2`SELECT count(*)::int AS n FROM "user"`;
+	const hashes = await db2`SELECT password_hash FROM "user" WHERE id = 'u1'`;
+	const pw = await column(db2, 'user', 'password_hash');
+	const ends = await db2`SELECT count(*)::int AS n FROM post WHERE ends_at IS NULL`;
+	const buckets = await db2`
+		SELECT c.relname FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE n.nspname = 'public' AND c.relkind = 'r'
+		  AND c.relname IN ('rate_bucket','paid_cache','paid_spend')
+		ORDER BY 1`;
+	const pitch = await column(db2, 'project_status', 'pitch');
+	const journal = await journalCount(db2);
+	const status = await column(db2, 'post', 'status');
+	await db2.end();
+	const ok =
+		result.code === 0 &&
+		users[0].n === 4 &&
+		hashes[0].password_hash === 'hash-maya' &&
+		pw?.is_nullable === 'YES' &&
+		ends[0].n === 0 &&
+		buckets.length === 3 &&
+		pitch?.udt_name === 'varchar' &&
+		journal === 2 &&
+		status?.udt_name === 'post_status';
+	console.log('clean', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
+	if (!ok) fail('clean', result.out);
+}
+
+// --- drift: places-photos photo_ref + 20292fd agent tables, no pitch ---
+if (!process.exitCode) {
+	const db = await recreate('postup_mig_drift');
+	await execAll(db, [...mainTables, ...usersAndRows(false), ...driftExtras]);
+	await db.end();
+	const result = await migrate('postup_mig_drift');
+	const db2 = postgres(urlFor('postup_mig_drift'), { max: 1, onnotice() {} });
+	const photo = await db2`SELECT photo_ref FROM place`;
+	const photoGone = await column(db2, 'place', 'photo_archived_at');
+	const status = await db2`SELECT pitch, body FROM project_status`;
+	const pitchCol = await column(db2, 'project_status', 'pitch');
+	const tokens = await db2`SELECT count(*)::int AS n FROM agent_token`;
+	const changes = await db2`SELECT count(*)::int AS n FROM project_change`;
+	const owners = await db2`SELECT count(*)::int AS n FROM project WHERE user_id IS NOT NULL`;
+	const fks = await db2`
+		SELECT c.conname FROM pg_constraint c
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+		WHERE c.conrelid = 'public.post'::regclass AND c.contype = 'f' AND a.attname = 'place_id'`;
+	const unique = await db2`
+		SELECT c.conname FROM pg_constraint c
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+		WHERE c.conrelid = 'public.place'::regclass AND c.contype = 'u' AND a.attname = 'google_place_id'`;
+	const keptName = await db2`
+		SELECT 1 AS n FROM pg_constraint WHERE conname = 'post_place_id_place_id_fk'`;
+	const goals = await db2`SELECT goals FROM post WHERE name = 'Coffee'`;
+	const reviews = await db2`SELECT count(*)::int AS n FROM place_review`;
+	const tags = await db2`SELECT count(*)::int AS n FROM place_tag`;
+	const journal = await journalCount(db2);
+	await db2.end();
+	const ok =
+		result.code === 0 &&
+		photo.length === 1 &&
+		photo[0].photo_ref === 'kept-photo' &&
+		photoGone == null &&
+		status.length === 1 &&
+		status[0].pitch == null &&
+		status[0].body === 'old status' &&
+		pitchCol?.udt_name === 'varchar' &&
+		pitchCol?.character_maximum_length === 60 &&
+		tokens[0].n === 1 &&
+		changes[0].n === 1 &&
+		owners[0].n === 4 &&
+		fks.length === 1 &&
+		fks[0].conname === 'post_place_id_place_id_fk' &&
+		keptName.length === 1 &&
+		unique.length === 1 &&
+		goals[0].goals === 'ship' &&
+		reviews[0].n === 1 &&
+		tags[0].n === 1 &&
+		journal === 2;
+	console.log(
+		'drift',
+		ok ? 'ok' : 'FAIL',
+		'exit',
+		result.code,
+		'fk',
+		fks.map((r) => r.conname).join(',') || 'none',
+		'journal',
+		journal
+	);
+	if (!ok) fail('drift', result.out);
+}
+
+// --- duplicate google_place_id rolls back ---
+if (!process.exitCode) {
+	const db = await recreate('postup_mig_dup');
+	await execAll(db, [...mainTables, ...usersAndRows(false), ...dupExtras]);
+	await db.end();
+	const result = await migrate('postup_mig_dup');
+	const db2 = postgres(urlFor('postup_mig_dup'), { max: 1, onnotice() {} });
+	const places = await db2`SELECT google_place_id, photo_ref FROM place ORDER BY name`;
+	const pitch = await column(db2, 'project_status', 'pitch');
+	const body = await db2`SELECT body FROM project_status`;
+	const unique = await db2`
+		SELECT count(*)::int AS n FROM pg_constraint c
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+		WHERE c.conrelid = 'public.place'::regclass AND c.contype = 'u' AND a.attname = 'google_place_id'`;
+	const journal = await journalCount(db2);
+	const rate = await db2`SELECT to_regclass('public.rate_bucket') AS t`;
+	const dupEnds = await column(db2, 'post', 'ends_at');
+	await db2.end();
+	const ok =
+		result.code !== 0 &&
+		result.out.includes('place.google_place_id has duplicate values') &&
+		places.length === 2 &&
+		places.every((p) => p.google_place_id === 'dup-g' && p.photo_ref === 'kept-photo') &&
+		pitch == null &&
+		body[0].body === 'keep me' &&
+		unique[0].n === 0 &&
+		(journal === null || journal === 0) &&
+		rate[0].t == null &&
+		dupEnds == null;
+	console.log('dup', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
+	if (!ok) fail('dup', result.out);
+}
+
+// --- wrong type: project_status.pitch is text, table has rows ---
+if (!process.exitCode) {
+	const db = await recreate('postup_mig_badtype');
+	await execAll(db, [
+		...mainTables,
+		...usersAndRows(false),
+		`CREATE TABLE project_status (
+			id serial PRIMARY KEY,
+			project_id integer NOT NULL REFERENCES project(id),
+			pitch text,
+			title text,
+			body text NOT NULL,
+			occurred_at timestamptz NOT NULL,
+			created_at timestamptz NOT NULL DEFAULT now()
+		)`,
+		`INSERT INTO project_status (project_id, pitch, body, occurred_at)
+			VALUES ((SELECT id FROM project LIMIT 1), 'a long pitch', 'keep me', now())`
+	]);
+	await db.end();
+	const result = await migrate('postup_mig_badtype');
+	const db2 = postgres(urlFor('postup_mig_badtype'), { max: 1, onnotice() {} });
+	const rows = await db2`SELECT pitch, body FROM project_status`;
+	const ends = await column(db2, 'post', 'ends_at');
+	const journal = await journalCount(db2);
+	await db2.end();
+	const ok =
+		result.code !== 0 &&
+		result.out.includes('project_status.pitch is text, expected varchar') &&
+		rows.length === 1 &&
+		rows[0].body === 'keep me' &&
+		ends == null &&
+		(journal === null || journal === 0);
+	console.log('badtype', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
+	if (!ok) fail('badtype', result.out);
+}
+
+const browseAfter = await admin`SELECT count(*)::int AS n FROM "user"`;
+const browseJournalAfter = await admin`SELECT to_regclass('drizzle.__drizzle_migrations') AS j`;
+const browseSame =
+	browseBefore[0].n === browseAfter[0].n && browseJournalBefore[0].j === browseJournalAfter[0].j;
+console.log('browsing', browseSame ? 'unchanged' : 'CHANGED', 'users', browseAfter[0].n);
+if (!browseSame) process.exitCode = 1;
+
+await admin.end();
+if (process.exitCode) process.exit(process.exitCode);
+console.log('proof ok');
