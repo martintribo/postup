@@ -119,10 +119,11 @@
 		{#if data.updates.length}
 			<div class="tl">
 				{#each data.updates as u (u.id)}
+					{@const heading = u.pitch || u.title || u.body.split('\n')[0]}
 					<div class="ti">
-						<b>{u.pitch || u.title || u.body.split('\n')[0]}</b>
+						<b>{heading}</b>
 						<span class="mu sm">{u.when}{#if u.placeName} · at {#if u.placeId}<a class="cl" href="/places/{u.placeId}">{u.placeName}</a>{:else}{u.placeName}{/if}{/if}</span>
-						{#if u.title && u.body}<p class="sm">{u.body}</p>{/if}
+						{#if u.body && u.body !== heading}<p class="sm">{u.body}</p>{/if}
 						{#if u.image}{#if u.placeId}<a href="/places/{u.placeId}"><img src={u.image} alt="" loading="lazy" /></a>{:else}<img src={u.image} alt="" loading="lazy" />{/if}{/if}
 					</div>
 				{/each}
