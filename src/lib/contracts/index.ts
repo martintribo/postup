@@ -48,7 +48,75 @@ export type ProjectUpdate = {
 	occurredAt: string;
 };
 
-export type ApiErrorBody = { error: string };
+export type ApiErrorBody = { error: string; code?: string };
+
+/** One live postup for the signed-in host. `GET /api/postups?mine=1`. */
+export type HostLive = {
+	id: number;
+	placeName: string;
+	endsAt: string;
+};
+
+/** Projects the poster can attach, plus their live postup if they have one. */
+export type HostContext = {
+	live: HostLive | null;
+	projects: { id: number; name: string }[];
+};
+
+export type CreatePostupInput = {
+	activity?: string;
+	projectId?: number | null;
+	joinMode?: 'open' | 'ask';
+	/** `1h` | `2h` | `3h`, or `at` with {@link CreatePostupInput.untilAt}. */
+	until?: string;
+	untilAt?: string;
+	placeId?: number | null;
+	placeName: string;
+	latitude: number;
+	longitude: number;
+	googlePlaceId?: string | null;
+};
+
+/** Fields the post and host screens read from `GET /api/postups/:id`. */
+export type PostupDetail = {
+	id: number;
+	userId: string | null;
+	activity: string;
+	location: string;
+	placeId: number | null;
+	placeName: string | null;
+	latitude: number | null;
+	longitude: number | null;
+	joinMode: string;
+	projectId: number | null;
+	projectName: string | null;
+	endsAt: string;
+	state: 'live' | 'ended' | 'cancelled';
+	photoUrl: string | null;
+};
+
+export type PostupPatch =
+	| { action: 'extend'; minutes?: number; hours?: number }
+	| { action: 'end' }
+	| { action: 'cancel' }
+	| {
+			action: 'edit';
+			activity?: string;
+			joinMode?: 'open' | 'ask';
+			projectId?: number | null;
+			placeId?: number;
+			untilHours?: number;
+	  };
+
+/** A cafe from `GET /api/places/nearby`. */
+export type NearbyPlace = {
+	id: number;
+	name: string;
+	address: string;
+	latitude: number;
+	longitude: number;
+	googlePlaceId: string | null;
+};
 
 /** One postup after ask-mode cafe redaction. Times are ISO strings. */
 export type Postup = {
@@ -294,8 +362,11 @@ export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/places/nearby', auth: 'public', area: 'home-browse', purpose: 'Cafes near a point' },
 	{ method: 'GET', path: '/api/places/refresh', auth: 'public', area: 'home-browse', purpose: 'Refresh a Google place' },
 	{ method: 'POST', path: '/api/places/parking', auth: 'public', area: 'home-browse', purpose: 'Parking note for a place' },
+	{ method: 'GET', path: '/api/postups?mine=1', auth: 'public', area: 'post-host', purpose: 'Caller live postup and their projects' },
+	{ method: 'POST', path: '/api/postups', auth: 'session', area: 'post-host', purpose: 'Create a postup' },
 	{ method: 'GET', path: '/api/postups/:id', auth: 'public', area: 'postup-join', purpose: 'Postup page payload (PostupPage), cafe redacted in ask mode' },
 	{ method: 'PATCH', path: '/api/postups/:id', auth: 'session', area: 'post-host', purpose: 'Host edits or ends a postup' },
+	{ method: 'POST', path: '/api/postups/:id/photo', auth: 'session', area: 'post-host', purpose: 'Host spot photo' },
 	{ method: 'POST', path: '/api/postups/:id/join', auth: 'session', area: 'postup-join', purpose: 'Join or ask to join' },
 	{ method: 'DELETE', path: '/api/postups/:id/join', auth: 'session', area: 'postup-join', purpose: 'Leave' },
 	{ method: 'PATCH', path: '/api/postups/:id/requests/:rid', auth: 'session', area: 'post-host', purpose: 'Host approves or declines' },
