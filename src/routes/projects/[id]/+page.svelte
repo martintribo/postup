@@ -3,9 +3,12 @@
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
+	import { page } from '$app/state';
 	import { clock } from '$lib/time';
+	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import { askSignIn } from '$lib/signin.svelte';
 	import { setProjectFollow } from '$lib/projects/api';
+	let shareOpen = $state(false);
 	let { data } = $props();
 	const p = $derived(data.project);
 	const first = $derived(p.owner?.split(' ')[0] ?? '');
@@ -20,7 +23,16 @@
 		await invalidateAll();
 	}
 	const postups = $derived(`${data.stats.total} ${data.stats.total === 1 ? 'postup' : 'postups'}`);
+	const previewImage = $derived(p.cover ? new URL(p.cover, page.url.origin).href : '');
 </script>
+
+<svelte:head>
+	{#if previewImage}
+		<meta property="og:image" content={previewImage} />
+		<meta name="twitter:image" content={previewImage} />
+		<meta name="twitter:card" content="summary_large_image" />
+	{/if}
+</svelte:head>
 
 {#if data.landing}
 <div class="scr-invite-project" data-testid="invite-project">
@@ -32,6 +44,7 @@
 		<p class="mu">{first ? `See updates, follow, or join ${first}'s next postup.` : 'See updates, follow, or join the next postup.'}</p>
 		<a class="btn" href="/projects/{p.id}" data-testid="see-updates">See updates</a>
 		<button class="btn sec" type="button" onclick={toggleFollow} data-testid="follow">{data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
+		{#if data.liveId}<a class="lnk sm" href="/postups/{data.liveId}">Live now · join them</a>{/if}
 		{#if p.ownerUsername}<a class="lnk sm" href="/u/{p.ownerUsername}" data-testid="next-postup">Next postup{#if data.stats.weekCafe}: weekdays at {data.stats.weekCafe}{/if}</a>{/if}
 		<p class="mu sm">PostUp shows who's working from cafes nearby, so you can join them or post up yourself.</p>
 	</div>
@@ -42,7 +55,7 @@
 		{#if p.cover}<img src={p.cover} alt="" />{/if}
 		<div class="hg"></div>
 		<TopBar clear href="/projects">
-			{#snippet right()}<a class="ib fl" href="/projects/new" aria-label="New"><Icon name="plus" size={20} /></a>{/snippet}
+			{#snippet right()}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button><a class="ib fl" href="/projects/new" aria-label="New"><Icon name="plus" size={20} /></a>{/snippet}
 		</TopBar>
 		<div class="hi-t">
 			<span class="tag lt">{KIND[p.type ?? ''] ?? 'Project'}</span>
@@ -114,4 +127,5 @@
 		{/if}
 	</div>
 </div>
+<ShareSheet bind:open={shareOpen} path="/projects/{p.id}?s=1" text={first ? `${first} is building ${p.name}` : p.name} />
 {/if}

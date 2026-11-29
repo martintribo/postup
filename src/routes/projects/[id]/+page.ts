@@ -3,7 +3,13 @@ import { ApiError } from '$lib/api/client';
 import { getProject, setProjectFollow } from '$lib/projects/api';
 import type { PageLoad } from './$types';
 
-export const ssr = false;
+/**
+ * Stay on the server so a shared link's first HTML includes the preview tags.
+ * The data is still the client API. The Capacitor shell has no server, so this
+ * load runs in the browser there and the page does not prerender.
+ */
+export const ssr = true;
+export const prerender = false;
 
 export const load: PageLoad = async ({ fetch, params, url, parent }) => {
 	const id = Number(params.id);
