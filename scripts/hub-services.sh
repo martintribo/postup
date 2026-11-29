@@ -93,6 +93,10 @@ if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   echo "hub-services: vite already running pid=$(cat "$PIDFILE")"
 else
   export HUB_VITE_HTTP=1
+  # Mock sign-in so a hub can run the e2e suite. OAUTH_MOCK=0 turns it off.
+  if [[ -z "${OAUTH_MOCK+x}" ]]; then
+    export OAUTH_MOCK=1
+  fi
   nohup ./node_modules/.bin/vite dev --port "$PORT" --host "$HOST" --strictPort >"$LOG" 2>&1 &
   echo $! >"$PIDFILE"
   echo "hub-services: vite pid=$(cat "$PIDFILE") $HOST:$PORT"
