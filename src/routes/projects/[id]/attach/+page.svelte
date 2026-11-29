@@ -21,7 +21,7 @@
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		if (!data.signedIn) {
-			askSignIn({ title: 'Almost there', sub: 'Sign in to post up.', next: `/projects/${data.project.id}/attach` });
+			askSignIn({ title: 'Almost there', sub: 'Sign in to post up for this project.', next: `/projects/${data.project.id}/attach` });
 			return;
 		}
 		if (!placeId) {

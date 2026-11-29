@@ -26,7 +26,6 @@
 		try {
 			await postUpdate(data.project.id, {
 				pitch: String(fd.get('pitch') ?? ''),
-				title: String(fd.get('title') ?? ''),
 				notes: String(fd.get('notes') ?? ''),
 				image: image instanceof File && image.size > 0 ? image : null
 			});
@@ -44,9 +43,7 @@
 	<div class="pad form">
 		<label for="up">Pitch</label>
 		<input id="up" class="in" name="pitch" maxlength="60" required placeholder="Corneria II playable" bind:value={pitchText} data-testid="pitch" />
-		<p class="mu sm">{pitchCount}/60 · One line for lists: what's new, like you'd tell a friend.</p>
-		<label for="ut">Title</label>
-		<input id="ut" class="in" name="title" maxlength="120" placeholder="Optional longer title" />
+		<p class="mu xs"><span>{pitchCount} / 60</span> · One line for lists: what's new, like you'd tell a friend.</p>
 		<label for="un">Notes</label>
 		<textarea id="un" class="in" name="notes" rows="4" placeholder="What changed? What's next?"></textarea>
 		<PhotoPick name="image" label="Add image" />

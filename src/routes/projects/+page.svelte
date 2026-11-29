@@ -80,7 +80,6 @@
 								<a class="lrow urow" href="/projects/{u.projectId}" data-testid="update-row">
 									{#if u.cover || u.image}<img class="uic" src={u.cover || u.image} alt="" />{:else}<span class="uic ph"><Icon name="folder" size={18} /></span>{/if}
 									<span class="lm"><b>{u.pitch}</b><span class="xs mu">{meta(u)}</span></span>
-									<Icon name="chev" size={18} class="mu" />
 								</a>
 							{/each}
 						</div>
@@ -90,7 +89,7 @@
 				{/if}
 			</div>
 		{:else}
-			<div class="ptp" data-t="br" data-testid="projects-browse">
+			<div class="ptp browse-col" data-t="br" data-testid="projects-browse">
 				<div class="chips pchips" role="tablist">
 					<a class="chip" class:on={data.filter === 'all'} href={filterHref('all')} role="tab" aria-selected={data.filter === 'all'} onclick={(e) => filterClick(e, 'all')}>Nearby</a>
 					<a class="chip" class:on={data.filter === 'following'} href={filterHref('following')} role="tab" aria-selected={data.filter === 'following'} onclick={(e) => filterClick(e, 'following')}>Following</a>
@@ -128,7 +127,8 @@
 	.urow { align-items: center; }
 	.urow b { font-size: 15px; line-height: 1.25; }
 	@media (min-width: 1024px) {
-		.updates-col { max-width: 720px; }
-		.ptabs, .ptp, .pgrid-note { grid-column: 1 / 3; }
+		.ptabs { grid-column: 1 / 3; max-width: 360px; }
+		.updates-col { grid-column: 1 / 3; width: 100%; max-width: 760px; }
+		.browse-col, .pgrid-note { grid-column: 1 / 3; }
 	}
 </style>

@@ -1,9 +1,8 @@
 /**
  * Projects → Updates "Top" order. [M1052]
  *
- * What counts as interesting is not decided. This is a stand-in: recency,
- * plus engagement (followers and postups in the last week). One function so
- * the rule can change in one place.
+ * Martin approved this ranking on 2026-11-29: recency, plus followers and
+ * postups in the last week. It stays in one function.
  */
 export type TopRow = { at: number; followers: number; week: number };
 

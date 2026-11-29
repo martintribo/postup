@@ -4,12 +4,11 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
 	import { clock } from '$lib/time';
-	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import { askSignIn } from '$lib/signin.svelte';
 	import { setProjectFollow } from '$lib/projects/api';
-	let shareOpen = $state(false);
 	let { data } = $props();
 	const p = $derived(data.project);
+	const first = $derived(p.owner?.split(' ')[0] ?? '');
 	const KIND: Record<string, string> = { software: 'Code', code: 'Code', game: 'Game', art: 'Art', hardware: 'Hardware', writing: 'Writing', other: 'Project' };
 	async function toggleFollow() {
 		if (!data.signedIn) {
@@ -29,8 +28,8 @@
 	<div class="pad done inv">
 		{#if p.cover}<img class="invimg" src={p.cover} alt="" />{/if}
 		{#if p.owner}<div class="pair"><Av name={p.owner} src={p.ownerAvatar} size={56} /></div>{/if}
-		<h1>{p.owner ? `${p.owner.split(' ')[0]} is building ${p.name}` : p.name}</h1>
-		<p class="mu">See updates, follow, or join the next postup.</p>
+		<h1>{first ? `${first} is building ${p.name}` : p.name}</h1>
+		<p class="mu">{first ? `See updates, follow, or join ${first}'s next postup.` : 'See updates, follow, or join the next postup.'}</p>
 		<a class="btn" href="/projects/{p.id}" data-testid="see-updates">See updates</a>
 		<button class="btn sec" type="button" onclick={toggleFollow} data-testid="follow">{data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
 		{#if p.ownerUsername}<a class="lnk sm" href="/u/{p.ownerUsername}" data-testid="next-postup">Next postup{#if data.stats.weekCafe}: weekdays at {data.stats.weekCafe}{/if}</a>{/if}
@@ -43,7 +42,7 @@
 		{#if p.cover}<img src={p.cover} alt="" />{/if}
 		<div class="hg"></div>
 		<TopBar clear href="/projects">
-			{#snippet right()}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button><a class="ib fl" href="/projects/new" aria-label="New project"><Icon name="plus" size={20} /></a>{/snippet}
+			{#snippet right()}<a class="ib fl" href="/projects/new" aria-label="New"><Icon name="plus" size={20} /></a>{/snippet}
 		</TopBar>
 		<div class="hi-t">
 			<span class="tag lt">{KIND[p.type ?? ''] ?? 'Project'}</span>
@@ -116,4 +115,3 @@
 	</div>
 </div>
 {/if}
-<ShareSheet bind:open={shareOpen} path="/projects/{p.id}?s=1" text={p.owner ? `${p.owner.split(' ')[0]} is building ${p.name}` : `${p.name} on PostUp`} />
