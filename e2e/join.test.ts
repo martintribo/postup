@@ -1,5 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test';
 import postgres from 'postgres';
+import { restoreSeed } from './restore-seed';
 
 async function as(browser: Browser, origin: string, id: string, name: string) {
 	const ctx = await browser.newContext();
@@ -82,28 +83,32 @@ test('ask-to-join postups never leak the cafe on home or the cafe page', async (
 	test.skip(process.env.OAUTH_MOCK !== '1' || process.env.PUBLIC_FF_JOIN !== '1', 'needs mock oauth + ff join');
 	const sql = postgres(process.env.DATABASE_URL!);
 	const t = Date.now();
-	await sql`update post set status='ended' where status='live'`;
-	await sql`insert into place (name, address, latitude, longitude, created_at, updated_at) values (${'Secret Cafe ' + t}, 'x', 33.97612, -118.41734, now(), now())`;
-	const [pl] = await sql`select id from place where name=${'Secret Cafe ' + t}`;
-	await page.goto(`/auth/mock?id=own2-${t}&name=Owner2`);
-	const [u] = await sql`select user_id from oauth_account where provider_user_id=${'own2-' + t}`;
-	await sql`insert into post (name, activity, location, latitude, longitude, hours, created_at, start_time, ends_at, status, join_mode, neighborhood, place_id, user_id)
-		values ('Owner2', ${'hush-' + t}, ${'Secret Cafe ' + t}, 33.97612, -118.41734, 2, now(), now(), now() + interval '2 hours', 'live', 'ask', 'Playa Vista', ${pl.id}, ${u.user_id})`;
+	try {
+		await sql`update post set status='ended' where status='live'`;
+		await sql`insert into place (name, address, latitude, longitude, created_at, updated_at) values (${'Secret Cafe ' + t}, 'x', 33.97612, -118.41734, now(), now())`;
+		const [pl] = await sql`select id from place where name=${'Secret Cafe ' + t}`;
+		await page.goto(`/auth/mock?id=own2-${t}&name=Owner2`);
+		const [u] = await sql`select user_id from oauth_account where provider_user_id=${'own2-' + t}`;
+		await sql`insert into post (name, activity, location, latitude, longitude, hours, created_at, start_time, ends_at, status, join_mode, neighborhood, place_id, user_id)
+			values ('Owner2', ${'hush-' + t}, ${'Secret Cafe ' + t}, 33.97612, -118.41734, 2, now(), now(), now() + interval '2 hours', 'live', 'ask', 'Playa Vista', ${pl.id}, ${u.user_id})`;
 
-	const ctx = await browser.newContext();
-	const s = await ctx.newPage();
-	const origin = new URL(page.url()).origin;
-	const home = await (await s.request.get(`${origin}/api/home`)).text();
-	expect(home).toContain('a cafe in Playa Vista');
-	expect(home).not.toContain('Secret Cafe ' + t);
-	expect(home).not.toContain('33.97612');
-	const cafe = await (await s.request.get(`${origin}/api/places/${pl.id}`)).json();
-	expect(JSON.stringify(cafe)).not.toContain('hush-' + t);
-	expect(cafe.hereNow).toEqual([]);
-	// The poster still sees their own ask-mode postup on the cafe.
-	const own = await (await page.request.get('/api/places/' + pl.id)).json();
-	expect(own.hereNow.length).toBeGreaterThan(0);
-	await sql`update post set status='ended' where activity=${'hush-' + t}`;
-	await ctx.close();
-	await sql.end();
+		const ctx = await browser.newContext();
+		const s = await ctx.newPage();
+		const origin = new URL(page.url()).origin;
+		const home = await (await s.request.get(`${origin}/api/home`)).text();
+		expect(home).toContain('a cafe in Playa Vista');
+		expect(home).not.toContain('Secret Cafe ' + t);
+		expect(home).not.toContain('33.97612');
+		const cafe = await (await s.request.get(`${origin}/api/places/${pl.id}`)).json();
+		expect(JSON.stringify(cafe)).not.toContain('hush-' + t);
+		expect(cafe.hereNow).toEqual([]);
+		// The poster still sees their own ask-mode postup on the cafe.
+		const own = await (await page.request.get('/api/places/' + pl.id)).json();
+		expect(own.hereNow.length).toBeGreaterThan(0);
+		await sql`update post set status='ended' where activity=${'hush-' + t}`;
+		await ctx.close();
+	} finally {
+		await sql.end();
+		await restoreSeed();
+	}
 });
