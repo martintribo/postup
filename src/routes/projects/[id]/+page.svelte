@@ -5,13 +5,19 @@
 	import Av from '$lib/components/ui/Av.svelte';
 	import { clock } from '$lib/time';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
+	import { askSignIn } from '$lib/signin.svelte';
+	import { setProjectFollow } from '$lib/projects/api';
 	let shareOpen = $state(false);
 	let { data } = $props();
 	const p = $derived(data.project);
-	const gate = (to: string) => (data.signedIn ? to : `/login?next=${encodeURIComponent(to)}`);
 	const KIND: Record<string, string> = { software: 'Code', code: 'Code', game: 'Game', art: 'Art', hardware: 'Hardware', writing: 'Writing', other: 'Project' };
 	async function toggleFollow() {
-		await fetch('/api/follows', { method: data.following ? 'DELETE' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ targetType: 'project', targetId: p.id }) });
+		if (!data.signedIn) {
+			const next = data.landing ? `/projects/${p.id}?s=1&follow=1` : `/projects/${p.id}`;
+			askSignIn({ title: `Follow ${p.name}`, sub: 'Sign in to follow along.', next });
+			return;
+		}
+		await setProjectFollow(p.id, !data.following);
 		await invalidateAll();
 	}
 	const postups = $derived(`${data.stats.total} ${data.stats.total === 1 ? 'postup' : 'postups'}`);
@@ -24,10 +30,10 @@
 		{#if p.cover}<img class="invimg" src={p.cover} alt="" />{/if}
 		{#if p.owner}<div class="pair"><Av name={p.owner} src={p.ownerAvatar} size={56} /></div>{/if}
 		<h1>{p.owner ? `${p.owner.split(' ')[0]} is building ${p.name}` : p.name}</h1>
-		<p class="mu">{p.short || 'See updates, follow, or join the next postup.'}</p>
-		<a class="btn" href="/projects/{p.id}">See updates</a>
-		<a class="btn sec" href={gate(`/projects/${p.id}`)}>Follow <Icon name="lock" size={14} class="lk" /></a>
-		{#if data.liveId}<a class="lnk sm" href="/postups/{data.liveId}">Live now · join them</a>{:else if data.stats.weekCafe}<a class="lnk sm" href="/projects/{p.id}">Usually at {data.stats.weekCafe}</a>{/if}
+		<p class="mu">See updates, follow, or join the next postup.</p>
+		<a class="btn" href="/projects/{p.id}" data-testid="see-updates">See updates</a>
+		<button class="btn sec" type="button" onclick={toggleFollow} data-testid="follow">{data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
+		{#if p.ownerUsername}<a class="lnk sm" href="/u/{p.ownerUsername}" data-testid="next-postup">Next postup{#if data.stats.weekCafe}: weekdays at {data.stats.weekCafe}{/if}</a>{/if}
 		<p class="mu sm">PostUp shows who's working from cafes nearby, so you can join them or post up yourself.</p>
 	</div>
 </div>
@@ -37,7 +43,7 @@
 		{#if p.cover}<img src={p.cover} alt="" />{/if}
 		<div class="hg"></div>
 		<TopBar clear href="/projects">
-			{#snippet right()}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button><a class="ib fl" href={gate('/projects/new')} aria-label="New project"><Icon name="plus" size={20} /></a>{/snippet}
+			{#snippet right()}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button><a class="ib fl" href="/projects/new" aria-label="New project"><Icon name="plus" size={20} /></a>{/snippet}
 		</TopBar>
 		<div class="hi-t">
 			<span class="tag lt">{KIND[p.type ?? ''] ?? 'Project'}</span>
@@ -49,26 +55,22 @@
 	<div class="pad">
 		<div class="row2">
 			{#if data.isOwner}
-				<a class="btn sec" href="/projects/{p.id}/update"><Icon name="edit" size={16} /> Update</a>
-			{:else if data.signedIn}
-				<button class="btn sec" onclick={toggleFollow} data-testid="follow-project">{data.following ? 'Following' : 'Follow'}</button>
+				<a class="btn sec" href="/projects/{p.id}/update" data-testid="update"><Icon name="edit" size={16} /> Update</a>
 			{:else}
-				<a class="btn sec" href={gate(`/projects/${p.id}`)}><Icon name="star" size={16} /> Follow <Icon name="lock" size={14} class="lk" /></a>
+				<button class="btn sec" type="button" onclick={toggleFollow} data-testid="follow-project"><Icon name="star" size={16} /> {data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
 			{/if}
-			<a class="btn" href={gate(`/post?project=${p.id}`)}><Icon name="plus" size={16} /> Post up {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</a>
+			<a class="btn" href="/projects/{p.id}/attach" data-testid="post-up"><Icon name="plus" size={16} /> Post up {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</a>
 		</div>
 
 		<aside class="pside">
 			<div class="dcard">
 				{#if p.owner}<div class="fh"><Av name={p.owner} src={p.ownerAvatar} size={44} /><div class="lm"><b>{p.owner}</b><span class="mu sm">Owner · {postups}</span></div></div>{/if}
 				<p class="sm">{p.about}</p>
-				<a class="btn" href={gate(`/post?project=${p.id}`)}><Icon name="plus" size={18} /> Post up for this {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</a>
+				<a class="btn" href="/projects/{p.id}/attach" data-testid="post-up-for-this"><Icon name="plus" size={18} /> Post up for this {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</a>
 				{#if data.isOwner}
-					<a class="btn sec" href="/projects/{p.id}/update"><Icon name="edit" size={16} /> Post update</a>
-				{:else if data.signedIn}
-					<button class="btn sec" onclick={toggleFollow}>{data.following ? 'Following' : 'Follow'}</button>
+					<a class="btn sec" href="/projects/{p.id}/update" data-testid="update"><Icon name="edit" size={16} /> Post update</a>
 				{:else}
-					<a class="btn sec" href={gate(`/projects/${p.id}`)}><Icon name="star" size={16} /> Follow <Icon name="lock" size={14} class="lk" /></a>
+					<button class="btn sec" type="button" onclick={toggleFollow}><Icon name="star" size={16} /> {data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
 				{/if}
 			</div>
 			<div class="dcard">

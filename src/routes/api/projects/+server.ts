@@ -2,29 +2,68 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { project } from '$lib/server/db/schema';
+import { saveImage } from '$lib/server/uploads';
+import { getUserLocation } from '$lib/server/location';
+import { getProjectList } from '$lib/server/project-page';
+
+const KINDS = ['software', 'game', 'art', 'other'];
+
+export const GET: RequestHandler = async (event) => {
+	const f = event.url.searchParams.get('filter');
+	const filter = f === 'following' || f === 'mine' ? f : 'all';
+	const { location } = await getUserLocation(event);
+	const list = await getProjectList(filter, event.locals.user?.id ?? null, {
+		lat: location.latitude,
+		lng: location.longitude
+	});
+	return json(list);
+};
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	if (!locals.user) {
-		return json({ error: 'Must be logged in' }, { status: 401 });
+	if (!locals.user) return json({ error: 'Must be logged in' }, { status: 401 });
+
+	const ctype = request.headers.get('content-type') ?? '';
+	let name = '';
+	let type = 'software';
+	let shortDescription = '';
+	let description = '';
+	let cover: string | null = null;
+
+	if (ctype.includes('multipart/form-data')) {
+		const form = await request.formData();
+		name = String(form.get('name') ?? '').trim();
+		const kind = String(form.get('type') ?? '');
+		type = KINDS.includes(kind) ? kind : 'other';
+		shortDescription = String(form.get('short') ?? '').trim();
+		try {
+			cover = await saveImage(form.get('cover'), 'projects');
+		} catch (e) {
+			return json({ error: (e as Error).message }, { status: 400 });
+		}
+		description = cover ? `![cover](${cover})\n\n${shortDescription}` : shortDescription;
+	} else {
+		const body = await request.json().catch(() => null);
+		if (!body || typeof body !== 'object') return json({ error: 'Body must be JSON' }, { status: 400 });
+		const rec = body as { name?: unknown; type?: unknown; shortDescription?: unknown; description?: unknown; short?: unknown };
+		name = typeof rec.name === 'string' ? rec.name.trim() : '';
+		type = typeof rec.type === 'string' && rec.type ? rec.type : 'software';
+		shortDescription = (typeof rec.shortDescription === 'string' ? rec.shortDescription : typeof rec.short === 'string' ? rec.short : '').trim();
+		description = (typeof rec.description === 'string' ? rec.description : '').trim();
 	}
 
-	const body = await request.json();
-	const name = body.name?.trim();
-	const type = body.type || 'software';
-	const shortDescription = body.shortDescription?.trim() || '';
-	const description = body.description?.trim() || '';
+	if (!name) return json({ error: 'Name is required' }, { status: 400 });
+	if (name.length > 80) return json({ error: 'Keep the name under 80 characters' }, { status: 400 });
 
-	if (!name) {
-		return json({ error: 'Name is required' }, { status: 400 });
-	}
+	const [created] = await db
+		.insert(project)
+		.values({
+			name,
+			type,
+			shortDescription: shortDescription || name,
+			description: description || shortDescription || name,
+			userId: locals.user.id
+		})
+		.returning();
 
-	const [created] = await db.insert(project).values({
-		name,
-		type,
-		shortDescription: shortDescription || name,
-		description: description || shortDescription || name,
-		userId: locals.user.id
-	}).returning();
-
-	return json({ project: created });
+	return json({ project: created }, { status: 201 });
 };
