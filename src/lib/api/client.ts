@@ -97,6 +97,22 @@ export function setFollow(input: FollowTarget & { on: boolean }, fetchFn: typeof
 	});
 }
 
+export function decideJoin(
+	id: number,
+	requestId: number,
+	action: 'approve' | 'decline' | 'remove',
+	fetchFn: typeof fetch = fetch
+): Promise<{ request: { id: number; status: string } }> {
+	return send(fetchFn, `/api/postups/${id}/requests/${requestId}`, {
+		method: 'PATCH',
+		body: JSON.stringify({ action })
+	});
+}
+
+export function blockPerson(userId: string, fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/blocks', { method: 'POST', body: JSON.stringify({ userId }) });
+}
+
 export function getHome(fetchFn: typeof fetch = fetch): Promise<HomePayload> {
 	return send(fetchFn, '/api/home');
 }
