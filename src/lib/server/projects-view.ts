@@ -14,6 +14,8 @@ export type ProjectCard = {
 	id: number; name: string; type: string | null; short: string; cover: string | null;
 	owner: string | null; ownerAvatar: string | null; lastUpdate: string | null; lastAt: string | null;
 	cafe: string | null; week: number;
+	/** Miles to the project's latest cafe. Null when it has no cafe, or when `near` was not passed. */
+	miles: number | null;
 };
 
 /** Projects grid (mockup #projects). filter: all | following | mine.
@@ -53,7 +55,8 @@ export async function listProjectCards(
 		owner: r.owner, ownerAvatar: r.ownerAvatar,
 		lastUpdate: r.lastPitch || r.lastTitle || stripImages(r.lastBody) || null,
 		lastAt: r.lastAt ? new Date(r.lastAt).toISOString() : null,
-		cafe: r.cafe ?? r.cafeText ?? null, week: r.week ?? 0
+		cafe: r.cafe ?? r.cafeText ?? null, week: r.week ?? 0,
+		miles: r.miles == null ? null : Number(r.miles)
 	}));
 }
 

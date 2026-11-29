@@ -1,5 +1,6 @@
 import { config } from '$lib/config';
 import { blockedSet } from '$lib/server/safety';
+import { RECENT_DAYS, RECENT_MILES } from '$lib/server/recent';
 import { sql, and, eq, desc, gt, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { post, place, project, projectStatus, user, joinRequest } from '$lib/server/db/schema';
@@ -9,12 +10,9 @@ export type FeedItem =
 	| { kind: 'postup'; id: number; at: string; who: string; username: string | null; avatarUrl: string | null; activity: string; cafe: string; placeId: number | null; projectName: string | null; projectId: number | null; live: boolean; miles: number | null; photo: string | null; joined: string[] }
 	| { kind: 'update'; id: number; at: string; projectId: number; projectName: string; pitch: string | null; title: string | null; body: string; who: string | null; username: string | null; avatarUrl: string | null; photo: string | null };
 
-const DAYS = 7;
-const RADIUS_MI = 25;
-
 /** Recent nearby activity for the Nearby feed (shown when nobody nearby is live). */
 export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewerId?: string | null): Promise<{ items: FeedItem[]; weekCount: number }> {
-	const since = sql`now() - interval '${sql.raw(String(DAYS))} days'`;
+	const since = sql`now() - interval '${sql.raw(String(RECENT_DAYS))} days'`;
 	const dist = sql`(3959 * acos(least(1, cos(radians(${lat})) * cos(radians(${post.latitude})) * cos(radians(${post.longitude}) - radians(${lng})) + sin(radians(${lat})) * sin(radians(${post.latitude})))))`;
 	const posts = await db
 		.select({
@@ -43,7 +41,7 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 		.leftJoin(user, eq(post.userId, user.id))
 		.leftJoin(place, eq(post.placeId, place.id))
 		.leftJoin(project, eq(post.projectId, project.id))
-		.where(and(sql`${post.startTime} > ${since}`, sql`${post.status} <> 'cancelled'`, sql`${dist} <= ${RADIUS_MI}`))
+		.where(and(sql`${post.startTime} > ${since}`, sql`${post.status} <> 'cancelled'`, sql`${dist} <= ${RECENT_MILES}`))
 		.orderBy(desc(post.startTime))
 		.limit(limit);
 
