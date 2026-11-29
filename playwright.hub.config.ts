@@ -8,6 +8,7 @@ const e2eDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'e2e');
 /** Named flows. A file that is not on this branch yet is skipped, not a failure. */
 const flowFiles = [
 	'first-visit.test.ts',
+	'inbox-flow.test.ts',
 	'postup-join-flow.test.ts',
 	'post-host-flow.test.ts',
 	'project-builder.test.ts',

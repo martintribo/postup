@@ -32,6 +32,82 @@ export type MePayload = SessionUser & {
 	notifyPrefs: Partial<Record<'requests' | 'joins' | 'messages' | 'follows', boolean>> | null;
 };
 
+/** Inbox and profile. Handlers live on the inbox branch. */
+export type InboxChat = {
+	postId: number;
+	title: string;
+	mine: boolean;
+	who: string;
+	avatarUrl: string | null;
+	endedAt: string | null;
+	state: 'live' | 'ended' | 'cancelled';
+	last: { body: string; at: string; name: string } | null;
+	unread: number;
+};
+
+export type ActivityItem = {
+	id: number;
+	type: string;
+	postId: number | null;
+	body: string | null;
+	createdAt: string;
+	readAt: string | null;
+	actor: string | null;
+	actorUsername: string | null;
+	actorAvatar: string | null;
+};
+
+export type ChatMessage = {
+	id: number;
+	userId: string;
+	name: string;
+	avatarUrl: string | null;
+	body: string;
+	createdAt: string;
+};
+
+export type ChatMember = { id: string | null; name: string; avatarUrl: string | null };
+
+export type ChatThread = {
+	messages: ChatMessage[];
+	canWrite: boolean;
+	readableUntil: string;
+	postup: {
+		id: number;
+		activity: string;
+		state: 'live' | 'ended' | 'cancelled';
+		userId: string | null;
+		who: string;
+		username: string | null;
+		cafe: string;
+		endsAt: string;
+	};
+	members: ChatMember[];
+};
+
+export type PublicProfile = {
+	id: string;
+	username: string;
+	name: string;
+	bio: string | null;
+	avatarUrl: string | null;
+	since: string;
+	followers: number;
+	postCount: number;
+	live: { id: number; cafe: string; endsAt: string; startTime: string; project: string | null } | null;
+	cafes: { id: number; name: string; n: number }[];
+	projects: { id: number; name: string; short: string | null; updatedAt: string }[];
+	posts: { id: number; activity: string; where: string; placeId: number | null; at: string }[];
+};
+
+export type ProfilePage = {
+	profile: PublicProfile;
+	isMe: boolean;
+	requests: number;
+	signedIn: boolean;
+	following: boolean;
+};
+
 export type ProjectUpdateInput = {
 	/** Required. One line, at most {@link PITCH_MAX} characters. */
 	pitch: string;
@@ -436,6 +512,13 @@ export type Endpoint = {
 export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/session', auth: 'public', area: 'foundation', purpose: 'Shell: user, unread count, oauth providers' },
 	{ method: 'GET', path: '/api/me', auth: 'session', area: 'foundation', purpose: 'Signed-in profile' },
+	{ method: 'PATCH', path: '/api/me', auth: 'session', area: 'inbox-social', purpose: 'Save display name and bio. Handler is on the inbox branch' },
+	{ method: 'GET', path: '/api/inbox', auth: 'session', area: 'inbox-social', purpose: 'Chat list. 401 when signed out. Handler is on the inbox branch' },
+	{ method: 'GET', path: '/api/activity', auth: 'session', area: 'inbox-social', purpose: 'Notifications. 401 when signed out. Handler is on the inbox branch' },
+	{ method: 'POST', path: '/api/notifications/read', auth: 'session', area: 'inbox-social', purpose: 'Mark notifications read. Handler is on the inbox branch' },
+	{ method: 'GET', path: '/api/postups/:id/messages', auth: 'session', area: 'inbox-social', purpose: 'Chat thread. Handler is on the inbox branch' },
+	{ method: 'POST', path: '/api/postups/:id/messages', auth: 'session', area: 'inbox-social', purpose: 'Send a chat message. Handler is on the inbox branch' },
+	{ method: 'GET', path: '/api/profiles/:username', auth: 'public', area: 'inbox-social', purpose: 'Public profile page. Handler is on the inbox branch' },
 	{ method: 'GET', path: '/api/home', auth: 'public', area: 'home-browse', purpose: 'Home screen (HomePayload). Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/nearby', auth: 'public', area: 'home-browse', purpose: 'Nearby screen (NearbyPayload). Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/places', auth: 'public', area: 'home-browse', purpose: 'Cafe picks (CafePickPayload). Handler is on the home-browse branch' },

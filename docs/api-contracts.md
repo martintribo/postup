@@ -13,6 +13,13 @@ The static Capacitor build has no server loads and no form actions. New screens 
 | --- | --- | --- | --- | --- |
 | GET | `/api/session` | public | `SessionPayload` | User, unread count, oauth providers. Replaces the root layout server load. |
 | GET | `/api/me` | session | `MePayload` | Signed-in profile. 401 when signed out. |
+| PATCH | `/api/me` | session | `MePayload` | Save display name and bio. The handler is on the inbox branch. |
+| GET | `/api/inbox` | session | `{ chats: InboxChat[] }` | 401 when signed out. The handler is on the inbox branch. |
+| GET | `/api/activity` | session | `{ items: ActivityItem[] }` | 401 when signed out. The handler is on the inbox branch. |
+| POST | `/api/notifications/read` | session | `{ ok: true }` | Mark notifications read. The handler is on the inbox branch. |
+| GET | `/api/postups/:id/messages` | session | `ChatThread` | Optional `?after=`. The handler is on the inbox branch. |
+| POST | `/api/postups/:id/messages` | session | `{ message }` | Body `{ body }`. The handler is on the inbox branch. |
+| GET | `/api/profiles/:username` | public | `ProfilePage` | The handler is on the inbox branch. |
 
 `SessionUser` is `{ id, username, displayName, avatarUrl }`.
 

@@ -10,7 +10,11 @@ import {
 	type FollowTarget,
 	type HomePayload,
 	type HostContext,
+	type ActivityItem,
+	type ChatMessage,
+	type ChatThread,
 	type HostLive,
+	type InboxChat,
 	type MePayload,
 	type NearbyPayload,
 	type NearbyPlace,
@@ -18,6 +22,7 @@ import {
 	type PostupDetail,
 	type PostupPage,
 	type PostupPatch,
+	type ProfilePage,
 	type ProjectAttachPayload,
 	type ProjectBoardPayload,
 	type ProjectListPayload,
@@ -70,6 +75,37 @@ export function getSession(fetchFn: typeof fetch = fetch): Promise<SessionPayloa
 
 export function getMe(fetchFn: typeof fetch = fetch): Promise<MePayload> {
 	return send(fetchFn, '/api/me');
+}
+
+export function saveProfile(
+	input: { displayName?: string; bio?: string },
+	fetchFn: typeof fetch = fetch
+): Promise<MePayload> {
+	return send(fetchFn, '/api/me', { method: 'PATCH', body: JSON.stringify(input) });
+}
+
+export function getInbox(fetchFn: typeof fetch = fetch): Promise<{ chats: InboxChat[] }> {
+	return send(fetchFn, '/api/inbox');
+}
+
+export function getActivity(fetchFn: typeof fetch = fetch): Promise<{ items: ActivityItem[] }> {
+	return send(fetchFn, '/api/activity');
+}
+
+export function markNotificationsRead(fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/notifications/read', { method: 'POST' });
+}
+
+export function getChat(postId: number, fetchFn: typeof fetch = fetch, after = 0): Promise<ChatThread> {
+	return send(fetchFn, `/api/postups/${postId}/messages?after=${after}`);
+}
+
+export function sendChat(postId: number, body: string, fetchFn: typeof fetch = fetch): Promise<{ message: ChatMessage }> {
+	return send(fetchFn, `/api/postups/${postId}/messages`, { method: 'POST', body: JSON.stringify({ body }) });
+}
+
+export function getProfilePage(username: string, fetchFn: typeof fetch = fetch): Promise<ProfilePage> {
+	return send(fetchFn, `/api/profiles/${encodeURIComponent(username)}`);
 }
 
 export function getPostup(id: number, fetchFn: typeof fetch = fetch, query?: { view?: '1' }): Promise<PostupPage> {
