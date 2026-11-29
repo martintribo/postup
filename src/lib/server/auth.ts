@@ -139,8 +139,8 @@ export function getAnonymousSessionIdFromCookie(event: RequestEvent): string | n
 	return getAnonymousSessionId(token);
 }
 
-// Agent tokens — short-lived bearer tokens a user gives to an AI agent.
-// All writes done with these tokens are staged for review, not applied directly.
+// Agent tokens are bearer tokens a user gives to an AI agent.
+// The default lifetime is 1 hour. A longer one is minted only when the caller passes ttlMs.
 export const AGENT_TOKEN_TTL_MS = 1000 * 60 * 60; // 1 hour
 
 function hashToken(token: string): string {
@@ -158,13 +158,14 @@ export const AGENT_SCOPES: readonly AgentScope[] = ['projects', 'status'];
 
 export async function createAgentToken(
 	userId: string,
-	scope: AgentScope = 'projects'
+	scope: AgentScope = 'projects',
+	ttlMs: number = AGENT_TOKEN_TTL_MS
 ): Promise<{ token: string; record: table.AgentToken }> {
 	const token = generateAgentToken();
 	const id = hashToken(token);
 	// agentSessionId is a separate stable id we attach to every change this token makes
 	const agentSessionId = generateAgentToken();
-	const expiresAt = new Date(Date.now() + AGENT_TOKEN_TTL_MS);
+	const expiresAt = new Date(Date.now() + ttlMs);
 	const [record] = await db
 		.insert(table.agentToken)
 		.values({ id, userId, agentSessionId, scope, expiresAt })
