@@ -64,6 +64,57 @@ for k, v in keys.items():
 path.write_text("\n".join(out_lines).rstrip() + "\n")
 PY
 
+# Fill missing map and places keys from a host file outside every repo.
+# Never source the main checkout .env (that file also has the prod DATABASE_URL).
+# Never print the values. POSTUP_DEV_KEYS overrides the path.
+KEYS_FILE="${POSTUP_DEV_KEYS:-$HOME/.agenthub/library/postup-dev-keys.env}"
+python3 - "$ENV_LOCAL" "$KEYS_FILE" <<'PY'
+import pathlib, stat, sys
+env_path = pathlib.Path(sys.argv[1])
+keys_path = pathlib.Path(sys.argv[2])
+wanted = (
+    "PUBLIC_MAPBOX_ACCESS_TOKEN",
+    "MAPBOX_ACCESS_TOKEN",
+    "GOOGLE_PLACES_API_KEY",
+    "PUBLIC_GOOGLE_MAPS_BROWSER_KEY",
+)
+if not keys_path.is_file():
+    print(f"hub-services: no dev keys file at {keys_path}; API keys left as they are", file=sys.stderr)
+    sys.exit(0)
+mode = keys_path.stat().st_mode
+if mode & (stat.S_IRGRP | stat.S_IWGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IWOTH | stat.S_IXOTH):
+    print(f"hub-services: {keys_path} is not mode 600", file=sys.stderr)
+
+def parse(text):
+    out = {}
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        out[k.strip()] = v
+    return out
+
+have = parse(env_path.read_text() if env_path.exists() else "")
+src = parse(keys_path.read_text())
+missing = [k for k in wanted if not have.get(k) and src.get(k)]
+absent = [k for k in wanted if not have.get(k) and not src.get(k)]
+if absent:
+    print("hub-services: dev keys file has no value for " + ", ".join(absent), file=sys.stderr)
+if not missing:
+    sys.exit(0)
+text = env_path.read_text() if env_path.exists() else ""
+if text and not text.endswith("\n"):
+    text += "\n"
+for k in missing:
+    text += f"{k}={src[k]}\n"
+env_path.write_text(text)
+print(f"hub-services: filled {len(missing)} API key(s) into .env.local")
+PY
+
 export DATABASE_URL="$URL"
 
 if [[ ! -d node_modules ]]; then
