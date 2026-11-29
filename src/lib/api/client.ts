@@ -2,7 +2,15 @@
  * Typed API client. Paths are relative (`/api/...`) so the native shell can
  * rebase them. Pass SvelteKit's `fetch` from a load function during SSR.
  */
-import { cleanPitch, type MePayload, type ProjectUpdate, type ProjectUpdateInput, type SessionPayload } from '$lib/contracts';
+import {
+	cleanPitch,
+	type FollowTarget,
+	type MePayload,
+	type PostupPage,
+	type ProjectUpdate,
+	type ProjectUpdateInput,
+	type SessionPayload
+} from '$lib/contracts';
 
 export class ApiError extends Error {
 	status: number;
@@ -38,6 +46,31 @@ export function getSession(fetchFn: typeof fetch = fetch): Promise<SessionPayloa
 
 export function getMe(fetchFn: typeof fetch = fetch): Promise<MePayload> {
 	return send(fetchFn, '/api/me');
+}
+
+export function getPostup(id: number, fetchFn: typeof fetch = fetch, query?: { view?: '1' }): Promise<PostupPage> {
+	const q = query?.view === '1' ? '?view=1' : '';
+	return send(fetchFn, `/api/postups/${id}${q}`);
+}
+
+export function joinPostup(
+	id: number,
+	body?: { reason?: string },
+	fetchFn: typeof fetch = fetch
+): Promise<{ request: { id: number; status: string } }> {
+	return send(fetchFn, `/api/postups/${id}/join`, { method: 'POST', body: JSON.stringify(body ?? {}) });
+}
+
+export function leavePostup(id: number, fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, `/api/postups/${id}/join`, { method: 'DELETE' });
+}
+
+export function setFollow(input: FollowTarget & { on: boolean }, fetchFn: typeof fetch = fetch): Promise<{ ok: true; following: boolean }> {
+	const { on, targetType, targetId } = input;
+	return send(fetchFn, '/api/follows', {
+		method: on ? 'POST' : 'DELETE',
+		body: JSON.stringify({ targetType, targetId })
+	});
 }
 
 export function postProjectUpdate(

@@ -50,6 +50,76 @@ export type ProjectUpdate = {
 
 export type ApiErrorBody = { error: string };
 
+/** One postup after ask-mode cafe redaction. Times are ISO strings. */
+export type Postup = {
+	id: number;
+	userId: string | null;
+	name: string;
+	displayName: string | null;
+	username: string | null;
+	avatarUrl: string | null;
+	activity: string;
+	goals: string | null;
+	note: string | null;
+	photoUrl: string | null;
+	location: string;
+	neighborhood: string | null;
+	locality: string | null;
+	placeId: number | null;
+	placeName: string | null;
+	latitude: number | null;
+	longitude: number | null;
+	startTime: string;
+	endsAt: string;
+	hours: number;
+	status: 'live' | 'ended' | 'cancelled';
+	state: 'live' | 'ended' | 'cancelled';
+	joinMode: 'open' | 'ask';
+	capacity: number | null;
+	projectId: number | null;
+	projectName: string | null;
+};
+
+export type PostupRequest = {
+	id: number;
+	userId: string;
+	name: string;
+	avatarUrl: string | null;
+	reason: string | null;
+	status: string;
+	createdAt: string;
+};
+
+export type PostupJoiner = {
+	id: number;
+	name: string;
+	avatarUrl: string | null;
+	at: string;
+};
+
+/** `GET /api/postups/:id`. Same redaction as the postup page load. `?view=1` is the peek that keeps the tab bar off. */
+export type PostupPage = {
+	title: string;
+	postup: Postup;
+	hideCafe: boolean;
+	isOwner: boolean;
+	signedIn: boolean;
+	myRequest: { id: number; status: string } | null;
+	requests: PostupRequest[];
+	joiners: PostupJoiner[];
+	joinedCount: number;
+	full: boolean;
+	miles: number | null;
+	center: { latitude: number; longitude: number };
+	following: boolean;
+	joinEnabled: boolean;
+	chatEnabled: boolean;
+	shareEnabled: boolean;
+	noTabs: boolean;
+};
+
+export type FollowTarget = { targetType: 'user' | 'project'; targetId: string | number };
+
 /** Trim and enforce the 60-character pitch. Counts Unicode code points. */
 export function cleanPitch(raw: unknown): { ok: true; pitch: string } | { ok: false; error: string } {
 	if (typeof raw !== 'string') return { ok: false, error: 'pitch is required' };
@@ -85,7 +155,7 @@ export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/places/nearby', auth: 'public', area: 'home-browse', purpose: 'Cafes near a point' },
 	{ method: 'GET', path: '/api/places/refresh', auth: 'public', area: 'home-browse', purpose: 'Refresh a Google place' },
 	{ method: 'POST', path: '/api/places/parking', auth: 'public', area: 'home-browse', purpose: 'Parking note for a place' },
-	{ method: 'GET', path: '/api/postups/:id', auth: 'public', area: 'postup-join', purpose: 'One postup' },
+	{ method: 'GET', path: '/api/postups/:id', auth: 'public', area: 'postup-join', purpose: 'Postup page payload (PostupPage), cafe redacted in ask mode' },
 	{ method: 'PATCH', path: '/api/postups/:id', auth: 'session', area: 'post-host', purpose: 'Host edits or ends a postup' },
 	{ method: 'POST', path: '/api/postups/:id/join', auth: 'session', area: 'postup-join', purpose: 'Join or ask to join' },
 	{ method: 'DELETE', path: '/api/postups/:id/join', auth: 'session', area: 'postup-join', purpose: 'Leave' },

@@ -29,7 +29,7 @@ The static Capacitor build has no server loads and no form actions. New screens 
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/postups/:id` | public | One postup. |
+| GET | `/api/postups/:id` | public | `PostupPage`. Ask mode hides the cafe, coordinates, and place from viewers who are not the owner and not approved. `?view=1` is the peek (`noTabs`). 404 when missing or blocked. |
 | PATCH | `/api/postups/:id` | session | Host edits or ends it. |
 | POST | `/api/postups/:id/join` | session | Join, or ask to join. |
 | DELETE | `/api/postups/:id/join` | session | Leave. |

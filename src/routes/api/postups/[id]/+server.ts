@@ -1,13 +1,19 @@
 import { json } from '@sveltejs/kit';
-import { getPostup, managePostup, ManageError, type ManageAction } from '$lib/server/postup-manage';
+import { managePostup, ManageError, type ManageAction } from '$lib/server/postup-manage';
+import { loadPostupPage, PostupPageError } from '$lib/server/postup-page';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ params }) => {
-	const p = await getPostup(Number(params.id));
-	if (!p) return json({ error: 'Not found' }, { status: 404 });
-	return json({ postup: p });
+/** Postup page for the static SPA. Same redaction as the page load. `?view=1` peeks without the tab bar. */
+export const GET: RequestHandler = async (event) => {
+	try {
+		return json(await loadPostupPage(event));
+	} catch (e) {
+		if (e instanceof PostupPageError) return json({ error: e.message }, { status: e.status });
+		throw e;
+	}
 };
 
+/** Host edits or ends a postup. Unchanged for the post page and the live e2e. */
 export const PATCH: RequestHandler = async ({ params, locals, request }) => {
 	if (!locals.user) return json({ error: 'Sign in first' }, { status: 401 });
 	const body = (await request.json().catch(() => null)) as ManageAction | null;

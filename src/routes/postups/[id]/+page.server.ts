@@ -1,71 +1,28 @@
-import { error } from '@sveltejs/kit';
-import { getPostup } from '$lib/server/postup-manage';
-import { myRequest, listRequests, approvedCount } from '$lib/server/join';
-import { config } from '$lib/config';
-import { isBlockedBetween } from '$lib/server/safety';
-import { flag } from '$lib/flags';
-import { getUserLocation } from '$lib/server/location';
-import { isFollowing } from '$lib/server/profile';
-import { db } from '$lib/server/db';
-import { project } from '$lib/server/db/schema';
+import { error, fail } from '@sveltejs/kit';
 import { and, desc, eq } from 'drizzle-orm';
-import { post } from '$lib/server/db/schema';
+import { db } from '$lib/server/db';
+import { post, project } from '$lib/server/db/schema';
+import { getPostup } from '$lib/server/postup-manage';
+import { loadPostupPage, PostupPageError } from '$lib/server/postup-page';
 import { saveImage } from '$lib/server/uploads';
-import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const { params, locals } = event;
-	const p = await getPostup(Number(params.id));
-	if (!p) error(404, 'This postup does not exist');
-	const isOwner = !!locals.user && locals.user.id === p.userId;
-	if (locals.user && p.userId && !isOwner && (await isBlockedBetween(locals.user.id, p.userId))) error(404, 'This postup does not exist');
-	const mine = locals.user && !isOwner ? await myRequest(p.id, locals.user.id) : null;
-	const approved = mine?.status === 'approved';
-	// D2: in ask mode, non-approved viewers see the neighborhood, not the cafe.
-	const hideCafe = config.askHidesCafe && p.joinMode === 'ask' && !isOwner && !approved;
-	const area = p.neighborhood || p.locality || 'nearby';
-	const view = {
-		...p,
-		placeName: hideCafe ? null : p.placeName,
-		placeId: hideCafe ? null : p.placeId,
-		location: hideCafe ? `a cafe in ${area}` : p.location,
-		latitude: hideCafe ? null : p.latitude,
-		longitude: hideCafe ? null : p.longitude,
-		startTime: p.startTime.toISOString(),
-		endsAt: p.endsAt.toISOString()
-	};
-	const joined = await approvedCount(p.id);
-	const all = await listRequests(p.id);
-	// Mockup "Jon is joining" stack and the owner's Joined list (approved only).
-	const joiners = all.filter((r) => r.status === 'approved').map((r) => ({ id: r.id, name: r.name, avatarUrl: r.avatarUrl, at: r.createdAt.toISOString() }));
-	const { location } = await getUserLocation(event);
-	let miles: number | null = null;
-	if (view.latitude != null && view.longitude != null) {
-		const R = Math.PI / 180;
-		miles = 3959 * Math.acos(Math.min(1, Math.cos(location.latitude * R) * Math.cos(view.latitude * R) * Math.cos((view.longitude - location.longitude) * R) + Math.sin(location.latitude * R) * Math.sin(view.latitude * R)));
+	try {
+		const page = await loadPostupPage(event);
+		// Owner's project picker. The SPA payload (PostupPage) does not include this.
+		const mine = page.isOwner
+			? await db
+					.select({ id: project.id, name: project.name })
+					.from(project)
+					.where(and(eq(project.userId, event.locals.user!.id), eq(project.active, true)))
+					.orderBy(desc(project.updatedAt))
+			: [];
+		return { ...page, mine };
+	} catch (e) {
+		if (e instanceof PostupPageError) error(e.status, e.message);
+		throw e;
 	}
-	return {
-		title: `${p.displayName || p.name} at ${view.placeName || view.location}`,
-		postup: view,
-		hideCafe,
-		isOwner,
-		joinEnabled: flag('join'),
-		chatEnabled: flag('chat'),
-		shareEnabled: flag('share_links'),
-		signedIn: !!locals.user,
-		myRequest: mine ? { id: mine.id, status: mine.status } : null,
-		requests: isOwner ? all.filter((r) => r.status === 'pending').map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) : [],
-		joiners,
-		// Mockup #postup / #postup-ask / #ask have no tab bar (the Join CTA sits at the bottom).
-		noTabs: !isOwner && p.state === 'live' && (event.url.searchParams.get('view') === '1' || !(mine && (mine.status === 'approved' || mine.status === 'pending'))) && !(!!p.capacity && joined >= p.capacity && !mine),
-		miles,
-		center: view.latitude != null && view.longitude != null ? { latitude: view.latitude, longitude: view.longitude } : { latitude: config.launchArea.latitude, longitude: config.launchArea.longitude },
-		following: locals.user && p.userId && !isOwner ? await isFollowing(locals.user.id, 'user', p.userId) : false,
-		mine: isOwner ? await db.select({ id: project.id, name: project.name }).from(project).where(and(eq(project.userId, locals.user!.id), eq(project.active, true))).orderBy(desc(project.updatedAt)) : [],
-		joinedCount: joined,
-		full: !!p.capacity && joined >= p.capacity
-	};
 };
 
 export const actions: Actions = {
