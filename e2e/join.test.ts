@@ -93,15 +93,16 @@ test('ask-to-join postups never leak the cafe on home or the cafe page', async (
 	const ctx = await browser.newContext();
 	const s = await ctx.newPage();
 	const origin = new URL(page.url()).origin;
-	const html = await (await s.request.get(`${origin}/__data.json?x-sveltekit-invalidated=11`)).text();
-	expect(html).toContain('a cafe in Playa Vista');
-	expect(html).not.toContain('Secret Cafe ' + t);
-	expect(html).not.toContain('33.97612');
-	const cafe = await (await s.request.get(`${origin}/places/${pl.id}`)).text();
-	expect(cafe).not.toContain('hush-' + t);
-	// The poster still sees their own exact postup.
-	const own = await (await page.request.get('/places/' + pl.id)).text();
-	expect(own).toContain('hush-' + t);
+	const home = await (await s.request.get(`${origin}/api/home`)).text();
+	expect(home).toContain('a cafe in Playa Vista');
+	expect(home).not.toContain('Secret Cafe ' + t);
+	expect(home).not.toContain('33.97612');
+	const cafe = await (await s.request.get(`${origin}/api/places/${pl.id}`)).json();
+	expect(JSON.stringify(cafe)).not.toContain('hush-' + t);
+	expect(cafe.hereNow).toEqual([]);
+	// The poster still sees their own ask-mode postup on the cafe.
+	const own = await (await page.request.get('/api/places/' + pl.id)).json();
+	expect(own.hereNow.length).toBeGreaterThan(0);
 	await sql`update post set status='ended' where activity=${'hush-' + t}`;
 	await ctx.close();
 	await sql.end();
