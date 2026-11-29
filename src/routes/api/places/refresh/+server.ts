@@ -7,6 +7,19 @@ import { place } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { isCurrentlyOpen } from '$lib/server/places';
 
+function uniqueViolation(err: unknown): boolean {
+	const seen = new Set<unknown>();
+	let cur: unknown = err;
+	while (cur && typeof cur === 'object' && !seen.has(cur)) {
+		seen.add(cur);
+		const row = cur as { code?: string; message?: string; cause?: unknown };
+		if (row.code === '23505') return true;
+		if (typeof row.message === 'string' && /duplicate key|unique constraint/i.test(row.message)) return true;
+		cur = row.cause;
+	}
+	return false;
+}
+
 /** Resolve a Google place_id only. Never request photos (ToS 3.2.3(e) / 14.2). */
 async function fetchGooglePlaceId(
 	name: string,
@@ -114,7 +127,12 @@ export const GET: RequestHandler = async ({ url }) => {
 			googleApiKey
 		);
 		if (googlePlaceId) {
-			await db.update(place).set({ googlePlaceId }).where(eq(place.id, id));
+			try {
+				await db.update(place).set({ googlePlaceId }).where(eq(place.id, id));
+			} catch (err) {
+				// Home refreshes several cafes at once. The same Google place is unique, so the rest stay unset.
+				if (!uniqueViolation(err)) throw err;
+			}
 		}
 	}
 

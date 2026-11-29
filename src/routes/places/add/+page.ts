@@ -12,6 +12,7 @@ export const load = async ({ fetch, url }) => {
 	const picks = await getCafePicks(fetch, url.searchParams.get('q') || undefined);
 	return {
 		...picks,
+		q: url.searchParams.get('q') || '',
 		prefill: {
 			mapboxId: url.searchParams.get('mapboxId') || '',
 			googlePlaceId: url.searchParams.get('googlePlaceId') || '',

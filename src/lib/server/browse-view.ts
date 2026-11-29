@@ -61,7 +61,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 	const locationSource = Number.isFinite(qlat) && Number.isFinite(qlng) ? 'precise' : located.source;
 	const { latitude: lat, longitude: lng } = location;
 	const viewerId = event.locals.user?.id;
-	const areaName = location.city || config.launchArea.name;
+	const areaName = location.city || (locationSource === 'precise' ? 'Near you' : config.launchArea.name);
 	const dist = milesSql(lat, lng, sql`${post.latitude}`, sql`${post.longitude}`);
 
 	const rows = await db
