@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { hash, verify } from '@node-rs/argon2';
 import { encodeBase32LowerCase } from '@oslojs/encoding';
 import { eq } from 'drizzle-orm';
+import { passwordAuthEnabled } from '$lib/server/password-flag';
 import * as auth from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import * as table from '$lib/server/db/schema';
@@ -9,8 +10,14 @@ import type { RequestHandler } from './$types';
 
 const ARGON2_OPTIONS = { memoryCost: 19456, timeCost: 2, outputLen: 32, parallelism: 1 } as const;
 
+/** Whether username/password sign-in is available in this environment. */
+export const GET: RequestHandler = async () => {
+	return json({ enabled: passwordAuthEnabled() });
+};
+
 /** Username and password sign-in for the static shell. Sets the auth-session cookie. */
 export const POST: RequestHandler = async (event) => {
+	if (!passwordAuthEnabled()) return json({ error: 'Not found' }, { status: 404 });
 	const body = (await event.request.json().catch(() => ({}))) as { username?: unknown; password?: unknown; mode?: unknown };
 	const username = body.username;
 	const password = body.password;

@@ -63,21 +63,26 @@
 	<div class="w-full" style="max-width: 24rem;">
 		<div class="text-center mb-8">
 			<a href={resolve('/')} class="text-2xl font-semibold text-ink hover:opacity-80 transition-opacity">postup.now</a>
-			<p class="mt-2 text-sm text-muted">{mode === 'login' ? 'Welcome back' : 'Create your account'}</p>
+			<p class="mt-2 text-sm text-muted">{data.showPassword ? (mode === 'login' ? 'Welcome back' : 'Create your account') : 'Sign in'}</p>
 		</div>
 
 		{#if data.providers.length}
 			<div class="mb-6"><SignInSheet providers={data.providers} next={data.next} reason="Sign in to post up or join" /></div>
-			<p class="text-center text-xs text-muted mb-4">or use your PostUp username</p>
+			{#if data.showPassword}
+				<p class="text-center text-xs text-muted mb-4">or use your PostUp username</p>
+			{/if}
 		{/if}
 
-		{#if isNative()}
+		{#if isNative() || (!data.showPassword && !data.providers.length)}
 			<div class="mb-4" style="display: grid; gap: 8px">
 				<button class="btn" type="button" onclick={() => native('apple')}>Continue with Apple</button>
 				<button class="btn sec" type="button" onclick={() => native('google')}>Continue with Google</button>
 			</div>
 		{/if}
 
+		{#if message && !data.showPassword}<p class="text-sm text-danger mb-4">{message}</p>{/if}
+
+		{#if data.showPassword}
 		<div class="border border-line rounded-lg p-6 bg-surface">
 			<div class="flex mb-6 border-b border-line">
 				<button
@@ -130,5 +135,6 @@
 				>{mode === 'login' ? 'Log in' : 'Create account'}</button>
 			</form>
 		</div>
+		{/if}
 	</div>
 </div>
