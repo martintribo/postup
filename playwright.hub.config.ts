@@ -9,6 +9,7 @@ const e2eDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'e2e');
 const flowFiles = [
 	'first-visit.test.ts',
 	'inbox-flow.test.ts',
+	'settings-notify-flow.test.ts',
 	'postup-join-flow.test.ts',
 	'post-host-flow.test.ts',
 	'project-builder.test.ts',

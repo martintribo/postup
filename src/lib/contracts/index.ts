@@ -108,6 +108,19 @@ export type ProfilePage = {
 	following: boolean;
 };
 
+export type NotifyPrefs = Partial<Record<'requests' | 'joins' | 'messages' | 'follows', boolean>>;
+
+export type BlockedPerson = { id: string; name: string; username: string };
+
+export type ReportRow = {
+	id: number;
+	targetType: string;
+	targetId: string;
+	reason: string;
+	details: string | null;
+	createdAt: string;
+};
+
 export type ProjectUpdateInput = {
 	/** Required. One line, at most {@link PITCH_MAX} characters. */
 	pitch: string;
@@ -519,6 +532,13 @@ export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/postups/:id/messages', auth: 'session', area: 'inbox-social', purpose: 'Chat thread. Handler is on the inbox branch' },
 	{ method: 'POST', path: '/api/postups/:id/messages', auth: 'session', area: 'inbox-social', purpose: 'Send a chat message. Handler is on the inbox branch' },
 	{ method: 'GET', path: '/api/profiles/:username', auth: 'public', area: 'inbox-social', purpose: 'Public profile page. Handler is on the inbox branch' },
+	{ method: 'DELETE', path: '/api/me', auth: 'session', area: 'profile-system', purpose: 'Delete the account and clear the session. Handler is on the profile branch' },
+	{ method: 'POST', path: '/api/auth/signout', auth: 'session', area: 'profile-system', purpose: 'Clear the session. Handler is on the profile branch' },
+	{ method: 'POST', path: '/api/auth/password', auth: 'public', area: 'profile-system', purpose: 'Password login or register. Handler is on the profile branch' },
+	{ method: 'GET', path: '/api/blocks', auth: 'session', area: 'profile-system', purpose: 'People the caller has blocked. Handler is on the profile branch' },
+	{ method: 'GET', path: '/api/reports', auth: 'session', area: 'profile-system', purpose: 'Admin report list. 404 otherwise. Handler is on the profile branch' },
+	{ method: 'POST', path: '/api/reports/:id', auth: 'session', area: 'profile-system', purpose: 'Hide or dismiss a report. 404 otherwise. Handler is on the profile branch' },
+	{ method: 'GET', path: '/api/people/:id', auth: 'public', area: 'profile-system', purpose: 'Name for the report screen. 404 if gone. Handler is on the profile branch' },
 	{ method: 'GET', path: '/api/home', auth: 'public', area: 'home-browse', purpose: 'Home screen (HomePayload). Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/nearby', auth: 'public', area: 'home-browse', purpose: 'Nearby screen (NearbyPayload). Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/places', auth: 'public', area: 'home-browse', purpose: 'Cafe picks (CafePickPayload). Handler is on the home-browse branch' },

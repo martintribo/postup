@@ -20,6 +20,13 @@ The static Capacitor build has no server loads and no form actions. New screens 
 | GET | `/api/postups/:id/messages` | session | `ChatThread` | Optional `?after=`. The handler is on the inbox branch. |
 | POST | `/api/postups/:id/messages` | session | `{ message }` | Body `{ body }`. The handler is on the inbox branch. |
 | GET | `/api/profiles/:username` | public | `ProfilePage` | The handler is on the inbox branch. |
+| DELETE | `/api/me` | session | `{ ok: true }` | Deletes the account and clears the session. The handler is on the profile branch. |
+| POST | `/api/auth/signout` | session | `{ ok: true }` | Clears the session. The handler is on the profile branch. |
+| POST | `/api/auth/password` | public | `{ ok: true }` | Body `{ username, password, mode: 'login' or 'register' }`. The handler is on the profile branch. |
+| GET | `/api/blocks` | session | `{ blocked }` | People the caller has blocked. The handler is on the profile branch. |
+| GET | `/api/reports` | session | `{ reports }` | Admin only. 404 otherwise. The handler is on the profile branch. |
+| POST | `/api/reports/:id` | session | `{ ok: true }` | Body `{ action: 'hide' or 'dismiss' }`. Admin only. The handler is on the profile branch. |
+| GET | `/api/people/:id` | public | `{ id, name }` | 404 if that person is gone. The handler is on the profile branch. |
 
 `SessionUser` is `{ id, username, displayName, avatarUrl }`.
 

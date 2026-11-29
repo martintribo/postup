@@ -15,7 +15,10 @@ import {
 	type ChatThread,
 	type HostLive,
 	type InboxChat,
+	type BlockedPerson,
 	type MePayload,
+	type NotifyPrefs,
+	type ReportRow,
 	type NearbyPayload,
 	type NearbyPlace,
 	type PlaceInput,
@@ -82,6 +85,56 @@ export function saveProfile(
 	fetchFn: typeof fetch = fetch
 ): Promise<MePayload> {
 	return send(fetchFn, '/api/me', { method: 'PATCH', body: JSON.stringify(input) });
+}
+
+export function updateNotifyPrefs(notifyPrefs: NotifyPrefs, fetchFn: typeof fetch = fetch): Promise<MePayload> {
+	return send(fetchFn, '/api/me', { method: 'PATCH', body: JSON.stringify({ notifyPrefs }) });
+}
+
+export function deleteMe(fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/me', { method: 'DELETE' });
+}
+
+export function signOut(fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/auth/signout', { method: 'POST' });
+}
+
+export function passwordAuth(
+	input: { username: string; password: string; mode: 'login' | 'register' },
+	fetchFn: typeof fetch = fetch
+): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/auth/password', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function listBlocked(fetchFn: typeof fetch = fetch): Promise<{ blocked: BlockedPerson[] }> {
+	return send(fetchFn, '/api/blocks');
+}
+
+export function unblockPerson(userId: string, fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/blocks', { method: 'DELETE', body: JSON.stringify({ userId }) });
+}
+
+export function fileReport(
+	input: { targetType: string; targetId: string | number; reason: string; details?: string },
+	fetchFn: typeof fetch = fetch
+): Promise<{ report: { id: number } }> {
+	return send(fetchFn, '/api/reports', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function listReports(fetchFn: typeof fetch = fetch): Promise<{ reports: ReportRow[] }> {
+	return send(fetchFn, '/api/reports');
+}
+
+export function resolveReport(
+	id: number,
+	action: 'hide' | 'dismiss',
+	fetchFn: typeof fetch = fetch
+): Promise<{ ok: true }> {
+	return send(fetchFn, `/api/reports/${id}`, { method: 'POST', body: JSON.stringify({ action }) });
+}
+
+export function getPerson(id: string, fetchFn: typeof fetch = fetch): Promise<{ id: string; name: string }> {
+	return send(fetchFn, `/api/people/${encodeURIComponent(id)}`);
 }
 
 export function getInbox(fetchFn: typeof fetch = fetch): Promise<{ chats: InboxChat[] }> {

@@ -17,5 +17,6 @@
 
 <Sheet bind:open title="Block {first}?" sub="You won't see each other's postups or messages. {first} won't be told." testid="block-sheet">
 	<button class="btn danger" disabled={busy} onclick={block}>Block</button>
+	<a class="lnk sm" href="/settings">Blocked people (Settings)</a>
 	<button class="tx" onclick={() => (open = false)}>Cancel</button>
 </Sheet>
