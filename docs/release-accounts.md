@@ -74,7 +74,7 @@ DATABASE_URL='<Neon staging branch URL>' npm run db:migrate
 
 Use the staging URL only. Do not point that command at production. Do not run `npm run db:push` against Neon.
 
-The upgrade from a production-shaped database is `drizzle/0002_main_to_foundation.sql`, then the photo-column no-op `drizzle/0001_drop_place_photo_archive.sql`. `docs/release-migrations.md` lists the order, what the SQL keeps, and the rollback. After foundation merges that branch, check out that commit and run the command against the staging URL. The preview that is already built starts working. Another push is not required for the schema change to be visible.
+The upgrade from a production-shaped database is `drizzle/0002_main_to_foundation.sql`, then the photo-column no-op `drizzle/0001_drop_place_photo_archive.sql`. `docs/release-migrations.md` lists the order, what the SQL keeps, and the rollback. Follow the Steps section there: snapshot the staging database, run the column check, then run the command against the staging URL. The preview that is already built starts working after that command succeeds. Pushing another app commit does not apply the SQL.
 
 Until that SQL is applied, a preview of this branch against the staging copy of production returns 500 on home and on most reads. Session validation selects `display_name`, `avatar_url`, and `deleted_at`. The feed selects `post.status` and `ends_at`. Those columns are not on production. Missing `rate_bucket` or `paid_cache` fails closed (429, or a skipped upstream call). A missing column on `user` or `post` does not.
 
