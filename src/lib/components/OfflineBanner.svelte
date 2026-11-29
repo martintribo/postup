@@ -8,7 +8,10 @@
 		set();
 		addEventListener('online', set);
 		addEventListener('offline', set);
+		// setOffline can flip navigator.onLine without the event, so re-read it.
+		const id = setInterval(set, 300);
 		return () => {
+			clearInterval(id);
 			removeEventListener('online', set);
 			removeEventListener('offline', set);
 		};
