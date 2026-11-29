@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
@@ -9,6 +10,12 @@
 	import { askSignIn } from '$lib/signin.svelte';
 	import { setProjectFollow } from '$lib/projects/api';
 	let shareOpen = $state(false);
+	// The server HTML includes the header. A click before hydration never reaches
+	// this handler, so the share control appears only after the page is mounted.
+	let shareReady = $state(false);
+	onMount(() => {
+		shareReady = true;
+	});
 	let { data } = $props();
 	const p = $derived(data.project);
 	const first = $derived(p.owner?.split(' ')[0] ?? '');
@@ -55,7 +62,7 @@
 		{#if p.cover}<img src={p.cover} alt="" />{/if}
 		<div class="hg"></div>
 		<TopBar clear href="/projects">
-			{#snippet right()}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button><a class="ib fl" href="/projects/new" aria-label="New"><Icon name="plus" size={20} /></a>{/snippet}
+			{#snippet right()}{#if shareReady}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button>{/if}<a class="ib fl" href="/projects/new" aria-label="New"><Icon name="plus" size={20} /></a>{/snippet}
 		</TopBar>
 		<div class="hi-t">
 			<span class="tag lt">{KIND[p.type ?? ''] ?? 'Project'}</span>
@@ -127,5 +134,5 @@
 		{/if}
 	</div>
 </div>
-<ShareSheet bind:open={shareOpen} path="/projects/{p.id}?s=1" text={first ? `${first} is building ${p.name}` : p.name} />
+{#if shareReady}<ShareSheet bind:open={shareOpen} path="/projects/{p.id}?s=1" text={first ? `${first} is building ${p.name}` : p.name} />{/if}
 {/if}
