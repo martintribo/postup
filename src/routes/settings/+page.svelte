@@ -1,45 +1,95 @@
 <script lang="ts">
-	/** Mockup #settings: Notifications toggles; Account: Blocked people, Sign out, Delete account (#ov-delacct). */
+	/** Mockup #settings: notification toggles; Account: Blocked people, Sign out, Delete account (#delacct). */
 	import { onMount } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Sheet from '$lib/components/sheets/Sheet.svelte';
+	import { deleteMe, signOut, unblockPerson, updateNotifyPrefs } from '$lib/api/client';
 	import { gate } from '$lib/gate';
 	let { data } = $props();
-	const TOGGLES: [keyof typeof data.prefs, string][] = [['requests', 'Join requests'], ['joins', 'Someone joins your postup'], ['messages', 'Messages'], ['follows', 'People you follow post up']];
+	const TOGGLES = [
+		['requests', 'Join requests'],
+		['joins', 'Someone joins your postup'],
+		['messages', 'Messages'],
+		['follows', 'People you follow post up']
+	] as const;
 	let delOpen = $state(false);
 	let blockedOpen = $state(false);
-	let prefsForm = $state<HTMLFormElement>();
-	onMount(() => { if (!data.signedIn) gate('settings', '/settings'); });
+	let localPrefs = $state<Partial<typeof data.prefs>>({});
+	const prefs = $derived({ ...data.prefs, ...localPrefs });
+	let busy = $state(false);
+
+	onMount(() => {
+		if (!data.signedIn) gate('settings', '/settings');
+	});
+
+	function setPref(key: (typeof TOGGLES)[number][0], checked: boolean) {
+		if (!data.signedIn) return;
+		localPrefs = { ...localPrefs, [key]: checked };
+		void updateNotifyPrefs({ ...data.prefs, ...localPrefs });
+	}
+
+	async function unblock(userId: string) {
+		await unblockPerson(userId);
+		await invalidateAll();
+	}
+
+	async function signOutNow() {
+		await signOut();
+		location.assign('/');
+	}
+
+	async function removeAccount(e: SubmitEvent) {
+		e.preventDefault();
+		if (busy) return;
+		busy = true;
+		await deleteMe();
+		location.assign('/?deleted=1');
+	}
 </script>
 
 <div class="acctscr scr-settings" data-testid="settings">
 	<TopBar title="Settings" href={data.signedIn ? '/me' : '/'} />
 	<div class="pad">
 		<h3 class="sh">Notifications</h3>
-		<form method="POST" action="?/prefs" bind:this={prefsForm} use:enhance={() => async ({ update }) => update({ reset: false })} class="grp" data-testid="prefs">
+		<form class="grp" data-testid="prefs" onsubmit={(e) => e.preventDefault()}>
 			{#each TOGGLES as [k, label] (k)}
-				<label class="lrow tgr"><span class="lm sm">{label}</span><input type="checkbox" class="tg" name={k} checked={data.prefs[k]} disabled={!data.signedIn} onchange={() => prefsForm?.requestSubmit()} /></label>
+				<label class="lrow tgr">
+					<span class="lm sm">{label}</span>
+					<input type="checkbox" class="tg" name={k} checked={!!prefs[k]} disabled={!data.signedIn} onchange={(e) => setPref(k, e.currentTarget.checked)} />
+				</label>
 			{/each}
 		</form>
 		<h3 class="sh">Account</h3>
 		<div class="grp">
-			<button class="lrow wr" onclick={() => data.signedIn && (blockedOpen = true)} data-testid="blocked"><span class="lm sm">Blocked people</span><span class="mu sm">{data.blocked.length}</span></button>
+			<button class="lrow wr" type="button" onclick={() => data.signedIn && (blockedOpen = true)} data-testid="blocked">
+				<span class="lm sm">Blocked people</span><span class="mu sm">{data.blocked.length}</span>
+			</button>
 			{#if data.signedIn}
-				<form method="POST" action="?/signout"><button class="lrow wr"><span class="lm sm">Sign out</span></button></form>
-				<button class="lrow wr dg" onclick={() => (delOpen = true)}><span class="lm sm">Delete account</span></button>
+				<button class="lrow wr" type="button" onclick={signOutNow}><span class="lm sm">Sign out</span></button>
+				<button class="lrow wr dg" type="button" onclick={() => (delOpen = true)}><span class="lm sm">Delete account</span></button>
 			{/if}
 		</div>
 	</div>
 </div>
 
-<Sheet bind:open={blockedOpen} title="Blocked people" sub={data.blocked.length ? "They can't see your postups or ask to join, and you won't see theirs." : 'Block anyone from the ⋯ menu on their postup or profile.'} testid="blocked-sheet">
+<Sheet
+	bind:open={blockedOpen}
+	title="Blocked people"
+	sub={data.blocked.length ? "They can't see your postups or ask to join, and you won't see theirs." : 'Block anyone from the ⋯ menu on their postup or profile.'}
+	testid="blocked-sheet"
+>
 	{#each data.blocked as b (b.id)}
-		<form method="POST" action="?/unblock" use:enhance class="lrow wr"><span class="lm sm">{b.name || b.username}</span><input type="hidden" name="userId" value={b.id} /><button class="pill">Unblock</button></form>
+		<div class="lrow wr">
+			<span class="lm sm">{b.name || b.username}</span>
+			<button class="pill" type="button" onclick={() => unblock(b.id)}>Unblock</button>
+		</div>
 	{/each}
-	<button class="tx" onclick={() => (blockedOpen = false)}>Done</button>
+	<button class="tx" type="button" onclick={() => (blockedOpen = false)}>Done</button>
 </Sheet>
 <Sheet bind:open={delOpen} title="Delete your account?" sub="Your profile, postups and projects will be removed. This can't be undone." testid="delete-sheet">
-	<form method="POST" action="?/delete" data-testid="delete-form"><input type="hidden" name="confirm" value="DELETE" /><button class="btn danger" style="width:100%">Delete account</button></form>
-	<button class="tx" onclick={() => (delOpen = false)}>Cancel</button>
+	<form data-testid="delete-form" onsubmit={removeAccount}>
+		<button class="btn danger" style="width:100%" disabled={busy}>Delete account</button>
+	</form>
+	<button class="tx" type="button" onclick={() => (delOpen = false)}>Cancel</button>
 </Sheet>

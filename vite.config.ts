@@ -25,7 +25,9 @@ export default defineConfig({
 		host: hubHost,
 		strictPort: !!process.env.PORT,
 		allowedHosts: true,
-		https: process.env.HUB_VITE_HTTP === '1' ? undefined : getHttpsConfig()
+		https: process.env.HUB_VITE_HTTP === '1' ? undefined : getHttpsConfig(),
+		// This machine often hits the inotify instance cap. VITE_POLL=1 avoids a new watch.
+		watch: process.env.VITE_POLL === '1' ? { usePolling: true, interval: 1000 } : undefined
 	},
 	plugins: [tailwindcss(), sveltekit(), devtoolsJson()],
 	test: {

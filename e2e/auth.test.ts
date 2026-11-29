@@ -42,5 +42,6 @@ test('password login still works for existing accounts', async ({ page }) => {
 	await page.locator('input[name=password]').fill('secret123');
 	await page.locator('form[action*=register] button[type=submit], form button[type=submit]').last().click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByText(name)).toBeVisible();
+	// Home shows the signed-in person as the rail avatar, not their username as text.
+	await expect(page.locator('a.rme')).toHaveAttribute('href', `/u/${name}`);
 });

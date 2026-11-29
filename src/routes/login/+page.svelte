@@ -1,22 +1,69 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import type { ActionData, PageData } from './$types';
+	import { resolve } from '$app/paths';
+	import { ApiError, passwordAuth } from '$lib/api/client';
+	import { isNative, signInWithProvider } from '$lib/native';
 	import SignInSheet from '$lib/components/auth/SignInSheet.svelte';
-
-	let { form, data }: { form: ActionData; data: PageData } = $props();
+	let { data } = $props();
 	let mode = $state<'login' | 'register'>('login');
+	let message = $state('');
+	let busy = $state(false);
+
+	async function submit(e: SubmitEvent) {
+		e.preventDefault();
+		if (busy) return;
+		const form = e.currentTarget;
+		if (!(form instanceof HTMLFormElement)) return;
+		const fd = new FormData(form);
+		busy = true;
+		message = '';
+		try {
+			await passwordAuth({
+				username: String(fd.get('username') ?? ''),
+				password: String(fd.get('password') ?? ''),
+				mode
+			});
+			location.assign(data.next || '/');
+		} catch (err) {
+			message = err instanceof ApiError ? err.message : 'Not signed in';
+			busy = false;
+		}
+	}
+
+	async function native(provider: 'apple' | 'google') {
+		if (busy) return;
+		busy = true;
+		message = '';
+		const next = encodeURIComponent(data.next || '/');
+		try {
+			const result = await signInWithProvider(provider);
+			if (result.ok) {
+				location.assign(data.next || '/');
+				return;
+			}
+			if (result.reason === 'cancelled') {
+				busy = false;
+				return;
+			}
+			if (result.reason === 'error') {
+				message = result.message || 'Native sign-in failed';
+				busy = false;
+				return;
+			}
+			// web stays on this origin. unavailable has no plugin, so the hosted site does the OAuth redirect.
+			const host = result.reason === 'unavailable' ? 'https://postup.now' : '';
+			location.assign(`${host}/auth/${provider}?next=${next}`);
+		} catch (err) {
+			message = err instanceof Error ? err.message : 'Native sign-in failed';
+			busy = false;
+		}
+	}
 </script>
 
 <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh;" class="bg-surface px-4">
 	<div class="w-full" style="max-width: 24rem;">
-		<!-- Brand -->
 		<div class="text-center mb-8">
-			<a href="/" class="text-2xl font-semibold text-ink hover:opacity-80 transition-opacity">
-				postup.now
-			</a>
-			<p class="mt-2 text-sm text-muted">
-				{mode === 'login' ? 'Welcome back' : 'Create your account'}
-			</p>
+			<a href={resolve('/')} class="text-2xl font-semibold text-ink hover:opacity-80 transition-opacity">postup.now</a>
+			<p class="mt-2 text-sm text-muted">{mode === 'login' ? 'Welcome back' : 'Create your account'}</p>
 		</div>
 
 		{#if data.providers.length}
@@ -24,36 +71,30 @@
 			<p class="text-center text-xs text-muted mb-4">or use your PostUp username</p>
 		{/if}
 
-		<!-- Card -->
+		{#if isNative()}
+			<div class="mb-4" style="display: grid; gap: 8px">
+				<button class="btn" type="button" onclick={() => native('apple')}>Continue with Apple</button>
+				<button class="btn sec" type="button" onclick={() => native('google')}>Continue with Google</button>
+			</div>
+		{/if}
+
 		<div class="border border-line rounded-lg p-6 bg-surface">
-			<!-- Mode Toggle -->
 			<div class="flex mb-6 border-b border-line">
 				<button
 					type="button"
-					onclick={() => mode = 'login'}
-					class="flex-1 pb-3 text-sm font-medium border-b-2 transition-colors {mode === 'login'
-						? 'border-brand text-brand '
-						: 'border-transparent text-muted hover:text-ink '}"
-				>
-					Log in
-				</button>
+					onclick={() => (mode = 'login')}
+					class="flex-1 pb-3 text-sm font-medium border-b-2 transition-colors {mode === 'login' ? 'border-brand text-brand ' : 'border-transparent text-muted hover:text-ink '}"
+				>Log in</button>
 				<button
 					type="button"
-					onclick={() => mode = 'register'}
-					class="flex-1 pb-3 text-sm font-medium border-b-2 transition-colors {mode === 'register'
-						? 'border-brand text-brand '
-						: 'border-transparent text-muted hover:text-ink '}"
-				>
-					Sign up
-				</button>
+					onclick={() => (mode = 'register')}
+					class="flex-1 pb-3 text-sm font-medium border-b-2 transition-colors {mode === 'register' ? 'border-brand text-brand ' : 'border-transparent text-muted hover:text-ink '}"
+				>Sign up</button>
 			</div>
 
-			<!-- Form -->
-			<form method="POST" action={mode === 'login' ? '?/login' : '?/register'} use:enhance class="space-y-4">
+			<form class="space-y-4" onsubmit={submit}>
 				<div>
-					<label for="username" class="block text-sm font-medium text-ink mb-1">
-						Username
-					</label>
+					<label for="username" class="block text-sm font-medium text-ink mb-1">Username</label>
 					<input
 						type="text"
 						id="username"
@@ -67,11 +108,8 @@
 						placeholder="lowercase letters, numbers, _ -"
 					/>
 				</div>
-
 				<div>
-					<label for="password" class="block text-sm font-medium text-ink mb-1">
-						Password
-					</label>
+					<label for="password" class="block text-sm font-medium text-ink mb-1">Password</label>
 					<input
 						type="password"
 						id="password"
@@ -84,29 +122,13 @@
 						placeholder={mode === 'login' ? 'Your password' : 'At least 6 characters'}
 					/>
 				</div>
-
-				{#if form?.message}
-					<p class="text-sm text-danger">{form.message}</p>
-				{/if}
-
+				{#if message}<p class="text-sm text-danger">{message}</p>{/if}
 				<button
 					type="submit"
+					disabled={busy}
 					class="w-full px-4 py-2 bg-brand text-on-brand font-medium rounded-md hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 transition-colors"
-				>
-					{mode === 'login' ? 'Log in' : 'Create account'}
-				</button>
+				>{mode === 'login' ? 'Log in' : 'Create account'}</button>
 			</form>
 		</div>
-
-		<!-- Footer link -->
-		<p class="mt-4 text-center text-sm text-muted">
-			{#if mode === 'login'}
-				Don't have an account?
-				<button type="button" onclick={() => mode = 'register'} class="text-brand hover:underline font-medium">Sign up</button>
-			{:else}
-				Already have an account?
-				<button type="button" onclick={() => mode = 'login'} class="text-brand hover:underline font-medium">Log in</button>
-			{/if}
-		</p>
 	</div>
 </div>
