@@ -64,6 +64,36 @@ for (const viewport of viewports) {
 			await expectOwnPostOnHome(page, activity);
 		});
 
+		test('a live postup still shows when the saved center stays far away', async ({ page, context }) => {
+			await context.grantPermissions(['geolocation']);
+			await context.setGeolocation(LAUNCH);
+			const activity = `Own parked ${viewport.name} ${Date.now()}`;
+			await signIn(page, `own-parked-${viewport.name}-${Date.now()}`);
+			await postUp(page, activity);
+			const saved = await page.request.post('/api/location', {
+				data: { latitude: FAR.latitude, longitude: FAR.longitude }
+			});
+			expect(saved.ok()).toBeTruthy();
+			await context.setGeolocation(FAR);
+			await page.goto('/');
+			const bar = page.getByTestId('live-bar');
+			await expect(bar).toBeVisible({ timeout: 15_000 });
+			await expect(bar).toContainText(activity);
+			await expect(page.getByTestId('empty-area')).toHaveCount(0);
+			await expect(page.getByRole('tab', { name: 'Live' })).toBeVisible();
+			await expect(page.getByRole('tab', { name: 'Building' })).toBeVisible();
+			const pin = page.locator('.pu-live-pin').first();
+			await expect(pin).toBeVisible({ timeout: 15_000 });
+			const box = await pin.boundingBox();
+			const vp = page.viewportSize();
+			expect(box).not.toBeNull();
+			expect(vp).not.toBeNull();
+			expect(box!.x).toBeGreaterThanOrEqual(0);
+			expect(box!.x).toBeLessThan(vp!.width);
+			expect(box!.y).toBeGreaterThanOrEqual(0);
+			expect(box!.y).toBeLessThan(vp!.height);
+		});
+
 		test('a postup still shows when the saved location is far from the device', async ({ page, context }) => {
 			await context.grantPermissions(['geolocation']);
 			await context.setGeolocation(FAR);
