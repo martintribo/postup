@@ -1,146 +1,406 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { SvelteDate } from 'svelte/reactivity';
 	import { env } from '$env/dynamic/public';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Seg from '$lib/components/ui/Seg.svelte';
-	import GooglePlaceSearch from '$lib/components/GooglePlaceSearch.svelte';
 	import PhotoPick from '$lib/components/ui/PhotoPick.svelte';
-	import { goto } from '$app/navigation';
-	import { askSignIn } from '$lib/signin.svelte';
+	import GooglePlaceSearch from '$lib/components/GooglePlaceSearch.svelte';
+	import { config } from '$lib/config';
 	import { clock } from '$lib/time';
-	let { data, form } = $props();
+	import { askSignIn } from '$lib/signin.svelte';
+	import {
+		ApiError,
+		createPostup,
+		getHostContext,
+		getPostup,
+		listNearbyPlaces,
+		patchPostup,
+		uploadPostupPhoto
+	} from '$lib/api/client';
+	import type { HostContext, NearbyPlace } from '$lib/contracts';
+	import { openPosted } from '$lib/components/post-host/nav';
+
+	/**
+	 * Post, edit, already-posted, and too-far (mockups #post, #post-edit, #post-already, #post-far).
+	 * The poster picks the cafe. The nearest one is filled in only after the browser shares a location.
+	 * A place more than a mile from that location is #post-far. One mile is a stand-in: the model says
+	 * "about 2 mi" is too far and does not name the cutoff. Denied location blocks posting. [M1039]
+	 */
+	const FAR_MILES = 1;
+	const KEY = 'pu.postdraft';
 
 	type Spot = { placeId: number | null; name: string; latitude: number; longitude: number; googlePlaceId?: string; note: string };
-	const fromPlace = (p: (typeof data.places)[number]): Spot => ({ placeId: p.id, name: p.name, latitude: p.latitude, longitude: p.longitude, note: `${p.mi < 0.1 ? 'Here' : p.mi.toFixed(1) + ' mi'}${p.live ? ` · ${p.live} live` : ''}` });
-	const ed = data.edit;
-	const initial = data.places.find((p) => p.id === (ed?.placeId ?? data.placeId)) ?? data.places[0];
-	const editSpot: Spot | null = ed && ed.latitude != null && ed.longitude != null ? { placeId: ed.placeId, name: ed.placeName || ed.location, latitude: ed.latitude, longitude: ed.longitude, note: initial && initial.id === ed.placeId ? fromPlace(initial).note : '' } : null;
-	let spot = $state<Spot | null>(editSpot ?? (initial ? { ...fromPlace(initial), note: data.placeId ? fromPlace(initial).note : `Nearest · ${fromPlace(initial).note}` } : null));
-	let activity = $state(ed?.activity ?? '');
-	let projectId = $state<number | null>(ed ? ed.projectId : (data.attach?.id ?? data.mine[0]?.id ?? null));
-	const untilAt = (() => { const d = new Date(Date.now() + 3.5 * 3600e3); d.setMinutes(0, 0, 0); if (d.getTime() < Date.now() + 3.5 * 3600e3) d.setHours(d.getHours() + 1); return d; })();
-	let until = $state(ed ? '' : '2h');
-	let join = $state<string>(ed?.joinMode ?? data.defaultJoin);
-	let when = $state('now');
+	type Cafe = NearbyPlace & { mi: number };
+	type Here = { latitude: number; longitude: number };
+
+	const user = $derived(page.data.user);
+	const editId = $derived(Number(page.url.searchParams.get('edit')) || 0);
+	const placeParam = $derived(Number(page.url.searchParams.get('place')) || 0);
+	const projectParam = $derived(Number(page.url.searchParams.get('project')) || 0);
+	const hasGoogle = !!env.PUBLIC_GOOGLE_MAPS_BROWSER_KEY;
+
+	const untilAt = new SvelteDate(Date.now() + 3.5 * 3600e3);
+	untilAt.setMinutes(0, 0, 0);
+	if (untilAt.getTime() < Date.now() + 3.5 * 3600e3) untilAt.setHours(untilAt.getHours() + 1);
+
+	let screen = $state<'form' | 'already' | 'far'>('form');
+	let spot = $state<Spot | null>(null);
+	let picked = $state(false);
+	let activity = $state('');
+	let projectId = $state<number | null>(null);
+	let until = $state('2h');
+	let join = $state<'open' | 'ask'>(config.defaultJoinMode);
 	let picking = $state(false);
 	let q = $state('');
 	let busy = $state(false);
-	const hasGoogle = !!env.PUBLIC_GOOGLE_MAPS_BROWSER_KEY;
-	const list = $derived(data.places.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase())));
-	const KEY = 'pu.postdraft';
-	const attachCafes = $derived.by(() => {
-		const top = data.places.slice(0, 3);
-		const cur = data.places.find((p) => p.id === spot?.placeId);
-		return cur && !top.includes(cur) ? [cur, ...top.slice(0, 2)] : top;
-	});
+	let loading = $state(true);
+	let err = $state('');
+	let here = $state<Here | null>(null);
+	let cafes = $state<Cafe[]>([]);
+	let host = $state<HostContext>({ live: null, projects: [] });
+	let farMiles = $state<number | null>(null);
+	let farName = $state('');
+
+	const list = $derived(cafes.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase())));
+	const editing = $derived(editId > 0);
+
+	function milesBetween(a: Here, b: Here): number {
+		const R = 3959;
+		const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+		const dLng = ((b.longitude - a.longitude) * Math.PI) / 180;
+		const la1 = (a.latitude * Math.PI) / 180;
+		const la2 = (b.latitude * Math.PI) / 180;
+		const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
+		return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+	}
+	function miLabel(mi: number): string {
+		return mi < 0.1 ? 'Here' : `${mi.toFixed(1)} mi`;
+	}
+	function spotFrom(c: Cafe, nearest: boolean): Spot {
+		return {
+			placeId: c.id,
+			name: c.name,
+			latitude: c.latitude,
+			longitude: c.longitude,
+			googlePlaceId: c.googlePlaceId ?? undefined,
+			note: nearest ? `Nearest · ${miLabel(c.mi)}` : miLabel(c.mi)
+		};
+	}
+	function locate(): Promise<Here> {
+		return new Promise((resolve, reject) => {
+			if (!navigator.geolocation) {
+				reject(new Error('no geo'));
+				return;
+			}
+			navigator.geolocation.getCurrentPosition(
+				(pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+				reject,
+				{ enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 }
+			);
+		});
+	}
+	function saveDraft() {
+		if (editing) return;
+		sessionStorage.setItem(KEY, JSON.stringify({ spot, activity, projectId, until, join }));
+	}
+	function restoreDraft() {
+		try {
+			const d = JSON.parse(sessionStorage.getItem(KEY) || 'null') as Partial<{
+				spot: Spot;
+				activity: string;
+				projectId: number | null;
+				until: string;
+				join: 'open' | 'ask';
+			}> | null;
+			if (!d) return;
+			if (d.spot) {
+				spot = d.spot;
+				picked = true;
+			}
+			if (typeof d.activity === 'string') activity = d.activity;
+			if (d.projectId !== undefined) projectId = d.projectId;
+			if (typeof d.until === 'string') until = d.until;
+			if (d.join === 'open' || d.join === 'ask') join = d.join;
+		} catch {
+			/* no draft */
+		}
+	}
+	function choose(s: Spot) {
+		spot = s;
+		picked = true;
+		picking = false;
+		q = '';
+		screen = 'form';
+	}
 
 	onMount(() => {
-		if (ed) return;
-		try {
-			const d = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-			if (d) ({ spot, activity, projectId, until, join, when } = { ...{ spot, activity, projectId, until, join, when }, ...d });
-		} catch { /* no draft */ }
+		let gone = false;
+		(async () => {
+			if (editId) {
+				try {
+					const { postup } = await getPostup(editId);
+					if (gone) return;
+					if (user && postup.userId && postup.userId !== user.id) {
+						await goto(resolve('/postups/[id]', { id: String(editId) }));
+						return;
+					}
+					if (postup.state !== 'live') err = 'This postup has ended';
+					activity = postup.activity;
+					join = postup.joinMode === 'ask' ? 'ask' : 'open';
+					projectId = postup.projectId;
+					until = '';
+					if (postup.latitude != null && postup.longitude != null) {
+						spot = {
+							placeId: postup.placeId,
+							name: postup.placeName || postup.location,
+							latitude: postup.latitude,
+							longitude: postup.longitude,
+							note: ''
+						};
+						picked = true;
+					}
+				} catch (e) {
+					err = e instanceof ApiError ? e.message : 'Could not load this postup';
+				}
+			} else {
+				restoreDraft();
+				if (projectParam) projectId = projectParam;
+			}
+			try {
+				here = await locate();
+			} catch {
+				here = null;
+			}
+			if (gone) return;
+			const origin = here ?? { latitude: config.launchArea.latitude, longitude: config.launchArea.longitude };
+			try {
+				const { places } = await listNearbyPlaces(origin.latitude, origin.longitude);
+				if (gone) return;
+				cafes = places
+					.map((p) => ({ ...p, mi: milesBetween(origin, p) }))
+					.sort((a, b) => a.mi - b.mi);
+			} catch {
+				cafes = [];
+			}
+			if (!editId && !picked) {
+				const wanted = placeParam ? cafes.find((c) => c.id === placeParam) : here ? cafes[0] : undefined;
+				if (wanted) {
+					spot = spotFrom(wanted, !placeParam);
+					if (placeParam) picked = true;
+				}
+			}
+			if (user) {
+				try {
+					host = await getHostContext();
+				} catch {
+					/* the form still works; create reports already-live */
+				}
+			}
+			loading = false;
+		})();
+		return () => {
+			gone = true;
+		};
 	});
-	function pick(s: Spot) { spot = s; picking = false; q = ''; }
-	async function saveEdit() {
-		if (!ed) return;
-		busy = true;
-		const untilHours = until === '' ? undefined : until === 'at' ? Math.min(4, Math.max(1, Math.round((untilAt.getTime() - Date.now()) / 3600e3))) : Number(until[0]);
-		const r = await fetch(`/api/postups/${ed.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'edit', activity: activity.trim() || undefined, joinMode: join, projectId, placeId: spot?.placeId && spot.placeId !== ed.placeId ? spot.placeId : undefined, untilHours }) });
-		busy = false;
-		if (!r.ok) { editErr = (await r.json().catch(() => ({}))).error || 'Not saved'; return; }
-		// Optional new spot photo goes through the postup page's photo action.
-		const file = (document.querySelector('form[data-testid=post-form] input[name=photo]') as HTMLInputElement | null)?.files?.[0];
-		if (file) {
-			const fd = new FormData();
-			fd.set('photo', file);
-			await fetch(`/postups/${ed.id}?/photo`, { method: 'POST', body: fd, headers: { 'x-sveltekit-action': 'true' } });
-		}
-		goto(`/postups/${ed.id}`, { invalidateAll: true });
-	}
-	let editErr = $state('');
-	function save() { sessionStorage.setItem(KEY, JSON.stringify({ spot, activity, projectId, until, join, when })); }
-</script>
 
-<form
-	class="formscr scr-post"
-	method="POST"
-	enctype="multipart/form-data"
-	data-testid="post-form"
-	use:enhance={({ cancel }) => {
-		if (ed) { cancel(); saveEdit(); return; }
-		save();
-		if (!data.signedIn) {
-			cancel();
-			askSignIn({ title: 'Almost there', sub: data.attach ? 'Sign in to post up for this project.' : 'Sign in and your postup goes live.', next: '/post' + (data.attach ? `?project=${data.attach.id}` : '') });
+	async function saveEdit(photo: File | null) {
+		if (!activity.trim()) {
+			err = 'Say what you are working on';
 			return;
 		}
 		busy = true;
-		return async ({ result, update }) => {
-			if (result.type === 'redirect') sessionStorage.removeItem(KEY);
-			await update();
-			busy = false;
+		const body: { action: 'edit'; activity: string; joinMode: 'open' | 'ask'; projectId: number | null; placeId?: number; untilHours?: number } = {
+			action: 'edit',
+			activity: activity.trim(),
+			joinMode: join,
+			projectId
 		};
-	}}
->
-	<TopBar title={ed ? 'Edit postup' : 'Post up'} href={ed ? `/postups/${ed.id}` : null} />
-	<div class="pad form">
-		{#if data.attach}
-			<label>Project</label>
-			<div class="field"><span class="ci sm pj"><Icon name="folder" size={16} /></span><div class="lm"><b>{data.attach.name}</b></div></div>
-		{/if}
-		<label>Where</label>
-		{#if data.attach}
-			<!-- Mockup #project-attach: the three closest cafes as chips. -->
-			<div class="chips" data-testid="where-chips">
-				{#each attachCafes as p (p.id)}<button type="button" class="chip" class:on={spot?.placeId === p.id} onclick={() => (spot = fromPlace(p))}>{p.name}</button>{/each}
-			</div>
-		{:else}
-		<button type="button" class="field" onclick={() => (picking = true)} data-testid="where-field">
-			<span class="ci sm"><Icon name="coffee" size={16} /></span>
-			<div class="lm">{#if spot}<b>{spot.name}</b><span class="mu xs">{spot.note}</span>{:else}<b>Pick a cafe</b><span class="mu xs">Search or choose one nearby</span>{/if}</div>
-			<span class="lnk sm">{spot ? 'Change' : 'Choose'}</span>
-		</button>
-		{/if}
+		if (until === '1h' || until === '2h' || until === '3h') body.untilHours = Number(until[0]);
+		else if (until === 'at') body.untilHours = Math.min(4, Math.max(1, Math.round((untilAt.getTime() - Date.now()) / 3600e3)));
+		if (spot?.placeId) body.placeId = spot.placeId;
+		try {
+			await patchPostup(editId, body);
+			if (photo) await uploadPostupPhoto(editId, photo);
+			await goto(resolve('/postups/[id]', { id: String(editId) }));
+		} catch (e) {
+			err = e instanceof ApiError ? e.message : 'Not saved';
+			busy = false;
+		}
+	}
 
-		{#if !data.attach}
+	async function submit(form: HTMLFormElement) {
+		err = '';
+		const file = form.querySelector<HTMLInputElement>('input[name=photo]')?.files?.[0] ?? null;
+		const photo = file && file.size ? file : null;
+		saveDraft();
+		if (!user) {
+			const next = '/post' + page.url.search;
+			askSignIn({ title: 'Almost there', sub: 'Sign in and your postup goes live.', next });
+			return;
+		}
+		if (editing) {
+			await saveEdit(photo);
+			return;
+		}
+		if (!spot) {
+			err = 'Pick where you are';
+			return;
+		}
+		if (!activity.trim() && !projectId) {
+			err = 'Say what you are working on';
+			return;
+		}
+		if (host.live) {
+			screen = 'already';
+			return;
+		}
+		let loc = here;
+		try {
+			loc = await locate();
+			here = loc;
+		} catch {
+			loc = null;
+		}
+		if (!loc) {
+			screen = 'far';
+			farMiles = null;
+			farName = spot.name;
+			return;
+		}
+		const mi = milesBetween(loc, spot);
+		if (mi > FAR_MILES) {
+			screen = 'far';
+			farMiles = mi;
+			farName = spot.name;
+			return;
+		}
+		busy = true;
+		try {
+			const { postup } = await createPostup({
+				activity: activity.trim(),
+				projectId,
+				joinMode: join,
+				until,
+				untilAt: until === 'at' ? untilAt.toISOString() : undefined,
+				placeId: spot.placeId,
+				placeName: spot.name,
+				latitude: spot.latitude,
+				longitude: spot.longitude,
+				googlePlaceId: spot.googlePlaceId,
+				photo
+			});
+			sessionStorage.removeItem(KEY);
+			await openPosted(postup.id);
+		} catch (e) {
+			if (e instanceof ApiError && e.code === 'already-live' && e.live) {
+				host = { ...host, live: e.live };
+				screen = 'already';
+			} else {
+				err = e instanceof ApiError ? e.message : 'Could not post up';
+			}
+			busy = false;
+		}
+	}
+</script>
+
+<svelte:head><title>{editing ? 'Edit postup' : 'Post up'} · PostUp</title></svelte:head>
+
+{#if screen === 'already' && host.live}
+	<div class="formscr" data-testid="post-already">
+		<TopBar title="Post up" href={resolve('/')} />
+		<div class="pad done">
+			<div class="okc"><Icon name="check" size={30} /></div>
+			<h1>You're already posted up</h1>
+			<p class="mu">{host.live.placeName} · till {clock(host.live.endsAt)}</p>
+			<p class="mu sm">One live postup per account. End it before you post up somewhere else.</p>
+			<a class="btn" href={resolve('/postups/[id]', { id: String(host.live.id) })} data-testid="view-postup">View your postup</a>
+			<div class="lnks"><a class="lnk" href={resolve('/')}>Back to map</a></div>
+		</div>
+	</div>
+{:else if editing && loading}
+	<div class="formscr" data-testid="post-form">
+		<TopBar title="Edit postup" href={resolve('/postups/[id]', { id: String(editId) })} />
+		<div class="pad"><p class="mu">Loading…</p></div>
+	</div>
+{:else if screen === 'far'}
+	<div class="formscr" data-testid="post-far">
+		<TopBar title="Post up" />
+		<div class="pad done">
+			<div class="okc"><Icon name="nav" size={30} /></div>
+			<h1>You're too far away</h1>
+			<p class="mu">
+				{#if farMiles == null}
+					We need your location to post up, and the browser didn't share it. You can only post up at a place you're at right now.
+				{:else}
+					{farName} looks about {farMiles < 10 ? farMiles.toFixed(1) : Math.round(farMiles)} mi from where you are. You can only post up at a place you're at right now.
+				{/if}
+			</p>
+			<button class="btn" type="button" data-testid="pick-nearby" onclick={() => { screen = 'form'; picking = true; }}>Pick a cafe near you</button>
+			<div class="lnks"><a class="lnk" href={resolve('/')}>Back to map</a></div>
+		</div>
+	</div>
+{:else}
+	<form class="formscr scr-post" data-testid="post-form" onsubmit={(e) => { e.preventDefault(); submit(e.currentTarget); }}>
+		<TopBar title={editing ? 'Edit postup' : 'Post up'} href={editing ? resolve('/postups/[id]', { id: String(editId) }) : null} />
+		<div class="pad form">
+			<label for="where-field">Where</label>
+			<button type="button" class="field" id="where-field" onclick={() => (picking = true)} data-testid="where-field">
+				<span class="ci sm"><Icon name="coffee" size={16} /></span>
+				<div class="lm">
+					{#if spot}<b>{spot.name}</b><span class="mu xs">{spot.note}</span>{:else}<b>{loading ? 'Finding cafes…' : 'Pick a cafe'}</b><span class="mu xs">{loading ? '' : 'Search or choose one nearby'}</span>{/if}
+				</div>
+				<span class="lnk sm">{spot ? 'Change' : 'Choose'}</span>
+			</button>
+
 			<label for="wo">Working on</label>
 			<input id="wo" class="in" name="activity" bind:value={activity} maxlength="140" placeholder="Level editor for the mod" />
 			<div class="chips">
-				{#each data.mine as p (p.id)}<button type="button" class="chip" class:on={projectId === p.id} onclick={() => (projectId = p.id)}>{p.name}</button>{/each}
-				<a class="chip ad" href={data.signedIn ? '/projects/new?back=post' : '/login?next=%2Fprojects%2Fnew%3Fback%3Dpost'} onclick={save}><Icon name="plus" size={14} /> Project</a>
+				{#each host.projects as p (p.id)}
+					<button type="button" class="chip" class:on={projectId === p.id} onclick={() => (projectId = p.id)}>{p.name}</button>
+				{/each}
+				<a
+					class="chip ad"
+					href={user ? resolve('/projects/new') : resolve('/login')}
+					onclick={(e) => {
+						saveDraft();
+						if (!user) return;
+						e.preventDefault();
+						location.assign(`${resolve('/projects/new')}?back=post`);
+					}}><Icon name="plus" size={14} /> Project</a>
 				<button type="button" class="chip" class:on={projectId === null} onclick={() => (projectId = null)}>None</button>
 			</div>
-		{:else}
-			<label>When</label>
-			<Seg name="when" bind:value={when} options={[{ v: 'now', label: 'Now' }, { v: 'earlier', label: 'I was here earlier' }]} />
-			<input type="hidden" name="activity" value={activity} />
-		{/if}
 
-		<label>Until</label>
-		<Seg name="until" bind:value={until} testid="until" options={[{ v: '1h', label: '1h' }, { v: '2h', label: '2h' }, { v: '3h', label: '3h' }, ...(data.attach ? [] : [{ v: 'at', label: clock(untilAt) }])]} />
-		<input type="hidden" name="untilAt" value={untilAt.toISOString()} />
-		{#if !data.attach}
-			<label>Who can join</label>
+			<p class="sh">Until</p>
+			<Seg
+				name="until"
+				bind:value={until}
+				testid="until"
+				options={[
+					{ v: '1h', label: '1h' },
+					{ v: '2h', label: '2h' },
+					{ v: '3h', label: '3h' },
+					{ v: 'at', label: clock(untilAt) }
+				]}
+			/>
+			<p class="sh">Who can join</p>
 			<Seg name="join" bind:value={join} options={[{ v: 'open', label: 'Anyone can join' }, { v: 'ask', label: 'Ask to join' }]} />
 			<p class="mu xs">{join === 'ask' ? "People ask first. Your cafe stays hidden until you say yes." : "You'll get an alert whenever someone joins."}</p>
-		{:else}
-			<p class="mu xs">I was here earlier adds it to the cafe's recent activity.</p>
-		{/if}
-		{#if !data.attach}<PhotoPick name="photo" hint="optional" />{/if}
-		{#if form?.message || editErr}<p class="err" role="alert">{editErr || form?.message}</p>{/if}
-
-		<input type="hidden" name="projectId" value={projectId ?? ''} />
-		<input type="hidden" name="placeId" value={spot?.placeId ?? ''} />
-		<input type="hidden" name="placeName" value={spot?.name ?? ''} />
-		<input type="hidden" name="latitude" value={spot?.latitude ?? ''} />
-		<input type="hidden" name="longitude" value={spot?.longitude ?? ''} />
-		<input type="hidden" name="googlePlaceId" value={spot?.googlePlaceId ?? ''} />
-	</div>
-	<div class="cta"><button class="btn" disabled={busy || !spot} data-testid="post-submit">{ed ? (busy ? 'Saving…' : 'Save') : busy ? 'Posting…' : 'Post up'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button></div>
-</form>
+			<PhotoPick name="photo" hint="optional" />
+			{#if err}<p class="err" role="alert">{err}</p>{/if}
+		</div>
+		<div class="cta">
+			<button class="btn" disabled={busy || (!editing && !spot)} data-testid="post-submit">
+				{editing ? (busy ? 'Saving…' : 'Save') : busy ? 'Posting…' : 'Post up'}
+				{#if !user}<Icon name="lock" size={14} class="lk" />{/if}
+			</button>
+		</div>
+	</form>
+{/if}
 
 {#if picking}
 	<div class="dim" onclick={() => (picking = false)} role="presentation"></div>
@@ -148,15 +408,20 @@
 		<span class="grab"></span>
 		<h2>Where are you?</h2>
 		{#if hasGoogle}
-			<GooglePlaceSearch near={data.location} onSelect={(g) => pick({ placeId: null, name: g.name, latitude: g.latitude, longitude: g.longitude, googlePlaceId: g.googlePlaceId, note: g.address ?? '' })} />
-		{:else}
-			<label class="srch"><input class="in" placeholder="Search cafes" bind:value={q} /></label>
+			<GooglePlaceSearch
+				near={here ?? undefined}
+				onSelect={(g) => choose({ placeId: null, name: g.name, latitude: g.latitude, longitude: g.longitude, googlePlaceId: g.googlePlaceId, note: g.address ?? '' })}
+			/>
 		{/if}
+		<label class="srch"><input class="in" placeholder="Search cafes" bind:value={q} /></label>
 		<p class="sh">Nearby</p>
 		{#each list as p (p.id)}
-			<button type="button" class="lrow wr" onclick={() => pick(fromPlace(p))}><span class="ci sm"><Icon name="coffee" size={16} /></span><div class="lm"><b>{p.name}</b><span class="l2">{fromPlace(p).note}</span></div></button>
+			<button type="button" class="lrow wr" onclick={() => choose(spotFrom(p, false))}>
+				<span class="ci sm"><Icon name="coffee" size={16} /></span>
+				<div class="lm"><b>{p.name}</b><span class="l2">{miLabel(p.mi)}{p.address ? ` · ${p.address}` : ''}</span></div>
+			</button>
 		{:else}
-			<p class="mu sm">Search for your cafe above and it's added for everyone.</p>
+			<p class="mu sm">No cafes nearby yet. Search above and it's added for everyone.</p>
 		{/each}
 	</div>
 {/if}
