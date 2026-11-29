@@ -6,6 +6,7 @@
 	import Av from '$lib/components/ui/Av.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import InboxTabs from '$lib/components/ui/InboxTabs.svelte';
+	import { markNotificationsRead } from '$lib/api/client';
 	import { gate } from '$lib/gate';
 	let { data } = $props();
 	// Count shown on the tab is the one from before this visit marks them read.
@@ -32,7 +33,7 @@
 	};
 	onMount(() => {
 		if (!data.signedIn) return gate('inbox', '/activity');
-		fetch('/api/notifications/read', { method: 'POST' });
+		markNotificationsRead().catch(() => {});
 	});
 </script>
 
