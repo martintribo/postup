@@ -1,10 +1,14 @@
 import { json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
-import type { MePayload } from '$lib/contracts';
+import type { MePayload, NotifyPrefs } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { user } from '$lib/server/db/schema';
-import { updateSettings } from '$lib/server/profile';
+import * as auth from '$lib/server/auth';
+import { deleteAccount, updateSettings } from '$lib/server/profile';
+import { NOTIFY_DEFAULTS, prefsOf } from '$lib/server/notify';
+
+const PREF_KEYS = Object.keys(NOTIFY_DEFAULTS) as (keyof typeof NOTIFY_DEFAULTS)[];
 
 async function loadMe(userId: string): Promise<MePayload | null> {
 	const [row] = await db
@@ -30,18 +34,37 @@ export const GET: RequestHandler = async ({ locals }) => {
 	return json(body);
 };
 
-/** Edit profile from the Me screen. Name is 1–50 characters. Bio is trimmed to 300. */
+/** Name, bio, and notification toggles. Callers send only the fields they change. */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
 	if (!locals.user) return json({ error: 'Sign in required' }, { status: 401 });
-	const body = (await request.json().catch(() => ({}))) as { displayName?: unknown; bio?: unknown };
+	const body = (await request.json().catch(() => ({}))) as {
+		displayName?: unknown;
+		bio?: unknown;
+		notifyPrefs?: NotifyPrefs;
+	};
 	const displayName = typeof body.displayName === 'string' ? body.displayName : undefined;
 	const bio = typeof body.bio === 'string' ? body.bio : undefined;
 	try {
-		await updateSettings(locals.user.id, { displayName, bio });
+		if (displayName !== undefined || bio !== undefined) {
+			await updateSettings(locals.user.id, { displayName, bio });
+		}
+		if (body.notifyPrefs && typeof body.notifyPrefs === 'object') {
+			const merged = prefsOf(body.notifyPrefs);
+			const notifyPrefs = Object.fromEntries(PREF_KEYS.map((k) => [k, !!merged[k]])) as NotifyPrefs;
+			await db.update(user).set({ notifyPrefs }).where(eq(user.id, locals.user.id));
+		}
 	} catch (e) {
 		return json({ error: e instanceof Error ? e.message : 'Could not save' }, { status: 400 });
 	}
 	const saved = await loadMe(locals.user.id);
 	if (!saved) return json({ error: 'Sign in required' }, { status: 401 });
 	return json(saved);
+};
+
+/** Delete the account and clear the session cookie. */
+export const DELETE: RequestHandler = async (event) => {
+	if (!event.locals.user) return json({ error: 'Sign in required' }, { status: 401 });
+	await deleteAccount(event.locals.user.id);
+	auth.deleteSessionTokenCookie(event);
+	return json({ ok: true });
 };

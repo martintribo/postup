@@ -1,5 +1,20 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { resolveReport } from '$lib/api/client';
 	let { data } = $props();
+	let busy = $state<number | null>(null);
+
+	async function act(id: number, action: 'hide' | 'dismiss') {
+		if (busy != null) return;
+		busy = id;
+		try {
+			await resolveReport(id, action);
+			await invalidateAll();
+		} finally {
+			busy = null;
+		}
+	}
 </script>
 
 <main style="max-width: 900px; margin: 0 auto; padding: 20px; font-family: var(--pu-font)" data-testid="admin-reports">
@@ -10,14 +25,13 @@
 			{#each data.reports as r (r.id)}
 				<tr style="border-top: 1px solid var(--pu-border)">
 					<td>{new Date(r.createdAt).toLocaleString()}</td>
-					<td>{r.targetType} #{r.targetId}{#if r.targetType === 'post'} · <a href="/postups/{r.targetId}">open</a>{/if}</td>
+					<td>{r.targetType} #{r.targetId}{#if r.targetType === 'post'} · <a href={resolve('/postups/[id]', { id: String(r.targetId) })}>open</a>{/if}</td>
 					<td>{r.reason}{#if r.details}<div style="color: var(--pu-muted)">{r.details}</div>{/if}</td>
 					<td>
-						<form method="POST" style="display: flex; gap: 6px">
-							<input type="hidden" name="id" value={r.id} />
-							<button name="action" value="hide">Hide it</button>
-							<button name="action" value="dismiss">Dismiss</button>
-						</form>
+						<span style="display: flex; gap: 6px">
+							<button type="button" disabled={busy === r.id} onclick={() => act(r.id, 'hide')}>Hide it</button>
+							<button type="button" disabled={busy === r.id} onclick={() => act(r.id, 'dismiss')}>Dismiss</button>
+						</span>
 					</td>
 				</tr>
 			{/each}
