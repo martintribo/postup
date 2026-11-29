@@ -28,10 +28,26 @@ The project-updates demo origin is `https://dev-vm.burbot-fence.ts.net:15026`. I
 Martin gets a token on that demo:
 
 1. Sign in with mock auth: `/auth/mock?id=martin&name=Martin`. The username is `martin`.
-2. `POST /api/agent/tokens` with the session cookie and `{"scope":"projects"}`.
-3. Or, on the demo machine: `node skills/postup-project-update/post-update.mjs mint`.
+2. `POST /api/agent/tokens` with the session cookie and `{"scope":"projects","days":30}`.
+3. Or, on the demo machine: `node skills/postup-project-update/post-update.mjs mint --days 30`.
 
-The token lasts 1 hour. Scope `projects` can create a project, set a cover, and post updates. Scope `status` can post updates only.
+On this demo, `AGENT_TOKEN_MAX_DAYS=30`, so a token can last up to 30 days. Omit `days` and it lasts 1 hour. An instance without that env var rejects `days` and keeps the 1-hour default. Scope `projects` can create a project, set a cover, and post updates. Scope `status` can post updates only.
+
+List and revoke use the signed-in session, not the agent token. The list returns each token's id, scope, and expiry. It cannot show the secret again.
+
+```http
+GET /api/agent/tokens
+DELETE /api/agent/tokens
+{ "id": "<id from the list>" }
+```
+
+`DELETE` with no id revokes every active token. The helper signs in as martin on this demo and does the same:
+
+```bash
+node skills/postup-project-update/post-update.mjs tokens
+node skills/postup-project-update/post-update.mjs revoke --id <id>
+node skills/postup-project-update/post-update.mjs revoke --all
+```
 
 ## Pitch
 
@@ -84,16 +100,14 @@ Post the update:
 POST /api/agent/projects/{id}/updates
 ```
 
-JSON `{ "pitch", "notes"?, "title"? }` or multipart fields `pitch`, `notes`, `title`, `image`. Response `201` `{ "update", "live": true }`. `update.image` is the public path.
-
-The project page shows `notes` only when `title` is set. Pass a short title (the pitch is fine) whenever you send notes.
+JSON `{ "pitch", "notes"? }` or multipart fields `pitch`, `notes`, `image`. Response `201` `{ "update", "live": true }`. `update.image` is the public path. An update is a pitch, optional notes, and an optional image. Do not send a title.
 
 `POST /api/agent/projects` without `live=1`, and `POST /api/agent/projects/{id}/status`, still wait for approval. Do not use those when the update should be visible.
 
 ## Helper
 
 ```bash
-node skills/postup-project-update/post-update.mjs mint
+node skills/postup-project-update/post-update.mjs mint --days 30
 node skills/postup-project-update/post-update.mjs create --name "Corneria II" --short "A small space game." --cover ./shot.png
 node skills/postup-project-update/post-update.mjs update --project "Corneria II" --pitch "Corneria II playable" --notes "First loop is in." --image ./shot.png
 node skills/postup-project-update/post-update.mjs check --project "Corneria II"

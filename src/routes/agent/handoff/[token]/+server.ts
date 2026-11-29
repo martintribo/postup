@@ -33,9 +33,9 @@ function projectsJson(token: string, base: string): string {
 		{
 			scope: 'projects',
 			token,
-			expiresIn: '1 hour from issuance',
+			expiresIn: 'until it expires or is revoked',
 			authHeader: `Authorization: Bearer ${token}`,
-			note: 'All writes are staged for human review. They are not visible to anyone else until the user accepts them.',
+			note: 'POST /api/agent/projects?live=1, POST /api/agent/projects/{id}/cover, and POST /api/agent/projects/{id}/updates show on Projects now. POST without live=1 and PATCH still wait for the owner to accept them.',
 			writingGuidance: {
 				name: 'Recognizable, ≤ 50 chars. No tagline padding.',
 				shortDescription:
@@ -83,17 +83,17 @@ Send this header on every request:
 Authorization: Bearer ${token}
 \`\`\`
 
-The token is valid for **1 hour** from issuance and can be revoked at any time.
+The token is valid until it expires or the user revokes it.
 
 ## Live updates show on Projects
 
 To put work on the Projects screens now:
 
-- `POST /api/agent/projects?live=1` creates a project. Multipart field `cover` sets the thumbnail.
-- `POST /api/agent/projects/{id}/cover` replaces the thumbnail.
-- `POST /api/agent/projects/{id}/updates` posts an update. `pitch` is required, at most 60 characters. `notes` and an `image` file are optional.
+- \`POST /api/agent/projects?live=1\` creates a project. Multipart field \`cover\` sets the thumbnail.
+- \`POST /api/agent/projects/{id}/cover\` replaces the thumbnail.
+- \`POST /api/agent/projects/{id}/updates\` posts an update. \`pitch\` is required, at most 60 characters. \`notes\` and an \`image\` file are optional.
 
-`POST` without `live=1`, and `PATCH`, still stage a pending change the owner accepts or rejects. Those do not show on Projects until accepted. `POST /api/agent/projects/{id}/status` is the staged update path.
+\`POST\` without \`live=1\`, and \`PATCH\`, still stage a pending change the owner accepts or rejects. Those do not show on Projects until accepted. \`POST /api/agent/projects/{id}/status\` is the staged update path.
 
 ## Writing guidance
 
@@ -159,7 +159,7 @@ function statusJson(token: string, base: string): string {
 		{
 			scope: 'status',
 			token,
-			expiresIn: '1 hour from issuance',
+			expiresIn: 'until it expires or is revoked',
 			authHeader: `Authorization: Bearer ${token}`,
 			note: 'POST /api/agent/projects/{id}/updates goes live (pitch ≤ 60, optional notes and image). POST /api/agent/projects/{id}/status still stages a review and stays off Projects until accepted.',
 			writingGuidance: {
@@ -209,13 +209,13 @@ Send this header on every request:
 Authorization: Bearer ${token}
 \`\`\`
 
-The token is valid for **1 hour** and is scoped to status updates only — you cannot create or edit projects with it.
+The token is valid until it expires or the user revokes it. This one is scoped to status updates only — you cannot create or edit projects with it.
 
 ## Post it live
 
-`POST /api/agent/projects/{id}/updates` with `pitch` (one line, at most 60 characters), optional `notes`, and an optional `image` file. It shows on Projects immediately.
+\`POST /api/agent/projects/{id}/updates\` with \`pitch\` (one line, at most 60 characters), optional \`notes\`, and an optional \`image\` file. It shows on Projects immediately.
 
-`POST /api/agent/projects/{id}/status` still stages a review. Use that only when the owner asked to approve the text first. A status-scoped token can call the live updates route. It cannot create a project or set a cover.
+\`POST /api/agent/projects/{id}/status\` still stages a review. Use that only when the owner asked to approve the text first. A status-scoped token can call the live updates route. It cannot create a project or set a cover.
 
 ## Who you are writing for
 

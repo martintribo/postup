@@ -95,7 +95,9 @@ Response `{ update: ProjectUpdate }` with `201`. Errors are `{ error: string }`.
 
 The column is `project_status.pitch` (`varchar(60)`, nullable for rows written before this field). Lists prefer pitch, then title, then body.
 
-Agent writes use a bearer token from `POST /api/agent/tokens` (session). Scope `projects` can create and set a cover. Scope `projects` or `status` can post an update.
+Agent writes use a bearer token from `POST /api/agent/tokens` (session). The body may include `scope` and `days`. With no `days`, the token lasts 1 hour. `days` is accepted only when `AGENT_TOKEN_MAX_DAYS` is set, and it cannot exceed that number. Scope `projects` can create and set a cover. Scope `projects` or `status` can post an update.
+
+`GET /api/agent/tokens` lists the signed-in user's tokens (id, scope, expiry, revoked time). The secret is not returned. `DELETE /api/agent/tokens` revokes every active token. `DELETE` with `{ "id" }` revokes that one.
 
 `POST /api/agent/projects?live=1` body matches the staged create (`name`, `type`, `shortDescription`, `description`) and may be multipart with a `cover` file. It inserts the project and returns `{ project, cover, live: true }` with `201`. Omit `live=1` and the same path still returns `202` with a pending `project_change`.
 

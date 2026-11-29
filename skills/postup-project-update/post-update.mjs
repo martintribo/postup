@@ -89,7 +89,7 @@ function cookieHeader(jar) {
 	return [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 }
 
-async function mint() {
+async function martinSession() {
 	const base = await origin();
 	const jar = new Map();
 	let url = `${base}/auth/mock?id=martin&name=Martin&next=/`;
@@ -106,13 +106,38 @@ async function mint() {
 		break;
 	}
 	if (!jar.has('auth-session')) die('Mock sign-in did not set a session. Is OAUTH_MOCK=1 on this instance?');
-	const res = await fetch(`${base}/api/agent/tokens`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', cookie: cookieHeader(jar) },
-		body: JSON.stringify({ scope: 'projects' })
-	});
+	return { base, cookie: cookieHeader(jar) };
+}
+
+function daysArg() {
+	const raw = arg('--days');
+	if (!raw) return undefined;
+	const days = Number(raw);
+	if (!Number.isInteger(days) || days < 1) die('--days must be a whole number of at least 1');
+	return days;
+}
+
+async function sessionJson(path, options = {}) {
+	const { base, cookie } = await martinSession();
+	const headers = new Headers(options.headers || {});
+	headers.set('cookie', cookie);
+	const res = await fetch(`${base}${path}`, { ...options, headers });
 	const body = await res.json().catch(() => ({}));
-	if (!res.ok) die(`Mint failed: ${res.status} ${body.error || ''}`.trim());
+	if (!res.ok) die(`${options.method || 'GET'} ${path} → ${res.status} ${body.error || ''}`.trim());
+	return body;
+}
+
+async function mint() {
+	const days = daysArg();
+	const payload = { scope: 'projects' };
+	if (days != null) payload.days = days;
+	const body = await sessionJson('/api/agent/tokens', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(payload)
+	});
+	if (!body.token) die('Mint returned no token');
+	const base = await origin();
 	const dir = resolve(ROOT, '.hub');
 	await mkdir(dir, { recursive: true });
 	const tokenPath = resolve(dir, 'agent-token');
@@ -122,6 +147,32 @@ async function mint() {
 	await writeFile(urlPath, `${base}\n`, { mode: 0o600 });
 	console.log(`Wrote ${tokenPath} (scope ${body.scope}, expires ${body.expiresAt})`);
 	console.log(`Wrote ${urlPath}`);
+}
+
+async function tokens() {
+	const body = await sessionJson('/api/agent/tokens');
+	const rows = body.tokens || [];
+	if (!rows.length) {
+		console.log('No tokens');
+		return;
+	}
+	for (const row of rows) {
+		console.log(
+			`${row.id} scope=${row.scope} expires=${row.expiresAt} revoked=${row.revokedAt || 'no'}`
+		);
+	}
+}
+
+async function revoke() {
+	const id = arg('--id');
+	const all = process.argv.includes('--all');
+	if (Boolean(id) === all) die('revoke needs --id <id> or --all');
+	const body = await sessionJson('/api/agent/tokens', {
+		method: 'DELETE',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(id ? { id } : {})
+	});
+	console.log(id ? `Revoked ${body.revoked} token ${body.id}` : `Revoked ${body.revoked} token(s)`);
 }
 
 async function api(path, options = {}) {
@@ -194,21 +245,19 @@ async function update() {
 	const id = await resolveProject(arg('--project'));
 	const pitch = pitchOrDie(arg('--pitch'));
 	const notes = arg('--notes');
-	const title = arg('--title');
 	const image = arg('--image');
 	let res;
 	if (image) {
 		const fd = new FormData();
 		fd.set('pitch', pitch);
 		if (notes) fd.set('notes', notes);
-		if (title) fd.set('title', title);
 		fd.set('image', await fileBlob(image), basename(image));
 		res = await api(`/api/agent/projects/${id}/updates`, { method: 'POST', body: fd });
 	} else {
 		res = await api(`/api/agent/projects/${id}/updates`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ pitch, notes, title })
+			body: JSON.stringify({ pitch, notes })
 		});
 	}
 	console.log(`Update ${res.update.id} on project ${id}: ${res.update.pitch} image=${res.update.image || 'none'}`);
@@ -235,8 +284,8 @@ async function check() {
 }
 
 const cmd = process.argv[2];
-const commands = { mint, create, cover, update, check };
+const commands = { mint, tokens, revoke, create, cover, update, check };
 if (!commands[cmd]) {
-	die('Usage: post-update.mjs mint | create | cover | update | check');
+	die('Usage: post-update.mjs mint [--days N] | tokens | revoke --id <id>|--all | create | cover | update | check');
 }
 await commands[cmd]();
