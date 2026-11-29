@@ -46,12 +46,12 @@ test('report a postup, admin hides it; block hides the poster and stops joining'
 	// Block: victim blocks the poster -> poster's other postup disappears and can't be joined.
 	await v.goto(`${origin}/postups/${other.id}`);
 	await v.getByTestId('more').click();
-	await v.getByRole('button', { name: /^Block / }).click();
-	await v.getByRole('button', { name: 'Block', exact: true }).click();
+	await v.getByTestId('sheet-more').getByRole('button', { name: 'Block', exact: true }).click();
+	await v.getByTestId('sheet-block').getByRole('button', { name: 'Block', exact: true }).click();
 	await expect(v).toHaveURL(`${origin}/`);
-	expect((await v.request.get(`${origin}/postups/${other.id}`)).status()).toBe(404);
+	expect((await v.request.get(`${origin}/api/postups/${other.id}`)).status()).toBe(404);
 	expect((await v.request.post(`${origin}/api/postups/${other.id}/join`, { data: {} })).status()).toBe(403);
-	const data = await (await v.request.get(`${origin}/__data.json?x-sveltekit-invalidated=11`)).text();
+	const data = await (await v.request.get(`${origin}/api/home`)).text();
 	expect(data).not.toContain(`other-${t}`);
 	// ...and the block is two-way: the poster can't see the victim's postups either (checked via join guard).
 	await vctx.close();
