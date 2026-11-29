@@ -8,7 +8,9 @@
 	import { gate } from '$lib/gate';
 	import { clock } from '$lib/time';
 	let { data } = $props();
-	const when = (iso: string) => {
+	// Signed out has no Activity tab. [M1044]
+	const when = (iso: string | null) => {
+		if (!iso) return '';
 		const d = new Date(iso);
 		return Date.now() - d.getTime() < 20 * 3600e3 ? clock(d) : d.toLocaleDateString('en-US', { weekday: 'short' });
 	};
@@ -18,12 +20,12 @@
 <div class="acctscr scr-inbox" data-testid="inbox">
 	<TopBar title="Inbox" back={false} />
 	<div class="pad">
-		<InboxTabs on="chats" unread={page.data.unreadInbox ?? 0} />
+		{#if data.signedIn}<InboxTabs on="chats" unread={page.data.unreadInbox ?? 0} />{/if}
 		{#if data.chats.length}
 			<div class="grp">
 				{#each data.chats as c (c.postId)}
 					{@const ended = c.state !== 'live'}
-					<a class="lrow" class:dimmed={ended} href={ended ? `/postups/${c.postId}` : `/postups/${c.postId}/chat`}>
+					<a class="lrow" class:dimmed={ended} data-testid="inbox-row" href={ended ? `/postups/${c.postId}` : `/postups/${c.postId}/chat`}>
 						<Av name={c.who} src={c.avatarUrl} size={44} />
 						<div class="lm"><b>{c.mine ? 'Your postup' : `${c.who.split(' ')[0]}'s postup`}</b><div class="l2">{#if ended}Ended · {when(c.endedAt)}{:else if c.last}{c.last.name}: {c.last.body}{:else}Say hi and share where you're sitting{/if}</div></div>
 						{#if c.unread}<i class="bdg2" data-testid="chat-unread">{c.unread}</i>{:else}<span class="xs mu">{when(c.last?.at ?? c.endedAt)}</span>{/if}

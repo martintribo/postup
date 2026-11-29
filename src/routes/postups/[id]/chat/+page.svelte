@@ -2,6 +2,7 @@
 	/** Mockup #chat: header → postup, members strip, "Only people in this postup can see this chat.",
 	 *  per-message ⋯ (#ov-msg: Copy, Report message, Block sender). Polls every 3s. Desktop: full page. */
 	import { onMount, tick } from 'svelte';
+	import { ApiError, getChat, sendChat } from '$lib/api/client';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
@@ -31,15 +32,17 @@
 	const title = $derived(!p ? 'Chat' : p.userId === (data.signedIn ? data.me : '') ? 'Your postup' : `${p.who.split(' ')[0]}'s postup`);
 
 	async function poll() {
-		const r = await fetch(`/api/postups/${data.postId}/messages?after=${lastId()}`);
-		if (!r.ok) return;
-		const d = await r.json();
-		canWrite = d.canWrite;
-		members = d.members ?? members;
-		if (d.messages.length) {
-			msgs = [...msgs, ...d.messages.filter((m: Msg) => !msgs.some((x) => x.id === m.id))];
-			await tick();
-			scrollTo({ top: document.body.scrollHeight });
+		try {
+			const d = await getChat(data.postId, fetch, lastId());
+			canWrite = d.canWrite;
+			members = d.members ?? members;
+			if (d.messages.length) {
+				msgs = [...msgs, ...d.messages.filter((m: Msg) => !msgs.some((x) => x.id === m.id))];
+				await tick();
+				scrollTo({ top: document.body.scrollHeight });
+			}
+		} catch {
+			/* next poll retries; a closed chat surfaces on reload */
 		}
 	}
 	async function send(e: SubmitEvent) {
@@ -47,9 +50,12 @@
 		err = '';
 		const body = text.trim();
 		if (!body) return;
-		const r = await fetch(`/api/postups/${data.postId}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body }) });
-		if (!r.ok) err = (await r.json().catch(() => ({}))).error || 'Not sent';
-		else text = '';
+		try {
+			await sendChat(data.postId, body);
+			text = '';
+		} catch (e) {
+			err = e instanceof ApiError ? e.message : 'Not sent';
+		}
 		await poll();
 	}
 	function options(m: Msg) {

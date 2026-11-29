@@ -21,5 +21,29 @@ export const GET: RequestHandler = ({ params, locals, url }) =>
 export const POST: RequestHandler = ({ params, locals, request }) =>
 	guard(locals, async (uid) => {
 		const body = await request.json().catch(() => ({}));
-		return json({ message: await sendMessage(Number(params.id), uid, body?.body) }, { status: 201 });
+		const row = await sendMessage(Number(params.id), uid, body?.body);
+		const postId = Number(params.id);
+		const who = locals.user?.displayName || locals.user?.username || 'Someone';
+		// One Activity row per reply, for everyone else in the chat. [M1031-draft]
+		const thread = await listMessages(postId, uid);
+		const preview = row.body.length > 80 ? `${row.body.slice(0, 79)}…` : row.body;
+		const { notify } = await import('$lib/server/notify');
+		await Promise.all(
+			thread.members
+				.filter((m) => m.id && m.id !== uid)
+				.map((m) => notify({ userId: m.id as string, type: 'message', postId, actorId: uid, body: `${who}: ${preview}` }))
+		);
+		return json(
+			{
+				message: {
+					id: row.id,
+					userId: row.userId,
+					name: who,
+					avatarUrl: locals.user?.avatarUrl ?? null,
+					body: row.body,
+					createdAt: row.createdAt.toISOString()
+				}
+			},
+			{ status: 201 }
+		);
 	});

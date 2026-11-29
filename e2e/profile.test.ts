@@ -13,8 +13,8 @@ test('profile, follow, settings and account deletion', async ({ page, browser })
 	expect(created.ok()).toBeTruthy();
 
 	await page.goto('/me');
-	await expect(page).toHaveURL(/\/u\//);
-	await expect(page.getByTestId('profile')).toContainText('live at');
+	await expect(page).toHaveURL(/\/me$/);
+	await expect(page.getByTestId('me')).toContainText('live at');
 	await page.getByTestId('edit-profile').click();
 	await page.locator('input[name=displayName]').fill('Maya P');
 	await page.locator('textarea[name=bio]').fill('Building N64 mods');
@@ -22,7 +22,8 @@ test('profile, follow, settings and account deletion', async ({ page, browser })
 	await expect(page.getByText('Building N64 mods')).toBeVisible();
 	await page.reload();
 	await expect(page.getByText('Building N64 mods')).toBeVisible();
-	const profileUrl = page.url();
+	const me = (await (await page.request.get('/api/me')).json()) as { username: string };
+	const profileUrl = `${origin}/u/${me.username}`;
 
 	const fctx = await browser.newContext();
 	const f = await fctx.newPage();
@@ -55,7 +56,7 @@ test('profile, follow, settings and account deletion', async ({ page, browser })
 	expect(acct.n).toBe(0);
 	const [p] = await sql`select status from post where activity=${'prof-' + t}`;
 	expect(p.status).toBe('cancelled');
-	expect((await f.request.get(profileUrl)).status()).toBe(404);
+	expect((await f.request.get(`${origin}/api/profiles/${me.username}`)).status()).toBe(404);
 	await fctx.close();
 	await sql.end();
 });

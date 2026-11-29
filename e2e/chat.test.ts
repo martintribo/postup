@@ -25,7 +25,7 @@ test('group chat: members talk live, strangers blocked, read-only after end, clo
 
 	await page.goto('/inbox');
 	await expect(page.getByTestId('chat-unread')).toHaveText('1');
-	await page.getByText(`chat-${t}`).click();
+	await page.getByTestId('inbox-row').first().click();
 	await expect(page.getByText('Hi! By the window')).toBeVisible();
 	await page.locator('input[name=body]').fill('On my way over');
 	await page.getByRole('button', { name: 'Send' }).click();
