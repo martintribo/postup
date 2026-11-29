@@ -5,6 +5,7 @@
 	 * Renders nothing when no browser key is set or the library fails to load.
 	 */
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { loadGooglePlacesLibrary } from '$lib/google-maps';
 
 	let {
@@ -19,6 +20,10 @@
 	let state = $state<'loading' | 'ready' | 'off' | 'error'>('loading');
 
 	onMount(async () => {
+		if (!page.data.user) {
+			state = 'off';
+			return;
+		}
 		const ok = await loadGooglePlacesLibrary();
 		if (!ok) {
 			state = 'off';
