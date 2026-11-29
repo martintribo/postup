@@ -16,6 +16,9 @@ export const GET: RequestHandler = async (event) => {
 /** Host edits or ends a postup. Unchanged for the post page and the live e2e. */
 export const PATCH: RequestHandler = async ({ params, locals, request }) => {
 	if (!locals.user) return json({ error: 'Sign in first' }, { status: 401 });
+	const { requireSso } = await import('$lib/server/sso');
+	const denied = await requireSso(locals.user.id);
+	if (denied) return denied;
 	const body = (await request.json().catch(() => null)) as ManageAction | null;
 	if (!body || typeof body !== 'object') return json({ error: 'Body must be JSON' }, { status: 400 });
 	try {

@@ -68,7 +68,7 @@
 
 		{#if data.providers.length}
 			<div class="mb-6"><SignInSheet providers={data.providers} next={data.next} reason="Sign in to post up or join" /></div>
-			<p class="text-center text-xs text-muted mb-4">or use your PostUp username</p>
+			{#if data.password}<p class="text-center text-xs text-muted mb-4">or use your PostUp username</p>{/if}
 		{/if}
 
 		{#if isNative()}
@@ -78,6 +78,7 @@
 			</div>
 		{/if}
 
+		{#if data.password}
 		<div class="border border-line rounded-lg p-6 bg-surface">
 			<div class="flex mb-6 border-b border-line">
 				<button
@@ -130,5 +131,6 @@
 				>{mode === 'login' ? 'Log in' : 'Create account'}</button>
 			</form>
 		</div>
+		{/if}
 	</div>
 </div>

@@ -4,6 +4,7 @@ import { eq, and, isNull } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import * as table from '$lib/server/db/schema';
 import { encodeBase32LowerCase } from '@oslojs/encoding';
+import { mockAllowed } from '$lib/server/deploy-guard';
 
 export type Provider = 'google' | 'apple' | 'mock';
 
@@ -33,9 +34,18 @@ export function apple(origin: string) {
 	return new Apple(env.APPLE_CLIENT_ID, env.APPLE_TEAM_ID, env.APPLE_KEY_ID, key, redirectUri(origin, 'apple'));
 }
 
-/** Dev/test-only provider so sign-in can be exercised without real credentials. Never on in prod. */
+/** Dev/test-only provider. Off on every Vercel runtime, including preview and `vercel dev`. */
 export function mockEnabled() {
-	return env.OAUTH_MOCK === '1' && env.VERCEL_ENV !== 'production';
+	return mockAllowed({ oauthMock: env.OAUTH_MOCK, vercel: env.VERCEL, vercelEnv: env.VERCEL_ENV });
+}
+
+/** Google, Apple, or the hub mock provider. Password-only accounts do not count. */
+export async function hasSsoAccount(userId: string): Promise<boolean> {
+	const rows = await db
+		.select({ provider: table.oauthAccount.provider })
+		.from(table.oauthAccount)
+		.where(eq(table.oauthAccount.userId, userId));
+	return rows.some((row) => row.provider === 'google' || row.provider === 'apple' || (row.provider === 'mock' && mockEnabled()));
 }
 
 export function availableProviders(origin: string): Provider[] {

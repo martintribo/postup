@@ -1,6 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { hasSsoAccount } from '$lib/server/oauth';
+import { rateLimitSubject, tooMany } from '$lib/server/rate-limit';
+import { json } from '@sveltejs/kit';
 
 const MIME: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
 const MAX = 8 * 1024 * 1024;
@@ -16,4 +19,12 @@ export async function saveImage(file: FormDataEntryValue | null, kind: 'projects
 	const name = `${Date.now()}-${randomBytes(6).toString('hex')}.${ext}`;
 	await writeFile(join(dir, name), Buffer.from(await file.arrayBuffer()));
 	return `/uploads/${kind}/${name}`;
+}
+
+/** SSO account plus 20 images a day. Returns a response when the upload must stop. */
+export async function guardUpload(userId: string | null | undefined): Promise<Response | null> {
+	if (!userId || !(await hasSsoAccount(userId))) return json({ error: 'Sign in with Google or Apple' }, { status: 403 });
+	const gate = await rateLimitSubject('upload.image', userId);
+	if (!gate.ok) return tooMany(gate.retryAfterSec, 'Too many uploads');
+	return null;
 }

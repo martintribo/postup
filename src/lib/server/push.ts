@@ -28,6 +28,9 @@ async function accessToken() {
 
 export async function sendPush(userId: string, body: string, url: string) {
 	if (!env.FCM_PROJECT_ID || !env.FCM_CLIENT_EMAIL || !env.FCM_PRIVATE_KEY) return;
+	const { rateLimitSubject } = await import('$lib/server/rate-limit');
+	const gate = await rateLimitSubject('push.send', userId);
+	if (!gate.ok) return;
 	const tokens = await db.select().from(deviceToken).where(eq(deviceToken.userId, userId));
 	if (!tokens.length) return;
 	const at = await accessToken();

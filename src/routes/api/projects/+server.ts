@@ -2,7 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { project } from '$lib/server/db/schema';
-import { saveImage } from '$lib/server/uploads';
+import { guardUpload, saveImage } from '$lib/server/uploads';
+import { requireSso } from '$lib/server/sso';
 import { getUserLocation } from '$lib/server/location';
 import { getProjectList } from '$lib/server/project-page';
 
@@ -21,6 +22,8 @@ export const GET: RequestHandler = async (event) => {
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) return json({ error: 'Must be logged in' }, { status: 401 });
+	const denied = await requireSso(locals.user.id);
+	if (denied) return denied;
 
 	const ctype = request.headers.get('content-type') ?? '';
 	let name = '';
@@ -36,7 +39,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		type = KINDS.includes(kind) ? kind : 'other';
 		shortDescription = String(form.get('short') ?? '').trim();
 		try {
-			cover = await saveImage(form.get('cover'), 'projects');
+			const file = form.get('cover');
+			if (file && typeof file !== 'string' && file.size > 0) {
+				const blocked = await guardUpload(locals.user.id);
+				if (blocked) return blocked;
+			}
+			cover = await saveImage(file, 'projects');
 		} catch (e) {
 			return json({ error: (e as Error).message }, { status: 400 });
 		}

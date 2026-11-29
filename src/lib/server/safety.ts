@@ -2,6 +2,7 @@ import { and, eq, or } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { block, report, post, message, project, user } from '$lib/server/db/schema';
 import { env } from '$env/dynamic/private';
+import { adminNames } from '$lib/server/deploy-guard';
 
 export const REPORT_REASONS = ['spam', 'harassment', 'inappropriate', 'fake', 'unsafe', 'not_public', 'other'] as const;
 export const TARGETS = ['user', 'post', 'message', 'project'] as const;
@@ -38,7 +39,7 @@ export async function fileReport(r: { reporterId: string; targetType: string; ta
 /** Admins: comma-separated usernames in ADMIN_USERNAMES (no UI to grant admin). */
 export async function isAdmin(userId: string | null | undefined) {
 	if (!userId) return false;
-	const names = (env.ADMIN_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean);
+	const names = adminNames(env.ADMIN_USERNAMES, Boolean(env.VERCEL || env.VERCEL_ENV));
 	if (!names.length) return false;
 	const [u] = await db.select({ username: user.username }).from(user).where(eq(user.id, userId));
 	return !!u && names.includes(u.username);
