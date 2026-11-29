@@ -14,14 +14,15 @@ test('open join and ask-to-join with approval, alerts, cafe hidden until approve
 	const t = Date.now();
 	await page.goto(`/auth/mock?id=owner-${t}&name=Maya%20Owner`);
 	const origin = new URL(page.url()).origin;
-	const create = (activity: string) =>
-		page.request.post('/?/create', {
-			headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
-			data: new URLSearchParams({ activity, location: 'Bean Theory', latitude: '33.976', longitude: '-118.417', hours: '2' }).toString()
-		});
-	await create(`open-${t}`);
-	await create(`ask-${t}`);
+	const created = await page.request.post('/api/postups', {
+		data: { activity: `open-${t}`, placeName: 'Bean Theory', latitude: 33.976, longitude: -118.417, until: '2h' }
+	});
+	expect(created.ok()).toBeTruthy();
 	const [openP] = await sql`select id from post where activity=${'open-' + t}`;
+	// A second live postup for the same person is rejected by POST /api/postups, so clone the row.
+	await sql`insert into post (name, activity, location, latitude, longitude, hours, created_at, start_time, ends_at, status, join_mode, user_id, neighborhood)
+		select name, ${'ask-' + t}, location, latitude, longitude, hours, now(), now(), now() + interval '2 hours', 'live', join_mode, user_id, neighborhood
+		from post where id=${openP.id}`;
 	const [askP] = await sql`select id from post where activity=${'ask-' + t}`;
 	await sql`update post set join_mode='ask', capacity=1, neighborhood='Playa Vista' where id=${askP.id}`;
 

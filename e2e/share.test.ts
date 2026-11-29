@@ -10,7 +10,17 @@ test('shared postup and project links render previews and lead to join', async (
 	await sql`insert into project (name, short_description, description, created_at, updated_at, user_id)
 		select ${'Star Fox ' + t}, 'N64 mod', 'd', now(), now(), user_id from oauth_account where provider_user_id=${'sh-' + t}`;
 	const [pr] = await sql`select id from project where name=${'Star Fox ' + t}`;
-	await page.request.post('/?/create', { headers: { 'content-type': 'application/x-www-form-urlencoded', origin }, data: new URLSearchParams({ activity: `share-${t}`, location: 'Bean Theory', latitude: '33.976', longitude: '-118.417', hours: '2', projectId: String(pr.id) }).toString() });
+	const created = await page.request.post('/api/postups', {
+		data: {
+			activity: `share-${t}`,
+			placeName: 'Bean Theory',
+			latitude: 33.976,
+			longitude: -118.417,
+			until: '2h',
+			projectId: pr.id
+		}
+	});
+	expect(created.ok()).toBeTruthy();
 	const [p] = await sql`select id, project_id from post where activity=${'share-' + t}`;
 	if (!p.project_id) await sql`update post set project_id=${pr.id} where id=${p.id}`;
 

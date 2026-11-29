@@ -7,9 +7,14 @@ test('poster sees You are live, extends, edits, and ends; others cannot', async 
 	const uid = `live-${Date.now()}`;
 	await page.goto(`/auth/mock?id=${uid}&name=Live%20Owner`);
 	const origin = new URL(page.url()).origin;
-	const r = await page.request.post('/?/create', {
-		headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
-		data: new URLSearchParams({ activity: 'Writing tests', location: 'Bean Theory', latitude: '33.976', longitude: '-118.417', hours: '2' }).toString()
+	const r = await page.request.post('/api/postups', {
+		data: {
+			activity: 'Writing tests',
+			placeName: 'Bean Theory',
+			latitude: 33.976,
+			longitude: -118.417,
+			until: '2h'
+		}
 	});
 	expect(r.ok()).toBeTruthy();
 	const [p] = await sql`select p.id, p.ends_at from post p join oauth_account o on o.user_id=p.user_id where o.provider_user_id=${uid}`;

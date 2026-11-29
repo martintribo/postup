@@ -1,81 +1,74 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import type { PageData } from './$types';
+	/** Cafe search (mockup #where-search). A map "add" link can still confirm a new place. */
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import TopBar from '$lib/components/ui/TopBar.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
+	import GooglePlaceSearch from '$lib/components/GooglePlaceSearch.svelte';
+	import { createPlace } from '$lib/api/client';
+	let { data } = $props();
+	let saving = $state(false);
+	let edited = $state<string | null>(null);
+	const q = $derived(edited ?? data.prefill.name);
+	const ready = $derived(Number.isFinite(data.prefill.latitude) && Number.isFinite(data.prefill.longitude) && !!data.prefill.name);
 
-	let { data }: { data: PageData } = $props();
-
-	const categories = ['cafe', 'library', 'park', 'coworking', 'restaurant', 'bar', 'other'];
-	let selectedCategory = $state(data.prefill.latitude ? 'cafe' : '');
+	function miles(n: number) {
+		if (n < 0.1) return 'Here';
+		return `${n < 10 ? n.toFixed(1) : Math.round(n)} mi`;
+	}
+	function search(e: SubmitEvent) {
+		e.preventDefault();
+		const params = new URLSearchParams(location.search);
+		if (q.trim()) params.set('q', q.trim());
+		else params.delete('q');
+		goto(`${resolve('/places/add')}?${params}`);
+	}
+	async function usePlace(input: { name: string; address: string; latitude: number; longitude: number; mapboxId?: string | null; googlePlaceId?: string | null }) {
+		saving = true;
+		try {
+			const { id } = await createPlace(input);
+			goto(`${resolve('/post')}?place=${id}`);
+		} finally {
+			saving = false;
+		}
+	}
 </script>
 
-<div class="min-h-screen bg-surface text-ink">
-	<header class="border-b border-line px-4 py-3" style="display: flex; align-items: center; gap: 1rem;">
-		<a href="/" class="text-muted hover:text-ink transition-colors">
-			<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-				<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-			</svg>
-		</a>
-		<h1 class="text-xl font-semibold">Add a Place</h1>
-	</header>
-
-	<div class="max-w-lg mx-auto px-4 py-8">
-		<form method="POST" use:enhance class="space-y-4">
-			<input type="hidden" name="mapboxId" value={data.prefill.mapboxId} />
-			<input type="hidden" name="latitude" value={data.prefill.latitude} />
-			<input type="hidden" name="longitude" value={data.prefill.longitude} />
-
-			<div>
-				<label for="name" class="block text-sm font-medium text-ink mb-1">Name</label>
-				<input
-					id="name"
-					type="text"
-					name="name"
-					value={data.prefill.name}
-					required
-					class="w-full px-3 py-2 border border-line rounded-md bg-surface text-ink focus:ring-2 focus:ring-brand"
-				/>
-			</div>
-
-			<div>
-				<label for="address" class="block text-sm font-medium text-ink mb-1">Address</label>
-				<input
-					id="address"
-					type="text"
-					name="address"
-					value={data.prefill.address}
-					required
-					class="w-full px-3 py-2 border border-line rounded-md bg-surface text-ink focus:ring-2 focus:ring-brand"
-				/>
-			</div>
-
-			<div>
-				<label class="block text-sm font-medium text-ink mb-1">Category</label>
-				<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-					{#each categories as cat}
-						<button
-							type="button"
-							onclick={() => selectedCategory = cat}
-							class="px-3 py-1.5 text-sm rounded-md border transition-colors {selectedCategory === cat ? 'bg-brand-soft border-brand text-brand ' : 'border-line text-muted hover:border-line'}"
-						>
-							{cat}
-						</button>
-					{/each}
-				</div>
-				<input type="hidden" name="category" value={selectedCategory} />
-			</div>
-
-			{#if data.prefill.latitude && data.prefill.longitude}
-				<p class="text-xs text-muted">
-					Location: {data.prefill.latitude.toFixed(4)}, {data.prefill.longitude.toFixed(4)}
-				</p>
-			{/if}
-
-			<button
-				type="submit"
-				class="w-full px-4 py-2 bg-brand text-on-brand rounded-md hover:bg-brand-hover transition-colors font-medium"
-			>
-				Add place
-			</button>
+<div class="where" data-testid="where-search">
+	<TopBar title="Search cafes" href={resolve('/places')} />
+	<div class="pad">
+		<form onsubmit={search}>
+			<label class="mu sm" for="q">Search cafes</label>
+			<input id="q" name="q" value={q} oninput={(e) => (edited = e.currentTarget.value)} placeholder="Cafe name" autocomplete="off" />
 		</form>
+		<GooglePlaceSearch
+			onSelect={(p) => usePlace({ name: p.name, address: p.address || p.name, latitude: p.latitude, longitude: p.longitude, googlePlaceId: p.googlePlaceId })}
+		/>
+		<p class="mu xs">Search powered by Google</p>
+		{#if ready}
+			<button class="btn" type="button" disabled={saving} onclick={() => usePlace({ name: data.prefill.name, address: data.prefill.address || data.prefill.name, latitude: data.prefill.latitude, longitude: data.prefill.longitude, mapboxId: data.prefill.mapboxId || null, googlePlaceId: data.prefill.googlePlaceId || null })}>
+				Use {data.prefill.name}
+			</button>
+		{/if}
+		<div class="grp">
+			{#each data.places as p (p.id)}
+				<a class="lrow" data-testid="cafe-pick" href="{resolve('/post')}?place={p.id}">
+					<span class="ci"><Icon name="coffee" size={20} /></span>
+					<div class="lm"><b>{p.name}</b><div class="l2">{miles(p.miles)}{#if p.address} · {p.address}{/if}{#if p.live} · {p.live} live{/if}</div></div>
+					<Icon name="chev" size={18} class="mu" />
+				</a>
+			{:else}
+				<p class="mu sm">No matches. Try another name, or pick one from the list.</p>
+			{/each}
+		</div>
 	</div>
 </div>
+
+<style>
+	.where { max-width: 440px; margin: 0 auto; }
+	form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+	input { font: inherit; padding: 10px 12px; border: 1px solid var(--n200); border-radius: 10px; background: var(--n0); color: inherit; }
+	@media (min-width: 900px) {
+		.where { margin-top: 8vh; border: 1px solid var(--n200); border-radius: 16px; box-shadow: var(--sh2); background: var(--n0); }
+	}
+</style>

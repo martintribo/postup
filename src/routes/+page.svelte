@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Home (mockup #home): one URL, Live (map) and Building (projects). The mode sticks for this visit. */
+	/** Home (mockup #home, #empty-area, #quiet, #home-overlay-alt). One URL. */
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -7,39 +7,31 @@
 	import Map from '$lib/components/Map.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
-	import { enhance } from '$app/forms';
 	import Welcome from '$lib/components/ui/Welcome.svelte';
-	import ProjectCard from '$lib/components/ui/ProjectCard.svelte';
+	import UpdateRow from '$lib/components/ui/UpdateRow.svelte';
+	import { setLocation } from '$lib/api/client';
+	import { chooseHome } from '$lib/browse/choose';
+	import type { Post } from '$lib/server/db/schema';
 
 	let { data } = $props();
 	let mounted = $state(false);
-	let setLocationForm: HTMLFormElement | undefined;
-	let lat = $state(''), lng = $state('');
-	function grabForm(node: HTMLFormElement) {
-		setLocationForm = node;
-	}
+	const home = $derived(data.home);
+	const kind = $derived(home ? chooseHome(home.live.length, home.lately.length) : 'empty');
+	const view = $derived(page.url.searchParams.get('view'));
+	const area = $derived(home ? home.location.city || home.areaName : '');
+	const newest = $derived(home?.live[0] ?? null);
+	const me = $derived(page.data.user ?? null);
 
-	const projectName = $derived(Object.fromEntries((data.projects ?? []).map((p) => [p.id, p.name])) as Record<number, string>);
-	const live = $derived(
-		(data.posts ?? []).map((p) => {
-			const who = (p.userId && data.people?.[p.userId]) || { name: p.name, avatarUrl: null };
-			const end = p.endsAt ? new Date(p.endsAt) : new Date(new Date(p.startTime).getTime() + p.hours * 3600e3);
-			return { id: p.id, who, cafe: p.location, placeId: p.placeId, project: p.projectId ? projectName[p.projectId] : null, projectId: p.projectId, till: till(end) };
-		})
-	);
-	const newest = $derived(live[0]);
-	const area = $derived(data.location.city || data.areaName);
-
-	// Null until the user picks a mode or this visit locks the default. A later live postup must not flip the page.
 	let picked = $state<'live' | 'building' | null>(null);
 	const mode = $derived.by((): 'live' | 'building' => {
 		if (picked) return picked;
 		const q = page.url.searchParams.get('mode');
 		if (q === 'live' || q === 'building') return q;
-		return live.length ? 'live' : 'building';
+		return kind === 'live' ? 'live' : 'building';
 	});
 
-	function till(d: Date) {
+	function till(iso: string) {
+		const d = new Date(iso);
 		return d.toLocaleTimeString([], { hour: 'numeric', minute: d.getMinutes() ? '2-digit' : undefined }).replace(' ', '').toLowerCase();
 	}
 	function firstName(name: string) {
@@ -49,39 +41,115 @@
 		picked = next;
 		const url = new URL(page.url);
 		url.searchParams.set('mode', next);
+		url.searchParams.delete('view');
 		history.replaceState(history.state, '', `${url.pathname}${url.search}`);
-	}
-	function locate() {
-		navigator.geolocation?.getCurrentPosition((pos) => {
-			lat = String(pos.coords.latitude);
-			lng = String(pos.coords.longitude);
-			queueMicrotask(() => setLocationForm?.requestSubmit());
-		});
 	}
 	onMount(() => {
 		mounted = true;
-		if (picked === null) picked = mode;
-		if (data.locationSource !== 'precise' && navigator.geolocation) locate();
-		const id = setInterval(() => {
-			if (mode === 'building' && document.visibilityState === 'visible') invalidateAll();
-		}, 20000);
-		return () => clearInterval(id);
+		if (!home || home.locationSource === 'precise' || !navigator.geolocation) return;
+		navigator.geolocation.getCurrentPosition(async (pos) => {
+			await setLocation(pos.coords.latitude, pos.coords.longitude).catch(() => undefined);
+			invalidateAll();
+		});
 	});
 </script>
 
 {#snippet modeSwitch(which: string)}
 	<div class="hsw hsw-{which}" role="tablist" aria-label="Home mode">
-		<button type="button" role="tab" aria-selected={mode === 'live'} class:on={mode === 'live'} onclick={() => setMode('live')}>Live</button>
-		<button type="button" role="tab" aria-selected={mode === 'building'} class:on={mode === 'building'} onclick={() => setMode('building')}>Building</button>
+		<button type="button" role="tab" aria-selected={mode === 'live'} class={{ on: mode === 'live' }} onclick={() => setMode('live')}>Live</button>
+		<button type="button" role="tab" aria-selected={mode === 'building'} class={{ on: mode === 'building' }} onclick={() => setMode('building')}>Building</button>
 	</div>
 {/snippet}
 
-<form {@attach grabForm} method="POST" action="?/setLocation" use:enhance hidden>
-	<input type="hidden" name="latitude" value={lat} />
-	<input type="hidden" name="longitude" value={lng} />
-</form>
+{#snippet updates(rows: NonNullable<typeof home>['updates'])}
+	{#each rows as row (row.id)}
+		<UpdateRow pitch={row.pitch} meta={row.meta} href={row.href} />
+	{/each}
+{/snippet}
 
-{#if mode === 'building'}
+{#snippet weekRows()}
+	{#if home && home.week.length}
+		<div class="grp hwk">
+			<h3 class="sh">This week</h3>
+			{#each home.week as c (c.id)}
+				<a class="lrow" data-testid="week-cafe" href={resolve('/places/[id]', { id: String(c.id) })}>
+					<span class="ci"><Icon name="coffee" size={20} /></span>
+					<div class="lm">
+						<b>{c.name}</b>
+						<div class="l2"><span class="stk">{#each c.who as w, i (i)}<Av name={w} size={20} />{/each}</span> {c.n} {c.n === 1 ? 'postup' : 'postups'}</div>
+					</div>
+					<Icon name="chev" size={18} class="mu" />
+				</a>
+			{/each}
+		</div>
+	{/if}
+{/snippet}
+
+{#if data.offline}
+	<div class="offl" role="status" data-testid="offline"><Icon name="wifi" size={16} /><span>You're offline · showing what we had</span><a class="lnk sm" href="/" onclick={(e) => { e.preventDefault(); invalidateAll(); }}>Retry</a></div>
+{/if}
+
+{#if !home}
+	<div class="pad" data-testid="offline"><h1>You're offline</h1><p class="mu">The home screen needs a connection the first time.</p><button class="btn" type="button" onclick={() => invalidateAll()}>Retry</button></div>
+{:else if view === 'quiet'}
+	<div class="home" data-testid="quiet-map">
+		<div class="map hmap">
+			{#if mounted}
+				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={[] as Post[]} chrome={false} showPlaces={false} />
+			{/if}
+			<div class="mtop">
+				<a class="ib fl" href="/" aria-label="Back"><Icon name="back" size={20} /></a>
+				<span class="area-chip"><Icon name="pin" size={16} /> {area}</span>
+			</div>
+		</div>
+		<section class="sheet-p livep">
+			<span class="grab"></span>
+			<div class="sp-h"><h2>This week</h2><a class="lnk sm" href={resolve('/nearby')}>List</a></div>
+			{@render weekRows()}
+			<a class="btn" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
+		</section>
+	</div>
+{:else if view === 'overlay'}
+	<div class="home" data-testid="home-overlay-alt">
+		<div class="map hmap dim">
+			{#if mounted}
+				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins as unknown as Post[]} chrome={false} showPlaces={false} />
+			{/if}
+		</div>
+		<section class="sheet-p livep">
+			<div class="hbh"><h1>What people are building</h1><a class="lnk sm" href={resolve('/projects')}>See all projects</a></div>
+			{@render updates(home.updates)}
+			<a class="btn lg hpost" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
+			<a class="lnk sm" href="/?mode=live">Show map</a>
+		</section>
+	</div>
+{:else if kind === 'empty'}
+	<div class="home-building" data-testid="empty-area">
+		<header class="nb hnb">
+			<b class="brand2"><Icon name="coffee" size={16} /> postup</b>
+			<span class="nr">
+				{#if me}<a class="ib" href={resolve('/me')} aria-label="Profile"><Av name={me.displayName || me.username} src={me.avatarUrl} size={30} /></a>{/if}
+			</span>
+		</header>
+		<div class="pad hbld">
+			<h1>Nobody's posted up near {area} yet</h1>
+			<div class="hbh">
+				<h2>What people are building</h2>
+				<a class="lnk sm" href={resolve('/projects')}>See all projects</a>
+			</div>
+			{#if home.updates.length}
+				{@render updates(home.updates)}
+			{:else}
+				<p class="mu sm">Projects from around the city show up here.</p>
+			{/if}
+			<a class="btn sec hall" href={resolve('/projects')}><Icon name="folder" size={18} /> See all projects</a>
+			<div class="hinv">
+				<h2>Working nearby today?</h2>
+				<a class="btn lg hpost" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
+			</div>
+		</div>
+	</div>
+{:else if mode === 'building'}
 	<div class="home-building" data-testid="home-building">
 		<header class="nb hnb">
 			<b class="brand2"><Icon name="coffee" size={16} /> postup</b>
@@ -89,76 +157,74 @@
 			<span class="nr"></span>
 		</header>
 		<div class="pad hbld">
-			{#if newest}
+			{#if kind === 'live' && newest}
 				<div class="hban" data-testid="live-banner">
 					<span class="dot"></span>
-					<span class="who"><Av name={newest.who.name} src={newest.who.avatarUrl} size={22} /> <b>{firstName(newest.who.name)}</b> just posted up nearby</span>
+					<span class="who"><Av name={newest.name} src={newest.avatarUrl} size={22} /> <b>{firstName(newest.name)}</b> just posted up nearby</span>
 					<button type="button" class="lnk sm" onclick={() => setMode('live')}>See map</button>
 				</div>
 			{/if}
 			<Welcome id="home" text="Post up at a cafe. See who's working nearby." />
-			<div class="hbh">
-				<h1>What people are building</h1>
-				<a class="lnk sm" href={resolve('/projects')}>See all projects</a>
-			</div>
-			{#if data.projectCards?.length}
-				<div class="hpg">
-					{#each data.projectCards as c (c.id)}<ProjectCard {c} />{/each}
-				</div>
-			{:else}
-				<div class="estate"><h2>Be the first here</h2><p class="mu">Post up at a cafe or share what you're building, and people nearby will see it.</p></div>
-			{/if}
-			<a class="btn sec hall" href={resolve('/projects')}><Icon name="folder" size={18} /> See all projects</a>
-			<a class="btn lg hpost" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
-			{#if data.week?.length}
-				<div class="grp hwk">
-					<h3 class="sh">This week</h3>
-					{#each data.week as c (c.id)}
-						<a class="lrow" href={resolve('/places/[id]', { id: String(c.id) })}>
-							<span class="ci"><Icon name="coffee" size={20} /></span>
+			{#if kind === 'lately'}
+				<div class="sp-h"><h2>Lately around here</h2><a class="lnk sm" href={resolve('/nearby')}>See all on Nearby</a></div>
+				<div class="grp">
+					{#each home.lately as row (row.id)}
+						<a class="lrow" href={row.username ? resolve('/u/[username]', { username: row.username }) : resolve('/postups/[id]', { id: String(row.id) })}>
+							<Av name={row.who} src={row.avatarUrl} size={44} />
 							<div class="lm">
-								<b>{c.name}</b>
-								<div class="l2"><span class="stk">{#each c.who ?? [] as w, i (i)}<Av name={w} size={20} />{/each}</span> {c.n} {c.n === 1 ? 'postup' : 'postups'}</div>
+								<b>{row.who} posted up at {row.cafe}</b>
+								<div class="l2">{row.when}{#if row.projectName} · {row.projectName}{/if}{#if row.joined} · {row.joined} joined{/if}</div>
 							</div>
 							<Icon name="chev" size={18} class="mu" />
 						</a>
 					{/each}
 				</div>
 			{/if}
+			<div class="hbh">
+				<h1>What people are building</h1>
+				<a class="lnk sm" href={resolve('/projects')}>See all projects</a>
+			</div>
+			{#if home.updates.length}
+				{@render updates(home.updates)}
+			{:else}
+				<div class="estate"><h2>Be the first here</h2><p class="mu">Post up at a cafe or share what you're building, and people nearby will see it.</p></div>
+			{/if}
+			<a class="btn sec hall" href={resolve('/projects')}><Icon name="folder" size={18} /> See all projects</a>
+			<a class="btn lg hpost" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
+			{#if kind === 'live'}{@render weekRows()}{/if}
 		</div>
 	</div>
 {:else}
 	<div class="home" data-testid="home">
 		<div class="map hmap">
 			{#if mounted}
-				<Map latitude={data.location.latitude} longitude={data.location.longitude} city={data.location.city} country={data.location.country} posts={data.posts} chrome={false} />
+				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins as unknown as Post[]} chrome={false} />
 			{/if}
 			<div class="mtop">
 				<span class="brand hbr"><Icon name="coffee" size={16} /> postup</span>
 				{@render modeSwitch('ph')}
 				<span class="area-chip"><Icon name="pin" size={16} /> {area}</span>
-				<button class="ib fl" onclick={locate} aria-label="Locate me"><Icon name="locate" size={20} /></button>
+				<a class="ib fl" href="/?view=quiet" aria-label="Locate"><Icon name="locate" size={20} /></a>
 			</div>
 		</div>
-
 		<section class="sheet-p livep" data-testid="live-now">
 			<span class="grab"></span>
 			{@render modeSwitch('dk')}
-			{#if data.myLive}
-				<a class="lrow you-live" data-testid="live-bar" href={resolve('/postups/[id]', { id: String(data.myLive.id) })}>
+			{#if home.myLive}
+				<a class="lrow you-live" data-testid="live-bar" href={resolve('/postups/[id]', { id: String(home.myLive.id) })}>
 					<span class="ci"><span class="dot"></span></span>
-					<div class="lm"><b>You're live</b><div class="l2">{data.myLive.activity}</div></div>
+					<div class="lm"><b>You're live</b><div class="l2">{home.myLive.activity}</div></div>
 					<Icon name="chev" size={18} class="mu" />
 				</a>
 			{/if}
-			{#if live.length}
-				<div class="sp-h"><h2>Live now</h2><span class="mu sm">{live.length} nearby</span></div>
-				{#each live as p (p.id)}
+			{#if home.live.length}
+				<div class="sp-h"><h2>Live now</h2><span class="mu sm">{home.live.length} nearby</span></div>
+				{#each home.live as p (p.id)}
 					<a class="lrow" href={resolve('/postups/[id]', { id: String(p.id) })}>
-						<Av name={p.who.name} src={p.who.avatarUrl} size={44} />
+						<Av name={p.name} src={p.avatarUrl} size={44} />
 						<div class="lm">
-							<div class="l1"><b>{p.who.name}</b><span class="dot"></span><span class="ok">Live</span></div>
-							<div class="l2">{p.cafe} · till {p.till}</div>
+							<div class="l1"><b>{p.name}</b><span class="dot"></span><span class="ok">Live</span></div>
+							<div class="l2">{p.cafe} · till {till(p.endsAt)}</div>
 							{#if p.project}<span class="tag">{p.project}</span>{/if}
 						</div>
 						<Icon name="chev" size={18} class="mu" />
@@ -171,19 +237,11 @@
 					<a class="btn" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
 				</div>
 			{/if}
-			{#if data.week?.length}
-				<div class="sp-h" style="margin-top:12px"><h3>This week</h3></div>
-				{#each data.week as c (c.id)}
-					<a class="lrow" href={resolve('/places/[id]', { id: String(c.id) })}>
-						<span class="ci"><Icon name="coffee" size={20} /></span>
-						<div class="lm">
-							<b>{c.name}</b>
-							<div class="l2"><span class="stk">{#each c.who ?? [] as w, i (i)}<Av name={w} size={20} />{/each}</span> {c.n} {c.n === 1 ? 'postup' : 'postups'}</div>
-						</div>
-						<Icon name="chev" size={18} class="mu" />
-					</a>
-				{/each}
-			{/if}
+			{@render weekRows()}
 		</section>
 	</div>
 {/if}
+
+<style>
+	.dim { filter: saturate(0.7) brightness(0.85); }
+</style>

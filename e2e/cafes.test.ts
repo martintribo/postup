@@ -7,17 +7,15 @@ test('posting up at a Google place stores place, end time and owner', async ({ p
 	const uid = `cafe-${Date.now()}`;
 	await page.goto(`/auth/mock?id=${uid}&name=Cafe%20Tester`);
 	const gid = `ChIJtest${Date.now()}`;
-	const fd = new URLSearchParams({
-		activity: 'Star Fox 64 mod',
-		location: 'Bean Theory',
-		latitude: '33.976',
-		longitude: '-118.417',
-		hours: '3',
-		googlePlaceId: gid
-	});
-	const r = await page.request.post('/?/create', {
-		headers: { 'content-type': 'application/x-www-form-urlencoded', origin: new URL(page.url()).origin },
-		data: fd.toString()
+	const r = await page.request.post('/api/postups', {
+		data: {
+			activity: 'Star Fox 64 mod',
+			placeName: 'Bean Theory',
+			latitude: 33.976,
+			longitude: -118.417,
+			until: '3h',
+			googlePlaceId: gid
+		}
 	});
 	expect(r.ok()).toBeTruthy();
 	const [pl] = await sql`select id from place where google_place_id=${gid}`;

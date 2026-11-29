@@ -7,7 +7,10 @@ test('profile, follow, settings and account deletion', async ({ page, browser })
 	const t = Date.now();
 	await page.goto(`/auth/mock?id=prof-${t}&name=Prof%20Ile`);
 	const origin = new URL(page.url()).origin;
-	await page.request.post('/?/create', { headers: { 'content-type': 'application/x-www-form-urlencoded', origin }, data: new URLSearchParams({ activity: `prof-${t}`, location: 'Bean Theory', latitude: '33.976', longitude: '-118.417', hours: '2' }).toString() });
+	const created = await page.request.post('/api/postups', {
+		data: { activity: `prof-${t}`, placeName: 'Bean Theory', latitude: 33.976, longitude: -118.417, until: '2h' }
+	});
+	expect(created.ok()).toBeTruthy();
 
 	await page.goto('/me');
 	await expect(page).toHaveURL(/\/u\//);

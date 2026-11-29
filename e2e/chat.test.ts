@@ -7,10 +7,10 @@ test('group chat: members talk live, strangers blocked, read-only after end, clo
 	const t = Date.now();
 	await page.goto(`/auth/mock?id=co-${t}&name=Chat%20Owner`);
 	const origin = new URL(page.url()).origin;
-	await page.request.post('/?/create', {
-		headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
-		data: new URLSearchParams({ activity: `chat-${t}`, location: 'Bean Theory', latitude: '33.976', longitude: '-118.417', hours: '2' }).toString()
+	const created = await page.request.post('/api/postups', {
+		data: { activity: `chat-${t}`, placeName: 'Bean Theory', latitude: 33.976, longitude: -118.417, until: '2h' }
 	});
+	expect(created.ok()).toBeTruthy();
 	const [p] = await sql`select id from post where activity=${'chat-' + t}`;
 
 	const jctx = await browser.newContext();
