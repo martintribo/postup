@@ -60,7 +60,7 @@
 			<a class="btn lg" href="/post"><Icon name="plus" size={18} /> Post up</a>
 		{:else}
 			<div class="hero">
-				<h1>Good things happen at cafes</h1>
+				<h1>Nearby this week</h1>
 				{#if data.anyLive}
 					<p class="mu"><span class="stk">{#each who as w, i (i)}<Av name={w} size={24} />{/each}</span> {data.weekCount} {data.weekCount === 1 ? 'postup' : 'postups'} nearby this week</p>
 				{:else}

@@ -64,11 +64,23 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 	const areaName = location.city || (locationSource === 'precise' ? 'Near you' : config.launchArea.name);
 	const dist = milesSql(lat, lng, sql`${post.latitude}`, sql`${post.longitude}`);
 
-	const rows = await db
+	let rows = await db
 		.select()
 		.from(post)
 		.where(and(liveCondition, sql`${dist} <= ${LIVE_RADIUS_MI}`))
 		.orderBy(desc(post.createdAt));
+	// A live postup outside this center still belongs on Home. The empty screen must not hide it.
+	let ownLive: (typeof rows)[number] | undefined;
+	if (viewerId) {
+		const [own] = await db
+			.select()
+			.from(post)
+			.where(and(eq(post.userId, viewerId), liveCondition))
+			.orderBy(desc(post.startTime))
+			.limit(1);
+		ownLive = own;
+		if (own && !rows.some((row) => row.id === own.id)) rows = [...rows, own];
+	}
 	const blocked = await blockedSet(viewerId);
 	const safe = await sanitizePosts(rows.filter((r) => !r.userId || !blocked.has(r.userId)), viewerId);
 
@@ -132,10 +144,6 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 
 	const cards = (await listProjectCards('all', viewerId, { lat, lng })).slice(0, 3);
 	const updates = cards.map((c) => updateRow(c, areaName));
-	const [myLive] = event.locals.user
-		? await db.select({ id: post.id, activity: post.activity }).from(post).where(and(eq(post.userId, event.locals.user.id), liveCondition)).orderBy(desc(post.startTime)).limit(1)
-		: [];
-
 	return {
 		areaName,
 		location: { latitude: lat, longitude: lng, city: location.city, country: location.country },
@@ -144,7 +152,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 		lately,
 		updates,
 		week: await weekCafes(lat, lng, 5),
-		myLive: myLive ?? null,
+		myLive: ownLive ? { id: ownLive.id, activity: ownLive.activity } : null,
 		pins
 	};
 }

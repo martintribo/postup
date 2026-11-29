@@ -11,6 +11,11 @@
 		area = ''
 	}: { items: FeedItem[]; weekCount: number; onPostUp: () => void; onOpenMap: () => void; area?: string } = $props();
 	const anyLive = $derived(items.some((i) => i.kind === 'postup' && i.live));
+	const subtitle = $derived(
+		[area ? `Near ${area}` : '', weekCount ? `${weekCount} postup${weekCount === 1 ? '' : 's'} this week` : '']
+			.filter(Boolean)
+			.join(' · ')
+	);
 
 	let showWelcome = $state(false);
 	onMount(() => {
@@ -35,7 +40,7 @@
 	<header class="pu-feed-head">
 		<div>
 			<h2>Nearby</h2>
-			<p class="pu-muted">{area ? `Near ${area} · ` : ''}Good things happen at cafes{weekCount ? ` · ${weekCount} postup${weekCount === 1 ? '' : 's'} this week` : ''}</p>
+			<p class="pu-muted">{subtitle}</p>
 		</div>
 		{#if anyLive}<button type="button" class="pu-link" onclick={onOpenMap} data-testid="open-map">Open map</button>{/if}
 	</header>
