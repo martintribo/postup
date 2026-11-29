@@ -4,6 +4,15 @@
  */
 import { browser } from '$app/environment';
 import { API_ORIGIN, rewriteApiUrl } from './native-api';
+import {
+	classifySignInError,
+	exchangeNativeSession,
+	readNativeIdToken,
+	type NativeProvider,
+	type NativeSignInResult
+} from './native-signin';
+
+export type { NativeSignInResult } from './native-signin';
 
 const PATCHED = '__postupApiRewrite';
 
@@ -63,6 +72,68 @@ export async function currentPosition(): Promise<{ latitude: number; longitude: 
 	}
 	if (!browser || !navigator.geolocation) return null;
 	return new Promise((res) => navigator.geolocation.getCurrentPosition((p) => res({ latitude: p.coords.latitude, longitude: p.coords.longitude }), () => res(null), { timeout: 10000 }));
+}
+
+type SignInPlugin = {
+	authorize?: (options?: { scopes?: string }) => Promise<unknown>;
+	signIn?: () => Promise<unknown>;
+};
+
+type CapacitorBridge = {
+	isPluginAvailable?: (name: string) => boolean;
+	registerPlugin?: (name: string) => SignInPlugin;
+	Plugins?: Record<string, SignInPlugin | undefined>;
+};
+
+const SIGN_IN_PLUGIN: Record<NativeProvider, string> = {
+	apple: 'SignInWithApple',
+	google: 'GoogleAuth'
+};
+
+/**
+ * Native Apple or Google sign-in, then POST /api/auth/native.
+ * The webview keeps the httpOnly auth-session cookie through CapacitorCookies.
+ * No Apple or Google plugin is bundled. `web` and `unavailable` mean the caller
+ * should keep the /auth/:provider redirect.
+ */
+export async function signInWithProvider(provider: NativeProvider): Promise<NativeSignInResult> {
+	installApiRewrite();
+	if (provider !== 'apple' && provider !== 'google') {
+		return { ok: false, reason: 'error', message: 'provider must be apple or google' };
+	}
+	if (!isNative()) return { ok: false, reason: 'web' };
+	const creds = await requestProviderToken(provider);
+	if (!creds.ok) return creds;
+	return exchangeNativeSession(provider, creds);
+}
+
+async function requestProviderToken(
+	provider: NativeProvider
+): Promise<
+	{ ok: true; idToken: string; name?: string } | Exclude<NativeSignInResult, { ok: true }>
+> {
+	const cap = (window as unknown as { Capacitor?: CapacitorBridge }).Capacitor;
+	const pluginName = SIGN_IN_PLUGIN[provider];
+	if (!cap?.isPluginAvailable?.(pluginName)) return { ok: false, reason: 'unavailable' };
+	const plugin = cap.Plugins?.[pluginName] ?? cap.registerPlugin?.(pluginName);
+	const invoke = provider === 'apple' ? plugin?.authorize : plugin?.signIn;
+	if (!invoke) return { ok: false, reason: 'unavailable' };
+	try {
+		const raw =
+			provider === 'apple'
+				? await plugin?.authorize?.({ scopes: 'email name' })
+				: await plugin?.signIn?.();
+		const creds = readNativeIdToken(provider, raw);
+		if (!creds)
+			return {
+				ok: false,
+				reason: 'error',
+				message: 'The sign-in plugin did not return an ID token.'
+			};
+		return { ok: true, idToken: creds.idToken, ...(creds.name ? { name: creds.name } : {}) };
+	} catch (error) {
+		return classifySignInError(error);
+	}
 }
 
 /** Deep links: universal/app links for /p/* and /projects/* open in-app. */

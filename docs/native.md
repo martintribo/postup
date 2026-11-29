@@ -70,6 +70,10 @@ Bundled mode uses cookies, not a bearer token.
 
 The webview origin is local, so a browser would not send a Lax cookie to `https://postup.now`. Bundled mode turns on `CapacitorHttp` and `CapacitorCookies`. `src/lib/native.ts` rewrites same-origin `/api` and `/auth` fetches to `VITE_API_ORIGIN` and sends cookies. Page navigations stay on the device. Remote mode does not enable those plugins, because the webview is already on `postup.now`.
 
+`signInWithProvider('apple' | 'google')` in `$lib/native` is the login hook for the shell. On the website it returns `{ ok: false, reason: 'web' }` and does not call the API, so Apple and Google stay on `/auth/:provider`. Inside Capacitor it looks up `SignInWithApple.authorize` or `GoogleAuth.signIn` only when `Capacitor.isPluginAvailable` says that plugin is in the binary. Those packages are not installed. A missing plugin returns `{ ok: false, reason: 'unavailable' }`, and the login screen should use the same `/auth/:provider` redirect. A relative `/auth/...` navigation is not rewritten; only `fetch` is. The hosted fallback is `https://postup.now/auth/:provider`.
+
+When a plugin returns an ID token, the function POSTs `{ provider, idToken, name }` to `/api/auth/native` with credentials. Success is `{ ok: true, expiresAt }`. The cookie is set by that response. A closed sheet is `{ ok: false, reason: 'cancelled' }`. Anything else is `reason: 'error'` with `message`. Password login is a separate `POST /api/auth/password` and is not part of this function.
+
 Server form actions (`?/photo` and the rest) still post to the local shell. They start working when those screens call `/api` instead.
 
 ## Android
@@ -141,7 +145,7 @@ iOS has no plist string for the notification permission prompt. The system dialo
 
 Universal Links only resolve after `APPLE_TEAM_ID` is set. `/.well-known/apple-app-site-association` returns no app id without `APPLE_TEAM_ID` and `APPLE_BUNDLE_ID`. The Apple Developer portal also has to enable Associated Domains and Push Notifications on the app id, and a provisioning profile has to include them. Nothing is signed here. `aps-environment` stays `development` until a release profile needs `production`.
 
-dev-vm cannot build this. `tailscale status` shows `mainbookair` (macOS) active and `macs-macbook-air` offline for 33 days. Martin approved a build on mainbookair, but SSH to it was not open yet. Do not start that build until the PM says the machine is reachable. Do not create an Apple account or buy a certificate.
+dev-vm cannot build this. On 2026-11-29 Martin put iOS on hold. Testing is the website until the PM says otherwise. Do not SSH to mainbookair. Do not create an Apple account or buy a certificate.
 
 ## Config that exists vs config that is missing
 
@@ -156,6 +160,7 @@ Missing, and not invented here:
 - `google-services.json` (Firebase Android app)
 - `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`
 - `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`
+- Sign in with Apple and Google Capacitor plugins (`SignInWithApple`, `GoogleAuth`). `signInWithProvider` returns `unavailable` until they are in the binary
 - `APPLE_TEAM_ID`, an APNs key, a distribution certificate, and a provisioning profile
 - `ANDROID_CERT_SHA256` in the server environment
 - An iOS build, and any on-device check of install, launch, deep link, location, or push
