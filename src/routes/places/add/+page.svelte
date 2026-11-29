@@ -9,19 +9,32 @@
 	let { data } = $props();
 	let saving = $state(false);
 	let edited = $state<string | null>(null);
-	const q = $derived(edited ?? data.prefill.name);
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	const q = $derived(edited ?? (data.q || data.prefill.name));
 	const ready = $derived(Number.isFinite(data.prefill.latitude) && Number.isFinite(data.prefill.longitude) && !!data.prefill.name);
 
 	function miles(n: number) {
 		if (n < 0.1) return 'Here';
 		return `${n < 10 ? n.toFixed(1) : Math.round(n)} mi`;
 	}
+	function applySearch(value: string) {
+		const params = new URLSearchParams(location.search);
+		const next = value.trim();
+		if ((params.get('q') || '') === next) return;
+		if (next) params.set('q', next);
+		else params.delete('q');
+		goto(`${resolve('/places/add')}?${params}`, { replace: true, keepFocus: true, noScroll: true });
+	}
+	function onType(e: Event) {
+		const value = (e.currentTarget as HTMLInputElement).value;
+		edited = value;
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => applySearch(value), 250);
+	}
 	function search(e: SubmitEvent) {
 		e.preventDefault();
-		const params = new URLSearchParams(location.search);
-		if (q.trim()) params.set('q', q.trim());
-		else params.delete('q');
-		goto(`${resolve('/places/add')}?${params}`);
+		clearTimeout(searchTimer);
+		applySearch(q);
 	}
 	async function usePlace(input: { name: string; address: string; latitude: number; longitude: number; mapboxId?: string | null; googlePlaceId?: string | null }) {
 		saving = true;
@@ -39,7 +52,7 @@
 	<div class="pad">
 		<form onsubmit={search}>
 			<label class="mu sm" for="q">Search cafes</label>
-			<input id="q" name="q" value={q} oninput={(e) => (edited = e.currentTarget.value)} placeholder="Cafe name" autocomplete="off" />
+			<input id="q" name="q" value={q} oninput={onType} placeholder="Cafe name" autocomplete="off" />
 		</form>
 		<GooglePlaceSearch
 			onSelect={(p) => usePlace({ name: p.name, address: p.address || p.name, latitude: p.latitude, longitude: p.longitude, googlePlaceId: p.googlePlaceId })}

@@ -3,18 +3,15 @@ import * as auth from '$lib/server/auth';
 import { guessLocation } from '$lib/server/guess-location';
 import { env as privateEnv } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
+import { readReverseGeocode, type ReverseGeocodeResult } from '$lib/server/geocode';
+
+export type { ReverseGeocodeResult };
 
 export interface GeoLocation {
 	latitude: number;
 	longitude: number;
 	city?: string;
 	country?: string;
-}
-
-export interface ReverseGeocodeResult {
-	neighborhood?: string;
-	locality?: string;
-	district?: string;
 }
 
 export async function getLocationFromIP(ip: string): Promise<GeoLocation | null> {
@@ -68,21 +65,7 @@ export async function reverseGeocode(latitude: number, longitude: number): Promi
 		const response = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params.toString()}`);
 		if (!response.ok) throw new Error(`Mapbox API error: ${response.status}`);
 
-		const data = await response.json();
-		const features = data.features || [];
-		const result: ReverseGeocodeResult = {};
-
-		if (features.length > 0) {
-			const context = features[0].properties?.context || features[0].context || [];
-			if (Array.isArray(context)) {
-				for (const ctx of context) {
-					if (ctx.id?.startsWith('neighborhood.')) result.neighborhood = ctx.text;
-					else if (ctx.id?.startsWith('locality.')) result.locality = ctx.text;
-					else if (ctx.id?.startsWith('district.')) result.district = ctx.text;
-				}
-			}
-		}
-		return result;
+		return readReverseGeocode(await response.json());
 	} catch (error) {
 		console.error('Error reverse geocoding:', error);
 		return {};

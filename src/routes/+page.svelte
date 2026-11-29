@@ -15,6 +15,7 @@
 
 	let { data } = $props();
 	let mounted = $state(false);
+	let locating = $state(false);
 	const home = $derived(data.home);
 	const kind = $derived(home ? chooseHome(home.live.length, home.lately.length) : 'empty');
 	const view = $derived(page.url.searchParams.get('view'));
@@ -45,12 +46,22 @@
 		history.replaceState(history.state, '', `${url.pathname}${url.search}`);
 	}
 	onMount(() => {
+		// The map fetches nearby places once, on mount. Wait for a granted fix so that fetch is not the launch area.
+		const ask = !!home && home.locationSource !== 'precise' && !!navigator.geolocation;
+		if (ask) locating = true;
 		mounted = true;
-		if (!home || home.locationSource === 'precise' || !navigator.geolocation) return;
-		navigator.geolocation.getCurrentPosition(async (pos) => {
-			await setLocation(pos.coords.latitude, pos.coords.longitude).catch(() => undefined);
-			invalidateAll();
-		});
+		if (!ask) return;
+		navigator.geolocation.getCurrentPosition(
+			async (pos) => {
+				await setLocation(pos.coords.latitude, pos.coords.longitude).catch(() => undefined);
+				await invalidateAll();
+				locating = false;
+			},
+			() => {
+				locating = false;
+			},
+			{ maximumAge: 60_000, timeout: 8_000 }
+		);
 	});
 </script>
 
@@ -86,7 +97,7 @@
 {/snippet}
 
 {#if data.offline}
-	<div class="offl" role="status" data-testid="offline"><Icon name="wifi" size={16} /><span>You're offline · showing what we had</span><a class="lnk sm" href="/" onclick={(e) => { e.preventDefault(); invalidateAll(); }}>Retry</a></div>
+	<div class="offl" role="status" data-testid="offline"><Icon name="wifi" size={16} /><span>You're offline · showing what we had</span><a class="lnk sm" href={resolve('/')} onclick={(e) => { e.preventDefault(); invalidateAll(); }}>Retry</a></div>
 {/if}
 
 {#if !home}
@@ -94,11 +105,11 @@
 {:else if view === 'quiet'}
 	<div class="home" data-testid="quiet-map">
 		<div class="map hmap">
-			{#if mounted}
+			{#if mounted && !locating}
 				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={[] as Post[]} chrome={false} showPlaces={false} />
 			{/if}
 			<div class="mtop">
-				<a class="ib fl" href="/" aria-label="Back"><Icon name="back" size={20} /></a>
+				<a class="ib fl" href={resolve('/')} aria-label="Back"><Icon name="back" size={20} /></a>
 				<span class="area-chip"><Icon name="pin" size={16} /> {area}</span>
 			</div>
 		</div>
@@ -112,7 +123,7 @@
 {:else if view === 'overlay'}
 	<div class="home" data-testid="home-overlay-alt">
 		<div class="map hmap dim">
-			{#if mounted}
+			{#if mounted && !locating}
 				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins as unknown as Post[]} chrome={false} showPlaces={false} />
 			{/if}
 		</div>
@@ -120,7 +131,7 @@
 			<div class="hbh"><h1>What people are building</h1><a class="lnk sm" href={resolve('/projects')}>See all projects</a></div>
 			{@render updates(home.updates)}
 			<a class="btn lg hpost" href={resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
-			<a class="lnk sm" href="/?mode=live">Show map</a>
+			<a class="lnk sm" href="{resolve('/')}?mode=live">Show map</a>
 		</section>
 	</div>
 {:else if kind === 'empty'}
@@ -197,14 +208,14 @@
 {:else}
 	<div class="home" data-testid="home">
 		<div class="map hmap">
-			{#if mounted}
+			{#if mounted && !locating}
 				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins as unknown as Post[]} chrome={false} />
 			{/if}
 			<div class="mtop">
 				<span class="brand hbr"><Icon name="coffee" size={16} /> postup</span>
 				{@render modeSwitch('ph')}
 				<span class="area-chip"><Icon name="pin" size={16} /> {area}</span>
-				<a class="ib fl" href="/?view=quiet" aria-label="Locate"><Icon name="locate" size={20} /></a>
+				<a class="ib fl" href="{resolve('/')}?view=quiet" aria-label="Locate"><Icon name="locate" size={20} /></a>
 			</div>
 		</div>
 		<section class="sheet-p livep" data-testid="live-now">
