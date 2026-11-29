@@ -61,14 +61,29 @@ Create `rate_bucket` before the app that reads it is serving traffic. If the tab
 
 ## Staging, then merge day
 
-Martin creates a Neon branch that is not the production database, and a Vercel preview of `app/foundation` whose `DATABASE_URL` is that branch.
+Staging is `https://staging.postup.now`, a Vercel preview of `app/foundation` on the Neon branch `staging` (a copy of production). `PUBLIC_FF_PASSWORD=0` and `ADMIN_USERNAMES=martintribo` are set. Apple is unset until there is a paid Apple developer account. Google is the only sign-in.
+
+The Vercel build is `vite build`. It does not run migrations. Production will not migrate itself on deploy.
+
+`npm run db:migrate` is `drizzle-kit migrate`. It applies only the SQL files already in `drizzle/` on the commit you check out. It reads `DATABASE_URL` from the environment. Martin runs it on his own machine. Agents do not get the Neon URL.
+
+```bash
+cd <checkout of the commit that contains the migration files>
+DATABASE_URL='<Neon staging branch URL>' npm run db:migrate
+```
+
+Use the staging URL only. Do not point that command at production. Do not run `npm run db:push` against Neon.
+
+As of `6e6bbe1`, `drizzle/` contains only `0001_drop_place_photo_archive.sql`. That file drops place photo columns that production never had, so it does not create the tables this app reads. area-post's prod-to-foundation SQL is not on `origin` yet (`origin/app/migrations` does not exist). Running the command today will not make staging match the app. Wait until those files are on `app/foundation`, check out that commit, then run the command against the staging URL. After it succeeds, the preview that is already built starts working. Another push is not required for the schema change to be visible.
+
+Until that SQL is applied, a preview of this branch against the staging copy of production returns 500 on home and on most reads. Session validation selects `display_name`, `avatar_url`, and `deleted_at`. The feed selects `post.status` and `ends_at`. Those columns are not on production. Missing `rate_bucket` or `paid_cache` fails closed (429, or a skipped upstream call). A missing column on `user` or `post` does not.
 
 Set on that preview, and later on production:
 
 - `DATABASE_URL` for that environment's database only
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 - `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID` when native sign-in is tested
-- `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_BUNDLE_ID`
+- `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_BUNDLE_ID` when Apple sign-in is available. Leave them unset until then. The Apple button stays hidden, and `/auth/apple` returns 404.
 - `OAUTH_REDIRECT_ORIGIN=https://<preview-host>`
 - Google redirect `https://<preview-host>/auth/google/callback`
 - Apple return URL `https://<preview-host>/auth/apple/callback` (form post)
@@ -78,7 +93,7 @@ Set on that preview, and later on production:
 
 Do not set `OAUTH_MOCK`, `FAKE_DATA`, `AGENT_TOKEN_MAX_DAYS`, or `OPENROUTER_API_KEY`.
 
-Merge day, after Martin has signed in with Google and Apple on that preview: he merges `app/foundation` into `main`. Vercel then deploys production. Production `DATABASE_URL` stays the production branch. The migration from area-post has already been applied there. This agent does not push `main`.
+Merge day, after Martin has signed in with Google on that preview (and Apple, once those variables exist): he merges `app/foundation` into `main`. Vercel then deploys production. Production `DATABASE_URL` stays the production branch. The same migration has already been applied there, by the same command with the production URL, and only after the staging run looked right. This agent does not push `main` and does not run that command.
 
 ## Martin's decisions
 
