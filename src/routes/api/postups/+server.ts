@@ -6,7 +6,9 @@ import { db } from '$lib/server/db';
 import { place, post, project } from '$lib/server/db/schema';
 import { reverseGeocode } from '$lib/server/location';
 import { computeEndsAt, liveCondition, upsertGooglePlace } from '$lib/server/postups';
-import { saveImage } from '$lib/server/uploads';
+import { guardUpload, saveImage } from '$lib/server/uploads';
+import { requireSso } from '$lib/server/sso';
+import { rateLimit } from '$lib/server/rate-limit';
 
 /** The poster's own live postup and projects. Signed out returns empty lists. */
 export const GET: RequestHandler = async ({ locals, url }) => {
@@ -58,6 +60,8 @@ function str(v: unknown): string {
 export const POST: RequestHandler = async (event) => {
 	const user = event.locals.user;
 	if (!user) return json({ error: 'Sign in to post up' }, { status: 401 });
+	const denied = await requireSso(user.id);
+	if (denied) return denied;
 
 	const ct = event.request.headers.get('content-type') || '';
 	let raw: Record<string, unknown>;
@@ -114,6 +118,10 @@ export const POST: RequestHandler = async (event) => {
 
 	let photoUrl: string | null = null;
 	try {
+		if (photo && typeof photo !== 'string' && photo.size > 0) {
+			const blocked = await guardUpload(user.id);
+			if (blocked) return blocked;
+		}
 		photoUrl = await saveImage(photo, 'postups');
 	} catch (e) {
 		return json({ error: (e as Error).message }, { status: 400 });
@@ -137,7 +145,9 @@ export const POST: RequestHandler = async (event) => {
 		projName = p?.name ?? null;
 	}
 	const activity = activityIn || `Working on ${projName ?? 'a project'}`;
-	const geo = await reverseGeocode(latitude, longitude).catch(() => ({ neighborhood: null, locality: null, district: null }));
+	const emptyGeo = { neighborhood: null, locality: null, district: null };
+	const geoGate = await rateLimit(event, 'location.geocode');
+	const geo = geoGate.ok ? await reverseGeocode(latitude, longitude).catch(() => emptyGeo) : emptyGeo;
 	const [row] = await db
 		.insert(post)
 		.values({

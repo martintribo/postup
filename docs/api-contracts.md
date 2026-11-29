@@ -37,12 +37,12 @@ The static Capacitor build has no server loads and no form actions. New screens 
 | GET | `/api/home` | public | `HomePayload`. The handler is on the home-browse branch. |
 | GET | `/api/nearby` | public | `NearbyPayload`. The handler is on the home-browse branch. |
 | GET | `/api/places` | public | `CafePickPayload`. Optional `?q=`. The handler is on the home-browse branch. |
-| POST | `/api/places` | public | `PlaceInput`. Returns `{ id }`. The handler is on the home-browse branch. |
+| POST | `/api/places` | session | `PlaceInput`. Returns `{ id }`. SSO account required. The handler is on the home-browse branch. |
 | GET | `/api/places/:id` | public | `CafePayload`. The handler is on the home-browse branch. |
 | POST | `/api/location` | public | Body `{ latitude, longitude }`. Sets the location cookie. Returns `{ ok: true }`. The handler is on the home-browse branch. |
 | GET | `/api/feed` | public | Nearby feed when nobody is live. |
 | GET | `/api/places/nearby` | public | Cafes near a point. |
-| GET | `/api/places/refresh` | public | Refresh one Google place. |
+| GET | `/api/places/refresh` | session | Refresh one Google place. Signed-in only. |
 | POST | `/api/places/parking` | public | Parking note. |
 
 ## Postup, join, and host
@@ -80,6 +80,10 @@ The static Capacitor build has no server loads and no form actions. New screens 
 | GET | `/api/projects/agent` | public | `ProjectBoardPayload`. The handler is on the projects branch. |
 | POST | `/api/projects/:id/updates` | session | Post an update. |
 | POST | `/api/projects/:id/images` | session | Upload an image. |
+| POST | `/api/agent/projects?live=1` | agent `projects` | Create a project now, optional cover file. Without `live=1`, the same path still stages a review. |
+| POST | `/api/agent/projects/:id/cover` | agent `projects` | Set the project cover image. Live. |
+| POST | `/api/agent/projects/:id/updates` | agent `projects` or `status` | Post an update now (pitch, notes, optional image). |
+| POST | `/api/agent/projects/:id/status` | agent `status` | Stage an update for review. It does not show on Projects until accepted. |
 
 `POST /api/projects/:id/updates` body is `ProjectUpdateInput`:
 
@@ -90,6 +94,16 @@ The static Capacitor build has no server loads and no form actions. New screens 
 Response `{ update: ProjectUpdate }` with `201`. Errors are `{ error: string }`.
 
 The column is `project_status.pitch` (`varchar(60)`, nullable for rows written before this field). Lists prefer pitch, then title, then body.
+
+Agent writes use a bearer token from `POST /api/agent/tokens` (session). The body may include `scope` and `days`. With no `days`, the token lasts 1 hour. `days` is accepted only when `AGENT_TOKEN_MAX_DAYS` is set, and it cannot exceed that number. Scope `projects` can create and set a cover. Scope `projects` or `status` can post an update.
+
+`GET /api/agent/tokens` lists the signed-in user's tokens (id, scope, expiry, revoked time). The secret is not returned. `DELETE /api/agent/tokens` revokes every active token. `DELETE` with `{ "id" }` revokes that one.
+
+`POST /api/agent/projects?live=1` body matches the staged create (`name`, `type`, `shortDescription`, `description`) and may be multipart with a `cover` file. It inserts the project and returns `{ project, cover, live: true }` with `201`. Omit `live=1` and the same path still returns `202` with a pending `project_change`.
+
+`POST /api/agent/projects/:id/cover` is multipart (`cover`, `file`, or `image`). The file is stored under `static/uploads/projects` and becomes the first markdown image in the description, which the project page uses as the thumbnail.
+
+`POST /api/agent/projects/:id/updates` is JSON `{ pitch, notes?, title? }` or multipart with an `image` file. `pitch` uses `cleanPitch` (required, at most 60 characters). The image is stored under `static/uploads/updates` and embedded in the update body. Response `{ update, live: true }` with `201`. This is the path that shows on Projects without a review. `POST /api/agent/projects/:id/status` still stages a change.
 
 ## Profile and safety
 

@@ -2,22 +2,22 @@ import { json } from '@sveltejs/kit';
 import { hash, verify } from '@node-rs/argon2';
 import { encodeBase32LowerCase } from '@oslojs/encoding';
 import { eq } from 'drizzle-orm';
-import { passwordAuthEnabled } from '$lib/server/password-flag';
 import * as auth from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import * as table from '$lib/server/db/schema';
+import { passwordAuthEnabled } from '$lib/server/password-auth';
+import { rateLimit, rateLimitSubject, tooMany } from '$lib/server/rate-limit';
 import type { RequestHandler } from './$types';
 
 const ARGON2_OPTIONS = { memoryCost: 19456, timeCost: 2, outputLen: 32, parallelism: 1 } as const;
+/** Verified on a miss so a missing account takes about as long as a wrong password. Not a real login. */
+const DUMMY_HASH = '$argon2id$v=19$m=19456,t=2,p=1$mJloSZ46GcbpkXHj9qOo0g$BvMmO01Xx1/b16vIQ94vUkAsabtLo+sGPazmymxVPbI';
 
-/** Whether username/password sign-in is available in this environment. */
-export const GET: RequestHandler = async () => {
-	return json({ enabled: passwordAuthEnabled() });
-};
-
-/** Username and password sign-in for the static shell. Sets the auth-session cookie. */
+/** Username and password sign-in for the static shell. Sets the auth-session cookie. Off in production unless PUBLIC_FF_PASSWORD=1. */
 export const POST: RequestHandler = async (event) => {
 	if (!passwordAuthEnabled()) return json({ error: 'Not found' }, { status: 404 });
+	const ip = await rateLimit(event, 'auth.password');
+	if (!ip.ok) return tooMany(ip.retryAfterSec);
 	const body = (await event.request.json().catch(() => ({}))) as { username?: unknown; password?: unknown; mode?: unknown };
 	const username = body.username;
 	const password = body.password;
@@ -32,10 +32,15 @@ export const POST: RequestHandler = async (event) => {
 			{ status: 400 }
 		);
 	}
+	const byName = await rateLimitSubject('auth.password.user', username);
+	if (!byName.ok) return tooMany(byName.retryAfterSec);
 
 	if (mode === 'login') {
 		const existing = (await db.select().from(table.user).where(eq(table.user.username, username))).at(0);
-		if (!existing || !existing.passwordHash) return json({ error: 'Incorrect username or password' }, { status: 400 });
+		if (!existing || !existing.passwordHash || existing.deletedAt) {
+			await verify(DUMMY_HASH, password, ARGON2_OPTIONS);
+			return json({ error: 'Incorrect username or password' }, { status: 400 });
+		}
 		const valid = await verify(existing.passwordHash, password, ARGON2_OPTIONS);
 		if (!valid) return json({ error: 'Incorrect username or password' }, { status: 400 });
 		await startSession(event, existing.id);

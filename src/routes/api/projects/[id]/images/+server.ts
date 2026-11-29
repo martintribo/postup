@@ -52,6 +52,9 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!target) {
 		return json({ error: 'Project not found or not owned by you' }, { status: 404 });
 	}
+	const { guardUpload } = await import('$lib/server/uploads');
+	const blocked = await guardUpload(locals.user.id);
+	if (blocked) return blocked;
 
 	const form = await request.formData();
 	const file = form.get('file');

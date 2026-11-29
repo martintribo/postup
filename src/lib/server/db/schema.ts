@@ -59,6 +59,24 @@ export const place = pgTable('place', {
 	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date())
 });
 
+/** Paid-API cache. The key is a rounded location or a place id. */
+export const paidCache = pgTable('paid_cache', {
+	key: text('key').primaryKey(),
+	payload: jsonb('payload').notNull(),
+	fetchedAt: timestamp('fetched_at', { withTimezone: true, mode: 'date' }).notNull()
+});
+
+/** Daily upstream call counts. Missing table or a failed write means do not call upstream. */
+export const paidSpend = pgTable(
+	'paid_spend',
+	{
+		provider: text('provider').notNull(),
+		day: text('day').notNull(),
+		n: integer('n').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.provider, t.day] })]
+);
+
 export const placeReview = pgTable('place_review', {
 	id: serial('id').primaryKey(),
 	placeId: integer('place_id').notNull().references(() => place.id),
@@ -268,6 +286,16 @@ export const deviceToken = pgTable('device_token', {
 	platform: text('platform').notNull(), // ios | android
 	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date()),
 	lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }).$defaultFn(() => new Date())
+});
+
+/**
+ * Fixed-window request counters (auth, uploads, paid APIs).
+ * Additive. Drop the table to roll it back; nothing else references it.
+ */
+export const rateBucket = pgTable('rate_bucket', {
+	key: text('key').primaryKey(),
+	count: integer('count').notNull(),
+	windowStart: timestamp('window_start', { withTimezone: true, mode: 'date' }).notNull()
 });
 
 /** M11: follow a person or a project. */

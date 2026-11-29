@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { place, post, project } from '$lib/server/db/schema';
 import { reverseGeocode } from '$lib/server/location';
+import { rateLimit } from '$lib/server/rate-limit';
 import { nearbyPlaces } from '$lib/server/project-page';
 import { computeEndsAt } from '$lib/server/postups';
 
@@ -28,6 +29,9 @@ export const GET: RequestHandler = async (event) => {
 export const POST: RequestHandler = async (event) => {
 	const user = event.locals.user;
 	if (!user) return json({ error: 'Sign in to post up' }, { status: 401 });
+	const { requireSso } = await import('$lib/server/sso');
+	const denied = await requireSso(user.id);
+	if (denied) return denied;
 	const row = await loadProject(Number(event.params.id));
 	if (!row) return json({ error: 'Project not found' }, { status: 404 });
 
@@ -49,7 +53,11 @@ export const POST: RequestHandler = async (event) => {
 	const earlier = when === 'earlier';
 	const start = earlier ? new Date(now.getTime() - hours * 3600e3) : now;
 	const endsAt = earlier ? now : computeEndsAt(now, hours);
-	const geo = await reverseGeocode(cafe.latitude, cafe.longitude).catch(() => ({ neighborhood: null, locality: null, district: null }));
+	const emptyGeo = { neighborhood: null, locality: null, district: null };
+	const geoGate = await rateLimit(event, 'location.geocode');
+	const geo = geoGate.ok
+		? await reverseGeocode(cafe.latitude, cafe.longitude).catch(() => emptyGeo)
+		: emptyGeo;
 	const [created] = await db
 		.insert(post)
 		.values({

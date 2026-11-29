@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { post } from '$lib/server/db/schema';
 import { getPostup, ManageError } from '$lib/server/postup-manage';
-import { saveImage } from '$lib/server/uploads';
+import { guardUpload, saveImage } from '$lib/server/uploads';
 
 /** Optional spot photo after posting or while editing. Owner only, live postup only. */
 export const POST: RequestHandler = async ({ params, locals, request }) => {
@@ -15,6 +15,8 @@ export const POST: RequestHandler = async ({ params, locals, request }) => {
 		if (!p) throw new ManageError(404, 'Postup not found');
 		if (p.userId !== locals.user.id) throw new ManageError(403, 'Only the person who posted can change this');
 		if (p.state !== 'live') throw new ManageError(409, 'This postup has ended');
+		const blocked = await guardUpload(locals.user.id);
+		if (blocked) return blocked;
 		const fd = await request.formData();
 		const photoUrl = await saveImage(fd.get('photo'), 'postups');
 		if (!photoUrl) return json({ error: 'Choose a photo' }, { status: 400 });

@@ -8,6 +8,9 @@ import { project, projectStatus } from '$lib/server/db/schema';
 /** Owner posts a project update. Pitch is the list line; notes are the body. */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) return json({ error: 'Sign in required' }, { status: 401 });
+	const { requireSso } = await import('$lib/server/sso');
+	const denied = await requireSso(locals.user.id);
+	if (denied) return denied;
 	const id = Number(params.id);
 	if (!Number.isInteger(id) || id <= 0) return json({ error: 'Invalid project id' }, { status: 400 });
 
@@ -37,7 +40,11 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!pitch.ok) return json({ error: pitch.error }, { status: 400 });
 	let imgUrl: string | null = null;
 	try {
-		const { saveImage } = await import('$lib/server/uploads');
+		const { guardUpload, saveImage } = await import('$lib/server/uploads');
+		if (image && typeof image !== 'string' && image.size > 0) {
+			const blocked = await guardUpload(locals.user.id);
+			if (blocked) return blocked;
+		}
 		imgUrl = await saveImage(image, 'updates');
 	} catch (e) {
 		return json({ error: (e as Error).message }, { status: 400 });

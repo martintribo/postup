@@ -23,6 +23,8 @@ export type SessionPayload = {
 	user: SessionUser | null;
 	unreadInbox: number;
 	providers: ProviderName[];
+	/** Password login is offered. False on production unless PUBLIC_FF_PASSWORD=1. */
+	password: boolean;
 };
 
 /** `GET /api/me` — the signed-in profile. 401 when signed out. */
@@ -534,7 +536,7 @@ export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/profiles/:username', auth: 'public', area: 'inbox-social', purpose: 'Public profile page. Handler is on the inbox branch' },
 	{ method: 'DELETE', path: '/api/me', auth: 'session', area: 'profile-system', purpose: 'Delete the account and clear the session. Handler is on the profile branch' },
 	{ method: 'POST', path: '/api/auth/signout', auth: 'session', area: 'profile-system', purpose: 'Clear the session. Handler is on the profile branch' },
-	{ method: 'POST', path: '/api/auth/password', auth: 'public', area: 'profile-system', purpose: 'Password login or register. Handler is on the profile branch' },
+	{ method: 'POST', path: '/api/auth/password', auth: 'public', area: 'profile-system', purpose: 'Password login or register. 404 on production unless PUBLIC_FF_PASSWORD=1' },
 	{ method: 'GET', path: '/api/blocks', auth: 'session', area: 'profile-system', purpose: 'People the caller has blocked. Handler is on the profile branch' },
 	{ method: 'GET', path: '/api/reports', auth: 'session', area: 'profile-system', purpose: 'Admin report list. 404 otherwise. Handler is on the profile branch' },
 	{ method: 'POST', path: '/api/reports/:id', auth: 'session', area: 'profile-system', purpose: 'Hide or dismiss a report. 404 otherwise. Handler is on the profile branch' },
@@ -542,12 +544,12 @@ export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/home', auth: 'public', area: 'home-browse', purpose: 'Home screen (HomePayload). Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/nearby', auth: 'public', area: 'home-browse', purpose: 'Nearby screen (NearbyPayload). Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/places', auth: 'public', area: 'home-browse', purpose: 'Cafe picks (CafePickPayload). Handler is on the home-browse branch' },
-	{ method: 'POST', path: '/api/places', auth: 'public', area: 'home-browse', purpose: 'Create a place. Handler is on the home-browse branch' },
+	{ method: 'POST', path: '/api/places', auth: 'session', area: 'home-browse', purpose: 'Create a place. SSO account required. Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/places/:id', auth: 'public', area: 'home-browse', purpose: 'Cafe page (CafePayload). Handler is on the home-browse branch' },
 	{ method: 'POST', path: '/api/location', auth: 'public', area: 'home-browse', purpose: 'Save the location cookie. Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/feed', auth: 'public', area: 'home-browse', purpose: 'Nearby feed when nobody is live' },
 	{ method: 'GET', path: '/api/places/nearby', auth: 'public', area: 'home-browse', purpose: 'Cafes near a point' },
-	{ method: 'GET', path: '/api/places/refresh', auth: 'public', area: 'home-browse', purpose: 'Refresh a Google place' },
+	{ method: 'GET', path: '/api/places/refresh', auth: 'session', area: 'home-browse', purpose: 'Refresh a Google place. Signed-in only; area-home owns the handler' },
 	{ method: 'POST', path: '/api/places/parking', auth: 'public', area: 'home-browse', purpose: 'Parking note for a place' },
 	{ method: 'GET', path: '/api/postups?mine=1', auth: 'public', area: 'post-host', purpose: 'Caller live postup and their projects' },
 	{ method: 'POST', path: '/api/postups', auth: 'session', area: 'post-host', purpose: 'Create a postup' },

@@ -6,6 +6,9 @@ import { db } from '$lib/server/db';
 import { place } from '$lib/server/db/schema';
 import { and, gte, lte, eq } from 'drizzle-orm';
 import { isCurrentlyOpen, type OpenPeriod } from '$lib/server/places';
+import { paidDbStore } from '$lib/server/paid-db';
+import { MAPBOX_DAILY_CAP_DEFAULT, placesCacheKey, readCap, serveNearby } from '$lib/server/paid';
+import { rateLimit, tooMany } from '$lib/server/rate-limit';
 
 export interface NearbyPlace {
 	id: number;
@@ -108,7 +111,10 @@ async function queryPlacesNearby(lat: number, lng: number, radiusMiles: number =
 	);
 }
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async (event) => {
+	const gate = await rateLimit(event, 'places.nearby');
+	if (!gate.ok) return tooMany(gate.retryAfterSec);
+	const url = event.url;
 	const lat = parseFloat(url.searchParams.get('lat') || '');
 	const lng = parseFloat(url.searchParams.get('lng') || '');
 	const tzOffsetParam = url.searchParams.get('tz');
@@ -121,47 +127,55 @@ export const GET: RequestHandler = async ({ url }) => {
 	}
 
 	const accessToken = privateEnv.MAPBOX_ACCESS_TOKEN || PUBLIC_MAPBOX_ACCESS_TOKEN;
-
-	// 1. Try to fetch fresh data from Mapbox (non-blocking — failures fall back to DB cache)
-	if (accessToken) {
-		try {
-			const params = new URLSearchParams({
-				access_token: accessToken,
-				limit: '25',
-				language: 'en'
-			});
-
-			if (bbox) {
-				params.set('bbox', bbox);
-			} else {
-				params.set('proximity', `${lng},${lat}`);
-			}
-
-			const response = await fetch(
-				`https://api.mapbox.com/search/searchbox/v1/category/cafe?${params.toString()}`
-			);
-
-			if (response.ok) {
+	const now = Date.now();
+	let dbPlaces;
+	let upstream = false;
+	try {
+		const served = await serveNearby({
+			store: paidDbStore(),
+			key: placesCacheKey({ lat, lng, bbox }),
+			now,
+			cap: readCap(privateEnv.MAPBOX_DAILY_CAP, MAPBOX_DAILY_CAP_DEFAULT),
+			hasToken: Boolean(accessToken),
+			log: (reason) => console.warn(`paid: mapbox skipped (${reason})`),
+			loadFromDb: async () => {
+				if (bbox) {
+					const [swLng, swLat, neLng, neLat] = bbox.split(',').map(Number);
+					return queryPlacesInBounds(swLat, swLng, neLat, neLng);
+				}
+				return queryPlacesNearby(lat, lng);
+			},
+			fetchUpstream: async () => {
+				const params = new URLSearchParams({
+					access_token: accessToken || '',
+					limit: '25',
+					language: 'en'
+				});
+				if (bbox) params.set('bbox', bbox);
+				else params.set('proximity', `${lng},${lat}`);
+				const response = await fetch(
+					`https://api.mapbox.com/search/searchbox/v1/category/cafe?${params.toString()}`
+				);
+				if (!response.ok) {
+					console.warn('Mapbox category search error:', response.status);
+					return null;
+				}
+				console.info('paid: mapbox upstream nearby');
 				const data = await response.json();
-				const features = data.features || [];
-				await upsertMapboxResults(features);
-			} else {
-				console.warn('Mapbox category search error:', response.status);
+				return data.features || [];
+			},
+			saveFeatures: async (features) => {
+				await upsertMapboxResults(features as any[]);
 			}
-		} catch (err) {
-			console.warn('Mapbox fetch failed, serving from DB cache:', err);
-		}
+		});
+		dbPlaces = served.places;
+		upstream = served.upstream;
+	} catch (err) {
+		console.error('Places search error:', err);
+		return json({ error: 'Internal error' }, { status: 500 });
 	}
 
 	try {
-		// 2. Query our DB for ALL places in the area
-		let dbPlaces;
-		if (bbox) {
-			const [swLng, swLat, neLng, neLat] = bbox.split(',').map(Number);
-			dbPlaces = await queryPlacesInBounds(swLat, swLng, neLat, neLng);
-		} else {
-			dbPlaces = await queryPlacesNearby(lat, lng);
-		}
 
 		// 3. Compute open/closed status from stored openHours and return
 		const places: NearbyPlace[] = dbPlaces.map((p) => {
@@ -196,7 +210,7 @@ export const GET: RequestHandler = async ({ url }) => {
 
 		const filtered = openOnly ? places.filter((p) => p.isOpen === true) : places;
 
-		return json({ places: filtered });
+		return json({ places: filtered }, { headers: { 'x-postup-upstream': upstream ? '1' : '0' } });
 	} catch (err) {
 		console.error('Places search error:', err);
 		return json({ error: 'Internal error' }, { status: 500 });

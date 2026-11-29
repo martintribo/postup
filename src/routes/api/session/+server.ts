@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import type { SessionPayload, SessionUser } from '$lib/contracts';
 import { flag } from '$lib/flags';
 import { availableProviders } from '$lib/server/oauth';
+import { passwordAuthEnabled } from '$lib/server/password-auth';
 import { db } from '$lib/server/db';
 import { notification } from '$lib/server/db/schema';
 
@@ -28,7 +29,8 @@ export const GET: RequestHandler = async (event) => {
 	const body: SessionPayload = {
 		user,
 		unreadInbox,
-		providers: flag('oauth') ? availableProviders(event.url.origin) : []
+		providers: flag('oauth') ? availableProviders(event.url.origin) : [],
+		password: passwordAuthEnabled()
 	};
 	return json(body);
 };

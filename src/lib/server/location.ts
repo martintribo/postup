@@ -4,6 +4,8 @@ import { guessLocation } from '$lib/server/guess-location';
 import { env as privateEnv } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { readReverseGeocode, type ReverseGeocodeResult } from '$lib/server/geocode';
+import { paidDbStore } from '$lib/server/paid-db';
+import { geocodeCacheKey, MAPBOX_DAILY_CAP_DEFAULT, readCap, serveGeocode } from '$lib/server/paid';
 
 export type { ReverseGeocodeResult };
 
@@ -49,27 +51,28 @@ export function haversineDistance(lat1: number, lon1: number, lat2: number, lon2
 
 export async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResult> {
 	const accessToken = privateEnv.MAPBOX_ACCESS_TOKEN || publicEnv.PUBLIC_MAPBOX_ACCESS_TOKEN;
-	if (!accessToken) {
-		console.error('Mapbox access token is not configured');
-		return {};
-	}
-
-	try {
-		const params = new URLSearchParams({
-			longitude: longitude.toString(),
-			latitude: latitude.toString(),
-			types: 'neighborhood,locality,district',
-			access_token: accessToken
-		});
-
-		const response = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params.toString()}`);
-		if (!response.ok) throw new Error(`Mapbox API error: ${response.status}`);
-
-		return readReverseGeocode(await response.json());
-	} catch (error) {
-		console.error('Error reverse geocoding:', error);
-		return {};
-	}
+	const now = Date.now();
+	const result = await serveGeocode<ReverseGeocodeResult>({
+		store: paidDbStore(),
+		key: geocodeCacheKey(latitude, longitude),
+		now,
+		cap: readCap(privateEnv.MAPBOX_DAILY_CAP, MAPBOX_DAILY_CAP_DEFAULT),
+		hasToken: Boolean(accessToken),
+		log: (reason) => console.warn(`paid: mapbox skipped (${reason})`),
+		fetchFresh: async () => {
+			const params = new URLSearchParams({
+				longitude: longitude.toString(),
+				latitude: latitude.toString(),
+				types: 'neighborhood,locality,district',
+				access_token: accessToken!
+			});
+			const response = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params.toString()}`);
+			if (!response.ok) throw new Error(`Mapbox API error: ${response.status}`);
+			console.info('paid: mapbox upstream geocode');
+			return readReverseGeocode(await response.json());
+		}
+	});
+	return result ?? {};
 }
 
 function getStoredLocation(event: RequestEvent): GeoLocation | null {

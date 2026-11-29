@@ -1,6 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { flag } from '$lib/flags';
 import { listMessages, sendMessage, ChatError } from '$lib/server/chat';
+import { rateLimit, tooMany } from '$lib/server/rate-limit';
+import { requireSso } from '$lib/server/sso';
 import type { RequestHandler } from './$types';
 
 async function guard(locals: App.Locals, fn: (uid: string) => Promise<Response>) {
@@ -14,12 +16,27 @@ async function guard(locals: App.Locals, fn: (uid: string) => Promise<Response>)
 	}
 }
 
-/** Polling endpoint (?after=<id>); SSE/realtime can replace it without changing the client contract. */
-export const GET: RequestHandler = ({ params, locals, url }) =>
-	guard(locals, async (uid) => json(await listMessages(Number(params.id), uid, Number(url.searchParams.get('after') || 0))));
+/** Polling endpoint (?after=<id>). A 3s poll stays under the per-IP cap; a tight loop gets 429. */
+export const GET: RequestHandler = (event) =>
+	guard(event.locals, async (uid) => {
+		const stop = await (async () => {
+			const denied = await requireSso(uid);
+			if (denied) return denied;
+			const ip = await rateLimit(event, 'chat.read');
+			if (!ip.ok) return tooMany(ip.retryAfterSec);
+			return null;
+		})();
+		if (stop) return stop;
+		return json(await listMessages(Number(event.params.id), uid, Number(event.url.searchParams.get('after') || 0)));
+	});
 
-export const POST: RequestHandler = ({ params, locals, request }) =>
-	guard(locals, async (uid) => {
+export const POST: RequestHandler = (event) =>
+	guard(event.locals, async (uid) => {
+		const denied = await requireSso(uid);
+		if (denied) return denied;
+		const ip = await rateLimit(event, 'chat.send');
+		if (!ip.ok) return tooMany(ip.retryAfterSec);
+		const { params, locals, request } = event;
 		const body = await request.json().catch(() => ({}));
 		const row = await sendMessage(Number(params.id), uid, body?.body);
 		const postId = Number(params.id);
