@@ -28,14 +28,14 @@ export type Screen = {
 export const SCREENS: Screen[] = [
 	{ id: 'home', title: 'Home page (/)', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/', built: true },
 	{ id: 'empty-area', title: 'Empty area', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/', built: true },
-	{ id: 'loading', title: 'Loading', kind: 'page', group: 'Home & discover', area: 'home-browse', href: null, built: false },
-	{ id: 'offline', title: 'Offline', kind: 'page', group: 'Home & discover', area: 'home-browse', href: null, built: false },
-	{ id: 'quiet', title: 'Recent map · old no-live home (not /)', kind: 'page', group: 'Home & discover', area: 'home-browse', href: null, built: false },
+	{ id: 'loading', title: 'Loading', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/nearby', built: true },
+	{ id: 'offline', title: 'Offline', kind: 'page', group: 'Home & discover', area: 'home-browse', href: null, built: true },
+	{ id: 'quiet', title: 'Recent map · old no-live home (not /)', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/?view=quiet', built: true },
 	{ id: 'quiet-feed', title: 'Nearby (/nearby) · photos (A)', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/nearby', built: true },
 	{ id: 'quiet-feed-b', title: 'Nearby (/nearby) · no photos (B)', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/nearby', built: true },
-	{ id: 'home-overlay-alt', title: 'Home overlay · alternative, not chosen', kind: 'page', group: 'Home & discover', area: 'home-browse', href: null, built: false },
+	{ id: 'home-overlay-alt', title: 'Home overlay · alternative, not chosen', kind: 'page', group: 'Home & discover', area: 'home-browse', href: '/?view=overlay', built: true },
 	{ id: 'cafe', title: 'Cafe', kind: 'page', group: 'Cafes & picking a place', area: 'home-browse', href: '/places/[id]', built: true },
-	{ id: 'cafe-gfail', title: 'Cafe · Google card failed', kind: 'page', group: 'Cafes & picking a place', area: 'home-browse', href: '/places/[id]', built: false },
+	{ id: 'cafe-gfail', title: 'Cafe · Google card failed', kind: 'page', group: 'Cafes & picking a place', area: 'home-browse', href: '/places/[id]', built: true },
 	{ id: 'where', title: 'Where are you?', kind: 'page', group: 'Cafes & picking a place', area: 'home-browse', href: '/places', built: true },
 	{ id: 'where-search', title: 'Cafe search', kind: 'page', group: 'Cafes & picking a place', area: 'home-browse', href: '/places/add', built: true },
 	{ id: 'post', title: 'Post up', kind: 'page', group: 'Posting & hosting', area: 'post-host', href: '/post', built: true },
@@ -76,9 +76,9 @@ export const SCREENS: Screen[] = [
 	{ id: 'delacct', title: 'Sheet · Delete account', kind: 'sheet', group: 'Sheets', area: 'profile-system', href: null, built: true },
 	{ id: 'dirs', title: 'Sheet · Directions', kind: 'sheet', group: 'Sheets', area: 'postup-join', href: null, built: true },
 	{ id: 'endlive', title: 'Sheet · End postup', kind: 'sheet', group: 'Sheets', area: 'post-host', href: null, built: true },
-	{ id: 'leave', title: 'Sheet · Leave', kind: 'sheet', group: 'Sheets', area: 'postup-join', href: null, built: false },
+	{ id: 'leave', title: 'Sheet · Leave', kind: 'sheet', group: 'Sheets', area: 'postup-join', href: null, built: true },
 	{ id: 'more', title: 'Sheet · More', kind: 'sheet', group: 'Sheets', area: 'postup-join', href: null, built: true },
-	{ id: 'msg', title: 'Sheet · Message options', kind: 'sheet', group: 'Sheets', area: 'inbox-social', href: null, built: false }
+	{ id: 'msg', title: 'Sheet · Message options', kind: 'sheet', group: 'Sheets', area: 'inbox-social', href: null, built: true }
 ];
 
 const byId = new Map(SCREENS.map((s) => [s.id, s]));
