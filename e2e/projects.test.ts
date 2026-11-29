@@ -1,8 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-// Seeding flow: sign in, mint an agent token, agent proposes a project + update, owner accepts.
+/** PUBLIC_FF_AGENT_API defaults on. Only 0, false, or off turns the agent API off. */
+function agentApiOff() {
+	const v = process.env.PUBLIC_FF_AGENT_API;
+	return v === '0' || v === 'false' || v === 'off';
+}
+
+// Seeding flow: sign in, mint an agent token, agent proposes a project, owner accepts.
 test('agent-seeded project and update appear after the owner accepts', async ({ page, request }) => {
-	test.skip(process.env.OAUTH_MOCK !== '1' || process.env.PUBLIC_FF_AGENT_API !== '1', 'needs mock oauth + agent_api');
+	test.skip(process.env.OAUTH_MOCK !== '1', 'needs mock oauth');
+	test.skip(agentApiOff(), 'agent API turned off');
 	const uid = `seed-${Date.now()}`;
 	await page.goto(`/auth/mock?id=${uid}&name=Seeder&next=/projects`);
 	const tok = await page.request.post('/api/agent/tokens', { data: { scope: 'projects' } });
@@ -16,11 +23,11 @@ test('agent-seeded project and update appear after the owner accepts', async ({ 
 	expect(created.status()).toBe(202);
 	const { change } = await created.json();
 	expect((await page.request.post(`/api/projects/changes/${change.id}`, { data: { action: 'accept' } })).ok()).toBeTruthy();
-	await page.goto('/projects');
+	await page.goto('/projects?tab=browse');
 	await expect(page.getByText(name).first()).toBeVisible();
 });
 
-test('agent API is 404 when the flag is off', async ({ request }) => {
-	test.skip(process.env.PUBLIC_FF_AGENT_API === '1', 'flag on');
-	expect((await request.get('/api/agent/projects')).status()).toBe(404);
+test('agent API is on unless the flag is turned off', async ({ request }) => {
+	const status = (await request.get('/api/agent/projects')).status();
+	expect(status).toBe(agentApiOff() ? 404 : 401);
 });
