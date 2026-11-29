@@ -1,9 +1,286 @@
 -- Upgrade a main-shaped database to the foundation schema.
 -- Also tolerates the staging drift: post.place_id, post.goals, project.user_id,
--- and an existing place table (feature/places-photos and the earlier places schemas).
+-- place (plus photo_ref), place_review, place_tag, and the projects-agent tables
+-- agent_token, project_change, and project_status (20292fd, which has no pitch).
 -- Existing rows stay. Missing columns and tables are added. Nothing is dropped here.
+-- The first statement raises, and the transaction rolls back, when an existing
+-- column type disagrees, a parent key is missing, google_place_id is duplicated,
+-- a populated agent table is missing a required column, or rate_bucket,
+-- paid_cache, or paid_spend exists with a missing column.
+-- Extra tables that are not listed here are left as they are.
 -- password_hash remains; only NOT NULL is dropped so an SSO account can have no password.
 -- ends_at is filled from start_time + hours when it is still null.
+DO $$
+DECLARE
+	bad text;
+	n integer;
+	r record;
+	labels text[];
+BEGIN
+	SELECT string_agg(format('%I.%I is %s, expected %s', c.table_name, c.column_name, c.udt_name, e.expected), '; ')
+	INTO bad
+	FROM (VALUES
+		('user','id','text'),
+		('user','age','int4'),
+		('user','username','text'),
+		('user','password_hash','text'),
+		('user','display_name','text'),
+		('user','avatar_url','text'),
+		('user','email','text'),
+		('user','bio','text'),
+		('user','notify_prefs','jsonb'),
+		('user','deleted_at','timestamptz'),
+		('user','created_at','timestamptz'),
+		('session','id','text'),
+		('session','user_id','text'),
+		('session','expires_at','timestamptz'),
+		('post','id','int4'),
+		('post','name','text'),
+		('post','activity','text'),
+		('post','location','text'),
+		('post','latitude','float4'),
+		('post','longitude','float4'),
+		('post','hours','int4'),
+		('post','goals','text'),
+		('post','neighborhood','text'),
+		('post','locality','text'),
+		('post','district','text'),
+		('post','place_id','int4'),
+		('post','session_id','text'),
+		('post','user_id','text'),
+		('post','project_id','int4'),
+		('post','created_at','timestamptz'),
+		('post','start_time','timestamptz'),
+		('post','ends_at','timestamptz'),
+		('post','join_mode','join_mode'),
+		('post','capacity','int4'),
+		('post','status','post_status'),
+		('post','photo_url','text'),
+		('post','note','text'),
+		('project','id','int4'),
+		('project','name','text'),
+		('project','type','text'),
+		('project','short_description','text'),
+		('project','description','text'),
+		('project','active','bool'),
+		('project','hidden','bool'),
+		('project','session_id','text'),
+		('project','user_id','text'),
+		('project','created_at','timestamptz'),
+		('project','updated_at','timestamptz'),
+		('project','last_post_up_at','timestamptz'),
+		('place','id','int4'),
+		('place','name','text'),
+		('place','address','text'),
+		('place','latitude','float4'),
+		('place','longitude','float4'),
+		('place','mapbox_id','text'),
+		('place','category','text'),
+		('place','open_hours','jsonb'),
+		('place','website','text'),
+		('place','phone','text'),
+		('place','google_place_id','text'),
+		('place','parking','text'),
+		('place','session_id','text'),
+		('place','created_by','text'),
+		('place','created_at','timestamptz'),
+		('place','updated_at','timestamptz'),
+		('place_review','id','int4'),
+		('place_review','place_id','int4'),
+		('place_review','user_id','text'),
+		('place_review','session_id','text'),
+		('place_review','rating','int4'),
+		('place_review','text','text'),
+		('place_review','wifi_rating','int4'),
+		('place_review','noise_level','text'),
+		('place_review','has_outlets','bool'),
+		('place_review','created_at','timestamptz'),
+		('place_tag','id','int4'),
+		('place_tag','place_id','int4'),
+		('place_tag','tag','text'),
+		('place_tag','votes','int4'),
+		('agent_token','id','text'),
+		('agent_token','user_id','text'),
+		('agent_token','agent_session_id','text'),
+		('agent_token','scope','text'),
+		('agent_token','expires_at','timestamptz'),
+		('agent_token','revoked_at','timestamptz'),
+		('agent_token','created_at','timestamptz'),
+		('project_status','id','int4'),
+		('project_status','project_id','int4'),
+		('project_status','pitch','varchar'),
+		('project_status','title','text'),
+		('project_status','body','text'),
+		('project_status','occurred_at','timestamptz'),
+		('project_status','created_at','timestamptz'),
+		('project_change','id','int4'),
+		('project_change','user_id','text'),
+		('project_change','agent_session_id','text'),
+		('project_change','action','text'),
+		('project_change','target_project_id','int4'),
+		('project_change','payload','jsonb'),
+		('project_change','status','text'),
+		('project_change','created_at','timestamptz'),
+		('project_change','reviewed_at','timestamptz'),
+		('rate_bucket','key','text'),
+		('rate_bucket','count','int4'),
+		('rate_bucket','window_start','timestamptz'),
+		('paid_cache','key','text'),
+		('paid_cache','payload','jsonb'),
+		('paid_cache','fetched_at','timestamptz'),
+		('paid_spend','provider','text'),
+		('paid_spend','day','text'),
+		('paid_spend','n','int4')
+	) AS e(table_name, column_name, expected)
+	JOIN information_schema.columns c
+		ON c.table_schema = 'public' AND c.table_name = e.table_name AND c.column_name = e.column_name
+	WHERE c.udt_name IS DISTINCT FROM e.expected;
+	IF bad IS NOT NULL THEN
+		RAISE EXCEPTION 'migration preflight: %', bad;
+	END IF;
+
+	IF to_regclass('public.place') IS NOT NULL
+		AND EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'place' AND column_name = 'google_place_id'
+		)
+		AND EXISTS (
+			SELECT 1 FROM place WHERE google_place_id IS NOT NULL
+			GROUP BY google_place_id HAVING count(*) > 1
+		)
+	THEN
+		RAISE EXCEPTION 'migration preflight: place.google_place_id has duplicate values';
+	END IF;
+
+	IF to_regclass('public.post') IS NOT NULL AND to_regclass('public.place') IS NOT NULL
+		AND EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'post' AND column_name = 'place_id'
+		)
+		AND EXISTS (
+			SELECT 1 FROM post p
+			WHERE p.place_id IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM place x WHERE x.id = p.place_id)
+		)
+	THEN
+		RAISE EXCEPTION 'migration preflight: post.place_id has values missing from place';
+	END IF;
+
+	IF to_regclass('public.project') IS NOT NULL
+		AND EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'project' AND column_name = 'user_id'
+		)
+		AND EXISTS (
+			SELECT 1 FROM project j
+			WHERE j.user_id IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM "user" u WHERE u.id = j.user_id)
+		)
+	THEN
+		RAISE EXCEPTION 'migration preflight: project.user_id has values missing from user';
+	END IF;
+
+	IF EXISTS (
+		SELECT 1 FROM pg_type t
+		JOIN pg_namespace n ON n.oid = t.typnamespace
+		WHERE n.nspname = 'public' AND t.typname = 'join_mode'
+	) THEN
+		SELECT array_agg(e.enumlabel::text ORDER BY e.enumsortorder) INTO labels
+		FROM pg_enum e
+		JOIN pg_type t ON t.oid = e.enumtypid
+		JOIN pg_namespace n ON n.oid = t.typnamespace
+		WHERE n.nspname = 'public' AND t.typname = 'join_mode';
+		IF labels IS DISTINCT FROM ARRAY['open','ask'] THEN
+			RAISE EXCEPTION 'migration preflight: join_mode labels differ';
+		END IF;
+	END IF;
+	IF EXISTS (
+		SELECT 1 FROM pg_type t
+		JOIN pg_namespace n ON n.oid = t.typnamespace
+		WHERE n.nspname = 'public' AND t.typname = 'join_status'
+	) THEN
+		SELECT array_agg(e.enumlabel::text ORDER BY e.enumsortorder) INTO labels
+		FROM pg_enum e
+		JOIN pg_type t ON t.oid = e.enumtypid
+		JOIN pg_namespace n ON n.oid = t.typnamespace
+		WHERE n.nspname = 'public' AND t.typname = 'join_status';
+		IF labels IS DISTINCT FROM ARRAY['pending','approved','declined','left','removed'] THEN
+			RAISE EXCEPTION 'migration preflight: join_status labels differ';
+		END IF;
+	END IF;
+	IF EXISTS (
+		SELECT 1 FROM pg_type t
+		JOIN pg_namespace n ON n.oid = t.typnamespace
+		WHERE n.nspname = 'public' AND t.typname = 'post_status'
+	) THEN
+		SELECT array_agg(e.enumlabel::text ORDER BY e.enumsortorder) INTO labels
+		FROM pg_enum e
+		JOIN pg_type t ON t.oid = e.enumtypid
+		JOIN pg_namespace n ON n.oid = t.typnamespace
+		WHERE n.nspname = 'public' AND t.typname = 'post_status';
+		IF labels IS DISTINCT FROM ARRAY['live','ended','cancelled'] THEN
+			RAISE EXCEPTION 'migration preflight: post_status labels differ';
+		END IF;
+	END IF;
+
+	FOR r IN
+		SELECT * FROM (VALUES
+			('agent_token','user_id'),
+			('agent_token','agent_session_id'),
+			('agent_token','expires_at'),
+			('agent_token','created_at'),
+			('project_status','project_id'),
+			('project_status','body'),
+			('project_status','occurred_at'),
+			('project_status','created_at'),
+			('project_change','user_id'),
+			('project_change','agent_session_id'),
+			('project_change','action'),
+			('project_change','payload'),
+			('project_change','created_at')
+		) AS v(tbl, col)
+	LOOP
+		IF to_regclass('public.' || r.tbl) IS NULL THEN
+			CONTINUE;
+		END IF;
+		IF EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = r.tbl AND column_name = r.col
+		) THEN
+			CONTINUE;
+		END IF;
+		EXECUTE format('SELECT count(*) FROM %I', r.tbl) INTO n;
+		IF n > 0 THEN
+			RAISE EXCEPTION 'migration preflight: %.% is missing and the table has rows', r.tbl, r.col;
+		END IF;
+	END LOOP;
+
+	-- These three are created whole. A present table with a missing column is not repaired.
+	FOR r IN
+		SELECT * FROM (VALUES
+			('rate_bucket','key'),
+			('rate_bucket','count'),
+			('rate_bucket','window_start'),
+			('paid_cache','key'),
+			('paid_cache','payload'),
+			('paid_cache','fetched_at'),
+			('paid_spend','provider'),
+			('paid_spend','day'),
+			('paid_spend','n')
+		) AS v(tbl, col)
+	LOOP
+		IF to_regclass('public.' || r.tbl) IS NULL THEN
+			CONTINUE;
+		END IF;
+		IF NOT EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = r.tbl AND column_name = r.col
+		) THEN
+			RAISE EXCEPTION 'migration preflight: %.% is missing', r.tbl, r.col;
+		END IF;
+	END LOOP;
+END $$;
+--> statement-breakpoint
 DO $$ BEGIN
 	CREATE TYPE "public"."join_mode" AS ENUM('open', 'ask');
 EXCEPTION WHEN duplicate_object THEN NULL;
@@ -283,6 +560,46 @@ ALTER TABLE "place_tag" ADD COLUMN IF NOT EXISTS "place_id" integer;
 ALTER TABLE "place_tag" ADD COLUMN IF NOT EXISTS "tag" text;
 --> statement-breakpoint
 ALTER TABLE "place_tag" ADD COLUMN IF NOT EXISTS "votes" integer DEFAULT 1;
+--> statement-breakpoint
+ALTER TABLE "agent_token" ADD COLUMN IF NOT EXISTS "user_id" text;
+--> statement-breakpoint
+ALTER TABLE "agent_token" ADD COLUMN IF NOT EXISTS "agent_session_id" text;
+--> statement-breakpoint
+ALTER TABLE "agent_token" ADD COLUMN IF NOT EXISTS "scope" text DEFAULT 'projects';
+--> statement-breakpoint
+ALTER TABLE "agent_token" ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "agent_token" ADD COLUMN IF NOT EXISTS "revoked_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "agent_token" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "user_id" text;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "agent_session_id" text;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "action" text;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "target_project_id" integer;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "payload" jsonb;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'pending';
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "project_change" ADD COLUMN IF NOT EXISTS "reviewed_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "project_status" ADD COLUMN IF NOT EXISTS "project_id" integer;
+--> statement-breakpoint
+ALTER TABLE "project_status" ADD COLUMN IF NOT EXISTS "pitch" varchar(60);
+--> statement-breakpoint
+ALTER TABLE "project_status" ADD COLUMN IF NOT EXISTS "title" text;
+--> statement-breakpoint
+ALTER TABLE "project_status" ADD COLUMN IF NOT EXISTS "body" text;
+--> statement-breakpoint
+ALTER TABLE "project_status" ADD COLUMN IF NOT EXISTS "occurred_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "project_status" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone;
 --> statement-breakpoint
 DO $$ BEGIN
 	IF NOT EXISTS (

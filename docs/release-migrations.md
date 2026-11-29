@@ -16,7 +16,9 @@ This is the SQL that takes a database shaped like `main` at `684fb0d` to the `ap
 - Adds `post.goals`, `place_id`, `user_id`, `project_id`, `ends_at`, `join_mode` (default `open`), `capacity`, `status` (default `live`), `photo_url`, and `note`.
 - Fills `post.ends_at` from `start_time` plus `hours`. `hours` and `start_time` stay.
 - Adds `project.hidden` (default false) and `project.user_id`.
-- Creates `oauth_account`, `place`, `place_review`, `place_tag`, `agent_token`, `project_status`, `project_change`, `join_request`, `notification`, `message`, `chat_read`, `report`, `block`, `device_token`, `follow`, `rate_bucket`, `paid_cache`, and `paid_spend`.
+- Creates `oauth_account`, `place`, `place_review`, `place_tag`, `agent_token`, `project_status`, `project_change`, `join_request`, `notification`, `message`, `chat_read`, `report`, `block`, `device_token`, `follow`, `rate_bucket`, `paid_cache`, and `paid_spend` when each table is missing.
+- Adds `project_status.pitch` (`varchar(60)`, nullable) when that table already exists without it. Existing status rows stay, and a null pitch is valid.
+- Raises in its first statement, and rolls the transaction back, when an existing column type disagrees with the app, when `post.place_id` or `project.user_id` points at a missing parent, when `place.google_place_id` has two non-null rows with the same value, when a populated `agent_token`, `project_change`, or `project_status` is missing a required column, or when `rate_bucket`, `paid_cache`, or `paid_spend` already exists and is missing a column. A public table that is not one of these is left as it is.
 
 There is no data backfill besides `ends_at`. Old posts have no `user_id` until someone edits them. That matches `main`, where a post stored a display name and not a user id.
 
@@ -67,12 +69,13 @@ user	username	text	NO
 user	password_hash	text	NO
 ```
 
-Two results are safe to continue from. Any other difference: stop and send the output back.
+These results are safe to continue from. Any other difference in `user`, `session`, `post`, or `project`: stop and send the output back.
 
-- Clean `main`: these 30 rows, and the table query below returns nothing.
-- The staging shape already seen: these 30 rows plus `post.place_id` (`integer`, `YES`), `post.goals` (`text`, `YES`), and `project.user_id` (`text`, `YES`). `place` exists. `rate_bucket`, `paid_cache`, and `paid_spend` do not. Continue at Drift check 2. Those three columns are the app's own columns; their history is below.
+- Clean `main`: these 30 rows, and the table query below returns nothing. Go to Steps.
+- The 33-column shape: these 30 rows plus `post.place_id` (`integer`, `YES`), `post.goals` (`text`, `YES`), and `project.user_id` (`text`, `YES`). Continue at the per-table check. Those three columns are the app's own columns; their history is below.
+- The same 33-column shape plus `agent_token`, `project_change`, and `project_status`. Continue at the per-table check. Those tables come from `feature/projects-agent` `20292fd`. That `project_status` has no `pitch`; the migration adds the nullable column.
 
-The migrate command creates `rate_bucket`, `paid_cache`, and `paid_spend`. Stop when this returns any of those three names:
+`rate_bucket`, `paid_cache`, and `paid_spend` are created when they are missing. A matching shape that is already present is safe. Stop when this returns a name and the full schema dump for that table disagrees with the columns in `0002`:
 
 ```sql
 SELECT c.relname
@@ -91,9 +94,10 @@ ORDER BY 1;
 - `post.place_id` is the cafe for that post, a nullable integer FK to `place.id`. First added in `bc6de08` (2026-03-11, "Add places system"). The same column is on `feature/places-photos` `979747c`, `feature/places-uikit` `e1ad455`, and the `postup-m*` worktrees that include cafes.
 - `post.goals` is optional text on the post. First added in `57d8bf8` (2026-05-11, "cafe picker"). Same column on the photos and uikit schemas.
 - `project.user_id` is the project owner, a nullable text FK to `user.id`. It is on that May 2026 schema, and `20292fd` (2026-10-12, `feature/projects-agent`) adds it again on its own base. `postup-projects` at `20292fd` has this column and does not define `place`.
-- `place` is the cafe table from `bc6de08`. Later commits add hours, phone, website, Google id, and parking. `postup-photos` at `979747c` is the widest copy: those columns plus `photo_ref`, `photo_archived_at`, `photo_archive_key`, and `photo_etag`. Its `user` table is still `main`'s four columns, and it has `post.goals`, `post.place_id`, and `project.user_id`, with no `rate_bucket`. That is the same gap staging showed. `postup-m0` through `postup-m12` and `phase/m3-cafes` carry the same three columns on top of a newer user table, which staging does not have.
+- `place` is the cafe table from `bc6de08`. Later commits add hours, phone, website, Google id, and parking. `postup-photos` at `979747c` is the widest copy: those columns plus `photo_ref`, `photo_archived_at`, `photo_archive_key`, and `photo_etag`. Its `user` table is still `main`'s four columns, and it has `post.goals`, `post.place_id`, and `project.user_id`, with no `rate_bucket`. That is the same gap the first staging check showed. `postup-m0` through `postup-m12` and `phase/m3-cafes` carry the same three columns on top of a newer user table, which staging does not have.
+- `agent_token`, `project_change`, and `project_status` are the app's agent tables. `20292fd`, `d0f4764`, and the tip of `origin/feature/projects-agent` define the same columns the app uses now, except `project_status.pitch`. Staging's second check found these three tables. Their column list had not been read yet. The migration adds `pitch` and leaves every existing row.
 
-`0002` now adds a column or table only when it is missing, and adds the foreign keys when they are missing. A `place_id` or `project.user_id` that does not match a parent row makes that statement fail, and the transaction rolls the upgrade back.
+`0002` adds a column or table when it is missing, and adds a foreign key when that column has none. The preflight raises before those statements when `post.place_id` or `project.user_id` points at a missing parent, or when `google_place_id` is duplicated. The transaction rolls the upgrade back.
 
 ## Drift check 2
 
@@ -163,10 +167,26 @@ SELECT to_regclass('drizzle.__drizzle_migrations') AS journal;
 
 If `journal` is not null, also run `SELECT id, hash, created_at FROM drizzle.__drizzle_migrations ORDER BY id`.
 
-Continue to Steps only when all of these hold. Anything else depends on this output: stop and send it back.
+Drift check 2 already ran on staging. The table list included `agent_token`, `project_change`, and `project_status` in addition to `user`, `session`, `post`, `project`, `place`, `place_review`, and `place_tag`. The other checks in that handback passed: `place` has the columns below plus `photo_ref` (`text`, nullable), both orphan counts are 0, there are no enums, and `journal` is null. Row counts were user 16, post 12, project 9, place 1059. Four projects have `user_id` set. `post.place_id` and `post.goals` are empty.
 
-- Public tables are only `user`, `session`, `post`, `project`, `place`, and optionally `place_review` and `place_tag`.
-- Every `place` column below has that type and nullability. Extra columns are only the four photo columns, each `text` or `timestamp with time zone`, nullable. A missing column from this list is fine; the migration adds it.
+## Per-table check
+
+Each table passes or fails on its own. A public table that is not named here stays in the database and does not fail the run. Continue to Steps when every row below passes. The migration's first statement raises for the fail cases, and the transaction rolls back.
+
+| Table | Pass | Fail |
+| --- | --- | --- |
+| `user`, `session`, `post`, `project` | Missing, or each present column has the type in the preflight list. Missing columns are added. | A present column has a different type. `post.place_id` or `project.user_id` points at a missing parent. |
+| `place` | Missing, or each present column in the list below matches. Extra photo columns may remain. | A listed column has a different type. Two rows share a non-null `google_place_id`. |
+| `place_review`, `place_tag` | Missing, or each present column matches the app type. | A present column has a different type. |
+| `agent_token` | Missing, or the `20292fd` columns are present with the app types (`id`, `user_id`, `agent_session_id`, `scope`, `expires_at`, `revoked_at`, `created_at`). | The table has rows and is missing `user_id`, `agent_session_id`, `expires_at`, or `created_at`. A present column has a different type. |
+| `project_change` | Missing, or the `20292fd` columns match. | The table has rows and is missing `user_id`, `agent_session_id`, `action`, `payload`, or `created_at`. A present column has a different type. |
+| `project_status` | Missing, or the `20292fd` columns match. `pitch` may be absent; the migration adds `varchar(60)`, nullable. | The table has rows and is missing `project_id`, `body`, `occurred_at`, or `created_at`. A present column, including `pitch`, has a different type. |
+| `rate_bucket`, `paid_cache`, `paid_spend` | Missing, or every column from `0002` is present with that type. | The table exists and a required column is missing or has a different type. |
+| anything else | Left untouched. | |
+
+`place` columns the app expects:
+
+- Every `place` column below has that type and nullability when the column is present. Extra columns are the photo columns, each `text` or `timestamp with time zone`, nullable. A missing column from this list is added by the migration.
 
 ```text
 id	integer	NO
@@ -187,20 +207,58 @@ created_at	timestamp with time zone	NO
 updated_at	timestamp with time zone	NO
 ```
 
-- `orphan_place_id` and `orphan_project_user` are 0. A non-zero count makes the foreign key fail and the transaction rolls back.
+Also required before Steps:
+
+- `orphan_place_id` and `orphan_project_user` are 0.
 - No enum rows, or only `join_mode` (`open`, `ask`), `join_status` (`pending`, `approved`, `declined`, `left`, `removed`), and `post_status` (`live`, `ended`, `cancelled`).
 - `journal` is null. A recorded migration can make `db:migrate` skip these files.
 
-`post.place_id`, `post.goals`, and `project.user_id` stay, including when the counts above are 0. Photo columns with a value stay. Photo columns that are entirely null are dropped by `0001`.
+`post.place_id`, `post.goals`, and `project.user_id` stay, including when the counts above are 0. Photo columns with a value stay. Photo columns that are entirely null are dropped by `0001`. `project_status` rows stay, with `pitch` null until a later write.
+
+## Full schema dump
+
+This set is read-only. Run it when the preflight raises, or when a table's columns are still unread. Paste the four results into a file. It is optional before a migrate that you expect to pass: a shape `0002` cannot handle raises inside the command, and the transaction rolls the schema and the journal insert back. The empty `drizzle` schema can remain after that failure. It holds no app rows. Run the same command again after the snapshot is restored, or immediately when the session ended cleanly.
+
+```sql
+SELECT table_name, ordinal_position, column_name, data_type, udt_name, is_nullable, column_default
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name, ordinal_position;
+```
+
+```sql
+SELECT c.relname AS table_name, con.conname, con.contype, pg_get_constraintdef(con.oid) AS def
+FROM pg_constraint con
+JOIN pg_class c ON c.oid = con.conrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+ORDER BY 1, 2;
+```
+
+```sql
+SELECT tablename, indexname, indexdef
+FROM pg_indexes
+WHERE schemaname = 'public'
+ORDER BY 1, 2;
+```
+
+```sql
+SELECT c.relname AS table_name,
+  (xpath('//n/text()', query_to_xml(format('select count(*)::text as n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::bigint AS rows
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind = 'r'
+ORDER BY 1;
+```
 
 ## One transaction
 
-`drizzle-kit` 0.31.8 in this repo loads the `postgres` driver (`pg` is not installed) and calls `drizzle-orm` 0.44.7 `PgDialect.migrate`. That creates the empty `drizzle.__drizzle_migrations` table first, then runs every pending statement from both files inside one `postgres` transaction (`client.begin`). A SQL error rolls the statement work back, including the journal insert, and leaves `user`, `session`, `post`, and `project` as they were. Retry the same command after a SQL error. If the process dies and it is unclear whether the session ended, reset the Neon staging branch from the snapshot in Steps and run the check again. The snapshot restore is the recovery. Do not point a reset at production.
+`drizzle-kit` 0.31.8 in this repo loads the `postgres` driver (`pg` is not installed) and calls `drizzle-orm` 0.44.7 `PgDialect.migrate`. That creates the empty `drizzle.__drizzle_migrations` table first, then runs every pending statement from both files inside one `postgres` transaction (`client.begin`). A SQL error, including a preflight `RAISE`, rolls the statement work back, including the journal insert, and leaves the public tables as they were. Retry the same command after a SQL error. If the process dies and it is unclear whether the session ended, reset the Neon staging branch from the snapshot in Steps and run the check again. The snapshot restore is the recovery. Do not point a reset at production.
 
 ## Steps
 
 1. Snapshot or branch the staging database. That snapshot is the rollback.
-2. Run the column check. The clean 30-row result goes straight to the migrate command. The 33-column staging shape goes through Drift check 2, and continues only when that section's checks all hold.
+2. Run the column check. The clean 30-row result goes straight to the migrate command. The staging shape goes through the per-table check. The full schema dump is optional on that path. Run it when the preflight raises.
 3. Check out the `app/foundation` commit that contains these files. Run this with the staging URL only. Do not run `npm run db:push` against Neon.
 
 ```bash
@@ -213,7 +271,7 @@ Production stays on the current schema until staging looks right. The same comma
 
 ## Rollback
 
-Restore the Neon branch from the snapshot in Steps. That puts staging back on the four tables (`user`, `session`, `post`, `project`) with the rows it had before the command. Do not point the restore at production.
+Restore the Neon branch from the snapshot in Steps (`staging-before-migrate`). That returns staging to the drifted shape the second check recorded: `place` (including `photo_ref`), `place_review`, `place_tag`, `agent_token`, `project_change`, `project_status`, and the rows counted there, along with `user`, `session`, `post`, and `project`. Do not point the restore at production.
 
 An in-place down script was rehearsed on a local copy of the migrated database (`postup_rollback` on `127.0.0.1:25027`). It dropped the new tables and columns, set `password_hash` back to `NOT NULL`, and left the original two users, two posts, and two projects. Use that only on a local database. On Neon, restore the snapshot.
 
