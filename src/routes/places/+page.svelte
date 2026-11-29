@@ -14,26 +14,28 @@
 <div class="where" data-testid="where">
 	<TopBar title="Where are you?" href={resolve('/post')} />
 	<div class="pad">
-		<a class="lrow" href={resolve('/places/add')}>
+		<a class="lrow" href={resolve('/places/add')} data-testid="where-search">
 			<span class="ci"><Icon name="pin" size={20} /></span>
-			<div class="lm"><b>Search cafes</b><div class="l2">Near {data.area}</div></div>
+			<div class="lm"><b>Search cafes</b>{#if data.places.length}<div class="l2">Near {data.area}</div>{/if}</div>
 			<Icon name="chev" size={18} class="mu" />
 		</a>
-		<div class="grp">
-			{#each data.places as p (p.id)}
-				<a class="lrow" data-testid="cafe-pick" href="{resolve('/post')}?place={p.id}">
-					<span class="ci"><Icon name="coffee" size={20} /></span>
-					<div class="lm">
-						<b>{p.name}</b>
-						<div class="l2">{miles(p.miles)}{#if p.live} · {p.live} live{/if}</div>
-					</div>
-					<Icon name="chev" size={18} class="mu" />
-				</a>
-			{:else}
-				<p class="mu sm">No cafes saved near {data.area} yet.</p>
-			{/each}
-		</div>
-		<a class="btn lg" href={nearest ? `${resolve('/post')}?place=${nearest.id}` : resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
+		{#if data.places.length === 0}
+			<p class="mu sm" data-testid="where-empty">Search for where you are</p>
+		{:else}
+			<div class="grp">
+				{#each data.places as p (p.id)}
+					<a class="lrow" data-testid="cafe-pick" href="{resolve('/post')}?place={p.id}">
+						<span class="ci"><Icon name="coffee" size={20} /></span>
+						<div class="lm">
+							<b>{p.name}</b>
+							<div class="l2">{miles(p.miles)}{#if p.live} · {p.live} live{/if}</div>
+						</div>
+						<Icon name="chev" size={18} class="mu" />
+					</a>
+				{/each}
+			</div>
+			<a class="btn lg" href={nearest ? `${resolve('/post')}?place=${nearest.id}` : resolve('/post')}><Icon name="plus" size={18} /> Post up</a>
+		{/if}
 	</div>
 </div>
 

@@ -9,6 +9,7 @@ import { getUserLocation } from '$lib/server/location';
 import { liveCondition } from '$lib/server/postups';
 import { sanitizePosts } from '$lib/server/privacy';
 import { dayLabel, firstImage, listProjectCards } from '$lib/server/projects-view';
+import { hadPostup } from '$lib/server/place-history';
 import { RECENT_DAYS, RECENT_MILES } from '$lib/server/recent';
 import { blockedSet } from '$lib/server/safety';
 import type { CafePayload, CafePickPayload, HomePayload, HomeUpdate, NearbyPayload, PlaceInput } from '$lib/contracts';
@@ -239,6 +240,7 @@ export async function loadCafePicks(event: RequestEvent): Promise<CafePickPayloa
 					and coalesce(p.ends_at, p.start_time + (p.hours || ' hours')::interval) > now()) as live
 		from place pl
 		where (${q} = '' or pl.name ilike ${'%' + q + '%'})
+			and ${hadPostup(sql`pl.id`)}
 		order by miles asc
 		limit 30`)) as unknown as { id: number; name: string; address: string; miles: number; live: number }[];
 	return {
