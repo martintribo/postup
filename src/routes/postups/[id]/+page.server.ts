@@ -1,29 +1,10 @@
-import { error, fail } from '@sveltejs/kit';
-import { and, desc, eq } from 'drizzle-orm';
+import { fail } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { post, project } from '$lib/server/db/schema';
+import { post } from '$lib/server/db/schema';
 import { getPostup } from '$lib/server/postup-manage';
-import { loadPostupPage, PostupPageError } from '$lib/server/postup-page';
 import { saveImage } from '$lib/server/uploads';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async (event) => {
-	try {
-		const page = await loadPostupPage(event);
-		// Owner's project picker. The SPA payload (PostupPage) does not include this.
-		const mine = page.isOwner
-			? await db
-					.select({ id: project.id, name: project.name })
-					.from(project)
-					.where(and(eq(project.userId, event.locals.user!.id), eq(project.active, true)))
-					.orderBy(desc(project.updatedAt))
-			: [];
-		return { ...page, mine };
-	} catch (e) {
-		if (e instanceof PostupPageError) error(e.status, e.message);
-		throw e;
-	}
-};
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	/** Mockup #posted "Add a photo of your spot": owner only, optional, after posting. */
