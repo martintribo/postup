@@ -45,23 +45,61 @@
 		url.searchParams.delete('view');
 		history.replaceState(history.state, '', `${url.pathname}${url.search}`);
 	}
+	function milesApart(aLat: number, aLng: number, bLat: number, bLng: number): number {
+		const R = 3959;
+		const dLat = ((bLat - aLat) * Math.PI) / 180;
+		const dLng = ((bLng - aLng) * Math.PI) / 180;
+		const la1 = (aLat * Math.PI) / 180;
+		const la2 = (bLat * Math.PI) / 180;
+		const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
+		return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+	}
 	onMount(() => {
-		// The map fetches nearby places once, on mount. Wait for a granted fix so that fetch is not the launch area.
-		const ask = !!home && home.locationSource !== 'precise' && !!navigator.geolocation;
-		if (ask) locating = true;
+		// The map fetches nearby places once, on mount. A precise cookie can be another city.
+		// Wait for a granted fix, and move the center before that fetch when the device has moved.
 		mounted = true;
-		if (!ask) return;
-		navigator.geolocation.getCurrentPosition(
-			async (pos) => {
-				await setLocation(pos.coords.latitude, pos.coords.longitude).catch(() => undefined);
-				await invalidateAll();
+		if (!home || !navigator.geolocation) return;
+		const source = home.locationSource;
+		const lat = home.location.latitude;
+		const lng = home.location.longitude;
+		locating = true;
+		let cancelled = false;
+		(async () => {
+			let read = source !== 'precise';
+			try {
+				if (navigator.permissions?.query) {
+					const perm = await navigator.permissions.query({ name: 'geolocation' });
+					if (perm.state === 'granted') read = true;
+					else if (perm.state === 'denied') read = false;
+				}
+			} catch {
+				/* keep the non-precise prompt */
+			}
+			if (!read || cancelled) {
 				locating = false;
-			},
-			() => {
-				locating = false;
-			},
-			{ maximumAge: 60_000, timeout: 8_000 }
-		);
+				return;
+			}
+			navigator.geolocation.getCurrentPosition(
+				async (pos) => {
+					if (cancelled) return;
+					const moved = milesApart(lat, lng, pos.coords.latitude, pos.coords.longitude) > 1;
+					if (source !== 'precise' || moved) {
+						const saved = await setLocation(pos.coords.latitude, pos.coords.longitude)
+							.then(() => true)
+							.catch(() => false);
+						if (!cancelled && saved) await invalidateAll();
+					}
+					if (!cancelled) locating = false;
+				},
+				() => {
+					if (!cancelled) locating = false;
+				},
+				{ maximumAge: 0, timeout: 8_000 }
+			);
+		})();
+		return () => {
+			cancelled = true;
+		};
 	});
 </script>
 
@@ -134,7 +172,7 @@
 			<a class="lnk sm" href="{resolve('/')}?mode=live">Show map</a>
 		</section>
 	</div>
-{:else if kind === 'empty'}
+{:else if kind === 'empty' && !locating}
 	<div class="home-building" data-testid="empty-area">
 		<header class="nb hnb">
 			<b class="brand2"><Icon name="coffee" size={16} /> postup</b>
