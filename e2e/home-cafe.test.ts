@@ -17,7 +17,7 @@ for (const viewport of viewports) {
 			test.skip(process.env.FLOW_REPLAY !== '1', 'set FLOW_REPLAY=1 against a seeded hub server');
 			await page.goto('/');
 			await expect(page.getByRole('link', { name: /Maya Chen/ })).toBeVisible();
-			await page.getByTestId('week-cafe').filter({ hasText: 'Bean Theory' }).click();
+			await page.getByTestId('week-cafe').filter({ hasText: 'Bean Theory' }).first().click();
 			await expect(page.getByTestId('cafe-page')).toBeVisible();
 			await expect(page.getByRole('heading', { name: 'Bean Theory' })).toBeVisible();
 		});
