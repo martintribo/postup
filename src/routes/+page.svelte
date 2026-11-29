@@ -28,7 +28,17 @@
 		if (picked) return picked;
 		const q = page.url.searchParams.get('mode');
 		if (q === 'live' || q === 'building') return q;
-		return kind === 'live' ? 'live' : 'building';
+		if (home?.myLive || kind === 'live') return 'live';
+		return 'building';
+	});
+	const ownPin = $derived(home?.myLive ? (home.pins.find((pin) => pin.id === home.myLive?.id) ?? null) : null);
+	const mapCenter = $derived.by(() => {
+		if (!home) return { latitude: 0, longitude: 0, city: undefined as string | undefined, country: undefined as string | undefined };
+		if (!ownPin) return home.location;
+		const others = home.pins.some((pin) => pin.id !== ownPin.id);
+		if (others) return home.location;
+		const away = milesApart(home.location.latitude, home.location.longitude, ownPin.latitude, ownPin.longitude);
+		return away > 1 ? { ...home.location, latitude: ownPin.latitude, longitude: ownPin.longitude } : home.location;
 	});
 
 	function till(iso: string) {
@@ -172,7 +182,7 @@
 			<a class="lnk sm" href="{resolve('/')}?mode=live">Show map</a>
 		</section>
 	</div>
-{:else if kind === 'empty' && !locating}
+{:else if kind === 'empty' && !locating && !home.myLive}
 	<div class="home-building" data-testid="empty-area">
 		<header class="nb hnb">
 			<b class="brand2"><Icon name="coffee" size={16} /> postup</b>
@@ -247,7 +257,7 @@
 	<div class="home" data-testid="home">
 		<div class="map hmap">
 			{#if mounted && !locating}
-				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins as unknown as Post[]} chrome={false} />
+				<Map latitude={mapCenter.latitude} longitude={mapCenter.longitude} city={mapCenter.city} country={mapCenter.country} posts={home.pins as unknown as Post[]} chrome={false} />
 			{/if}
 			<div class="mtop">
 				<span class="brand hbr"><Icon name="coffee" size={16} /> postup</span>
