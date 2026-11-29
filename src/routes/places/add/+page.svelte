@@ -71,7 +71,7 @@
 					<Icon name="chev" size={18} class="mu" />
 				</a>
 			{:else}
-				<p class="mu sm">No matches. Try another name, or pick one from the list.</p>
+				<p class="mu sm">Search for where you are</p>
 			{/each}
 		</div>
 	</div>

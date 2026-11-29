@@ -16,6 +16,7 @@
 	import {
 		ApiError,
 		createPostup,
+		getCafe,
 		getHostContext,
 		getPostup,
 		listNearbyPlaces,
@@ -27,7 +28,7 @@
 
 	/**
 	 * Post, edit, already-posted, and too-far (mockups #post, #post-edit, #post-already, #post-far).
-	 * The poster picks the cafe. The nearest one is filled in only after the browser shares a location.
+	 * The poster picks the cafe. The nearest one is filled in only when that cafe has had a postup.
 	 * A place more than a mile from that location is #post-far. One mile is a stand-in: the model says
 	 * "about 2 mi" is too far and does not name the cutoff. Denied location blocks posting. [M1039]
 	 */
@@ -65,6 +66,10 @@
 	let host = $state<HostContext>({ live: null, projects: [] });
 	let farMiles = $state<number | null>(null);
 	let farName = $state('');
+
+	function focusSearch(node: HTMLInputElement) {
+		node.focus();
+	}
 
 	const list = $derived(cafes.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase())));
 	const editing = $derived(editId > 0);
@@ -192,6 +197,25 @@
 				if (wanted) {
 					spot = spotFrom(wanted, !placeParam);
 					if (placeParam) picked = true;
+				} else if (placeParam) {
+					try {
+						const cafe = await getCafe(placeParam);
+						if (!gone) {
+							spot = {
+								placeId: cafe.place.id,
+								name: cafe.place.name,
+								latitude: cafe.place.latitude,
+								longitude: cafe.place.longitude,
+								googlePlaceId: cafe.place.googlePlaceId ?? undefined,
+								note: ''
+							};
+							picked = true;
+						}
+					} catch {
+						/* a missing place stays empty so search can take over */
+					}
+				} else if (here) {
+					picking = true;
 				}
 			}
 			if (user) {
@@ -413,7 +437,7 @@
 				onSelect={(g) => choose({ placeId: null, name: g.name, latitude: g.latitude, longitude: g.longitude, googlePlaceId: g.googlePlaceId, note: g.address ?? '' })}
 			/>
 		{/if}
-		<label class="srch"><input class="in" placeholder="Search cafes" bind:value={q} /></label>
+		<label class="srch"><input class="in" placeholder="Search cafes" bind:value={q} {@attach focusSearch} data-testid="where-search-input" /></label>
 		<p class="sh">Nearby</p>
 		{#each list as p (p.id)}
 			<button type="button" class="lrow wr" onclick={() => choose(spotFrom(p, false))}>
@@ -421,7 +445,7 @@
 				<div class="lm"><b>{p.name}</b><span class="l2">{miLabel(p.mi)}{p.address ? ` · ${p.address}` : ''}</span></div>
 			</button>
 		{:else}
-			<p class="mu sm">No cafes nearby yet. Search above and it's added for everyone.</p>
+			<p class="mu sm">Search for where you are</p>
 		{/each}
 	</div>
 {/if}

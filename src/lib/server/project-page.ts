@@ -5,6 +5,7 @@ import type { ProjectListPayload, ProjectPagePayload, ProjectUpdateFeedItem } fr
 import { db } from '$lib/server/db';
 import { place, post, project, projectChange, projectStatus, user } from '$lib/server/db/schema';
 import { getUserLocation } from '$lib/server/location';
+import { hadPostup } from '$lib/server/place-history';
 import { isFollowing } from '$lib/server/profile';
 import { liveCondition } from '$lib/server/postups';
 import { dayLabel, firstImage, listProjectCards, stripImages } from '$lib/server/projects-view';
@@ -175,6 +176,7 @@ export async function nearbyPlaces(event: RequestEvent) {
 	const places = [...((await db.execute(sql`
 		select pl.id, pl.name, ${dist} as mi
 		from place pl
+		where ${hadPostup(sql`pl.id`)}
 		order by mi asc
 		limit 8`)) as unknown as { id: number; name: string; mi: number }[])];
 	return places.map((p) => ({ id: p.id, name: p.name }));
