@@ -8,6 +8,7 @@ import { reverseGeocode } from '$lib/server/location';
 import { computeEndsAt, liveCondition, upsertGooglePlace } from '$lib/server/postups';
 import { guardUpload, saveImage } from '$lib/server/uploads';
 import { requireSso } from '$lib/server/sso';
+import { rateLimit } from '$lib/server/rate-limit';
 
 /** The poster's own live postup and projects. Signed out returns empty lists. */
 export const GET: RequestHandler = async ({ locals, url }) => {
@@ -144,7 +145,9 @@ export const POST: RequestHandler = async (event) => {
 		projName = p?.name ?? null;
 	}
 	const activity = activityIn || `Working on ${projName ?? 'a project'}`;
-	const geo = await reverseGeocode(latitude, longitude).catch(() => ({ neighborhood: null, locality: null, district: null }));
+	const emptyGeo = { neighborhood: null, locality: null, district: null };
+	const geoGate = await rateLimit(event, 'location.geocode');
+	const geo = geoGate.ok ? await reverseGeocode(latitude, longitude).catch(() => emptyGeo) : emptyGeo;
 	const [row] = await db
 		.insert(post)
 		.values({

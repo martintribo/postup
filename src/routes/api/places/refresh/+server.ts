@@ -13,6 +13,8 @@ import {
 	performRefresh,
 	readCap
 } from '$lib/server/paid';
+import { rateLimit, tooMany } from '$lib/server/rate-limit';
+import { requireSso } from '$lib/server/sso';
 
 function uniqueViolation(err: unknown): boolean {
 	const seen = new Set<unknown>();
@@ -69,9 +71,10 @@ export const GET: RequestHandler = async (event) => {
 	if (isNaN(id)) {
 		return json({ error: 'id required' }, { status: 400 });
 	}
-	if (!locals.user) {
-		return json({ error: 'Sign in required' }, { status: 401 });
-	}
+	const blocked = await requireSso(locals.user?.id);
+	if (blocked) return blocked;
+	const gate = await rateLimit(event, 'places.refresh');
+	if (!gate.ok) return tooMany(gate.retryAfterSec);
 
 	const [existing] = await db.select().from(place).where(eq(place.id, id)).limit(1);
 	if (!existing) {

@@ -8,6 +8,7 @@ import { and, gte, lte, eq } from 'drizzle-orm';
 import { isCurrentlyOpen, type OpenPeriod } from '$lib/server/places';
 import { paidDbStore } from '$lib/server/paid-db';
 import { MAPBOX_DAILY_CAP_DEFAULT, placesCacheKey, readCap, serveNearby } from '$lib/server/paid';
+import { rateLimit, tooMany } from '$lib/server/rate-limit';
 
 export interface NearbyPlace {
 	id: number;
@@ -110,7 +111,10 @@ async function queryPlacesNearby(lat: number, lng: number, radiusMiles: number =
 	);
 }
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async (event) => {
+	const gate = await rateLimit(event, 'places.nearby');
+	if (!gate.ok) return tooMany(gate.retryAfterSec);
+	const url = event.url;
 	const lat = parseFloat(url.searchParams.get('lat') || '');
 	const lng = parseFloat(url.searchParams.get('lng') || '');
 	const tzOffsetParam = url.searchParams.get('tz');
