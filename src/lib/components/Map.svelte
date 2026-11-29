@@ -2,7 +2,6 @@
 	import { onMount, tick } from 'svelte';
 	import L from 'leaflet';
 	import 'leaflet/dist/leaflet.css';
-	import { env } from '$env/dynamic/public';
 	import type { Post } from '$lib/server/db/schema';
 	import PlaceDetailsCard from '$lib/components/PlaceDetailsCard.svelte';
 	import { googleMapsBrowserKey, loadGooglePlacesLibrary } from '$lib/google-maps';
@@ -64,13 +63,6 @@
 	let hasDoneInitialFetch = false;
 
 	let openNowFilter = $state(false);
-
-	let searchQuery = $state('');
-	let searchResults = $state<{ name: string; address: string; latitude: number; longitude: number }[]>([]);
-	let showSearchResults = $state(false);
-	let searchSelectedIndex = $state(-1);
-	let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-	let searchMarker: L.Marker | null = null;
 
 	function panelLimit(): number {
 		if (typeof window === 'undefined') return 8;
@@ -574,119 +566,6 @@
 		setTimeout(() => { hasDoneInitialFetch = true; }, 500);
 	}
 
-	async function searchPlaces(query: string) {
-		if (query.length < 2) {
-			searchResults = [];
-			showSearchResults = false;
-			return;
-		}
-
-		const accessToken = env.PUBLIC_MAPBOX_ACCESS_TOKEN;
-		if (!accessToken) return;
-
-		try {
-			const params = new URLSearchParams({
-				q: query,
-				access_token: accessToken,
-				limit: '5',
-				language: 'en',
-				types: 'poi,place,address'
-			});
-
-			if (latitude && longitude) {
-				params.set('proximity', `${longitude},${latitude}`);
-			}
-
-			const response = await fetch(
-				`https://api.mapbox.com/search/searchbox/v1/forward?${params.toString()}`
-			);
-
-			if (!response.ok) return;
-
-			const data = await response.json();
-			searchResults = (data.features || []).map((f: any) => ({
-				name: f.properties?.name || 'Unknown',
-				address: f.properties?.full_address || f.properties?.address || '',
-				latitude: f.geometry?.coordinates?.[1] || 0,
-				longitude: f.geometry?.coordinates?.[0] || 0
-			}));
-			showSearchResults = searchResults.length > 0;
-			searchSelectedIndex = -1;
-		} catch {
-			searchResults = [];
-			showSearchResults = false;
-		}
-	}
-
-	function handleSearchInput(e: Event) {
-		const target = e.target as HTMLInputElement;
-		searchQuery = target.value;
-		if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-		searchDebounceTimer = setTimeout(() => searchPlaces(searchQuery), 300);
-	}
-
-	function selectSearchResult(result: { name: string; address: string; latitude: number; longitude: number }) {
-		searchQuery = result.name;
-		showSearchResults = false;
-
-		if (!map) return;
-
-		if (searchMarker) map.removeLayer(searchMarker);
-
-		searchMarker = L.marker([result.latitude, result.longitude], {
-			icon: L.divIcon({
-				className: 'custom-search-marker',
-				html: `<div style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--pu-danger); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3);"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>`,
-				iconSize: [36, 36],
-				iconAnchor: [18, 36],
-				popupAnchor: [0, -36]
-			}),
-			zIndexOffset: 1500
-		}).addTo(map);
-
-		searchMarker.bindPopup(`
-			<div style="min-width: 180px;">
-				<div style="font-weight: 600; margin-bottom: 2px;">${result.name}</div>
-				<div style="font-size: 0.8rem; color: var(--pu-muted);">${result.address}</div>
-			</div>
-		`).openPopup();
-
-		map.flyTo([result.latitude, result.longitude], 15, { duration: 1.5 });
-		fetchNearbyCafes(result.latitude, result.longitude, false);
-	}
-
-	function handleSearchKeydown(e: KeyboardEvent) {
-		if (!showSearchResults || searchResults.length === 0) return;
-
-		if (e.key === 'ArrowDown') {
-			e.preventDefault();
-			searchSelectedIndex = Math.min(searchSelectedIndex + 1, searchResults.length - 1);
-		} else if (e.key === 'ArrowUp') {
-			e.preventDefault();
-			searchSelectedIndex = Math.max(searchSelectedIndex - 1, -1);
-		} else if (e.key === 'Enter' && searchSelectedIndex >= 0) {
-			e.preventDefault();
-			selectSearchResult(searchResults[searchSelectedIndex]);
-		} else if (e.key === 'Escape') {
-			showSearchResults = false;
-			searchSelectedIndex = -1;
-		}
-	}
-
-	function handleSearchBlur() {
-		setTimeout(() => { showSearchResults = false; }, 200);
-	}
-
-	function clearSearch() {
-		searchQuery = '';
-		searchResults = [];
-		showSearchResults = false;
-		if (searchMarker && map) {
-			map.removeLayer(searchMarker);
-			searchMarker = null;
-		}
-	}
-
 	function toggleOpenNow() {
 		openNowFilter = !openNowFilter;
 		refreshPanelAndMarkers();
@@ -814,45 +693,6 @@
 				{/each}
 			{/if}
 		</svg>
-
-		<div class="search-bar">
-			<div class="search-input-wrapper">
-				<svg xmlns="http://www.w3.org/2000/svg" class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-				<input
-					type="text"
-					value={searchQuery}
-					oninput={handleSearchInput}
-					onkeydown={handleSearchKeydown}
-					onblur={handleSearchBlur}
-					placeholder="Search for a place..."
-					class="search-input"
-					autocomplete="off"
-				/>
-				{#if searchQuery}
-					<button type="button" onclick={clearSearch} class="search-clear" aria-label="Clear search">
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-					</button>
-				{/if}
-			</div>
-			{#if showSearchResults && searchResults.length > 0}
-				<ul class="search-results">
-					{#each searchResults as result, index (`${result.latitude},${result.longitude}:${result.name}`)}
-						<li>
-							<button
-								type="button"
-								onclick={() => selectSearchResult(result)}
-								class="search-result-item {searchSelectedIndex === index ? 'selected' : ''}"
-							>
-								<div class="search-result-name">{result.name}</div>
-								{#if result.address}
-									<div class="search-result-address">{result.address}</div>
-								{/if}
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
 
 		<button
 			type="button"
@@ -1006,98 +846,6 @@
 	:global(.custom-coffee-marker .material-symbols-outlined) {
 		font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 	}
-
-	.search-bar {
-		position: absolute;
-		top: 12px;
-		right: 12px;
-		z-index: 1000;
-		width: 280px;
-	}
-
-	.search-input-wrapper {
-		display: flex;
-		align-items: center;
-		background: var(--pu-surface);
-		border: 1px solid var(--pu-border);
-		border-radius: 8px;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-		overflow: hidden;
-	}
-
-	.search-icon {
-		margin-left: 10px;
-		color: var(--pu-subtle);
-		flex-shrink: 0;
-	}
-
-	.search-input {
-		flex: 1;
-		padding: 8px 8px;
-		border: none;
-		outline: none;
-		font-size: 0.875rem;
-		background: transparent;
-		color: var(--pu-text);
-	}
-
-	.search-input::placeholder {
-		color: var(--pu-subtle);
-	}
-
-	.search-clear {
-		padding: 6px 10px;
-		background: none;
-		border: none;
-		color: var(--pu-subtle);
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-	}
-
-	.search-clear:hover {
-		color: var(--pu-muted);
-	}
-
-	.search-results {
-		margin-top: 4px;
-		background: var(--pu-surface);
-		border: 1px solid var(--pu-border);
-		border-radius: 8px;
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-		overflow: hidden;
-		list-style: none;
-		padding: 0;
-	}
-
-	.search-result-item {
-		width: 100%;
-		text-align: left;
-		padding: 8px 12px;
-		border: none;
-		background: none;
-		cursor: pointer;
-		display: block;
-	}
-
-	.search-result-item:hover,
-	.search-result-item.selected {
-		background: var(--pu-surface-2);
-	}
-
-	.search-result-name {
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: var(--pu-text);
-	}
-
-	.search-result-address {
-		font-size: 0.75rem;
-		color: var(--pu-muted);
-		margin-top: 1px;
-	}
-
-
 
 	.open-now-btn,
 	.leaders-btn {
@@ -1303,7 +1051,6 @@
 
 	.map-shell.bare { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 	.map-shell.bare .places-panel,
-	.map-shell.bare .search-bar,
 	.map-shell.bare .open-now-btn,
 	.map-shell.bare .leaders-btn,
 	.map-shell.bare .leader-svg,

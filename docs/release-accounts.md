@@ -39,7 +39,7 @@ Agent tokens are bearer tokens for `/api/agent/*` only, scopes `projects` or `st
 
 `OAUTH_MOCK`, `ADMIN_USERNAMES=martin,adminmock`, and `FAKE_DATA` come from the hub scripts. They are not in the client bundle. `scripts/seed-fake.mjs` refuses a Neon URL. The code guards above are what stop a copied env.
 
-Uploads stay PNG, JPEG, WebP, GIF, or AVIF, at most 8 MB, and 20 a day per SSO account. On Vercel the files land on the function disk under `static/uploads`, which does not survive the next instance. Photos need object storage before they are real on postup.now.
+Uploads stay PNG, JPEG, WebP, GIF, or AVIF, at most 8 MB, and 20 a day per SSO account. A hosted runtime (any `VERCEL` or `VERCEL_ENV`) does not write the file. The API returns 503 "Photo uploads aren't available yet" until object storage is configured. Hubs still save under `static/uploads`.
 
 Posting, chat, project create and update, place create, image and cover uploads, and agent-token minting require a Google, Apple, or hub-mock account. A password-only session cannot do those.
 

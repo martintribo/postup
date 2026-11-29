@@ -10,7 +10,7 @@ The shared limiter is `rateLimit(event, bucket)` in `src/lib/server/rate-limit.t
 | `GET /api/places/refresh` | SSO (contract auth is `session`) | Mapbox category, and Google `places:searchText` when `google_place_id` is missing | One refresh slot, not a fan-out. `requireSso` and `places.refresh`. |
 | `POST /api/location` | Public | Mapbox reverse geocode | Cache and daily cap, plus `location.geocode` |
 | `POST /api/postups` and project postup | SSO | Mapbox reverse geocode inside the handler | `location.geocode` before the call. Over the limit, the post still saves and Mapbox is skipped. |
-| Cafe search in the browser | Public page | Mapbox Searchbox with the public token | No server hop. URL-restrict the token. |
+| Cafe search in the browser | Removed from the map | Was Mapbox Searchbox with the public token | Where search is the Google place search, and it is signed in. |
 | Google Maps JS and Places UI Kit | Public page | Google, browser key | Referrer restriction. Not a server call. |
 | Stadia tiles | Public map | `tiles.stadiamaps.com` | Domain allowlist. Not a server call. |
 | `GET /api/places` | Public | Postgres only | 600 / 10 min / IP (`places.list`) |
