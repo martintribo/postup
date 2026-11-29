@@ -321,6 +321,90 @@ export type PlaceInput = {
 	category?: string | null;
 };
 
+/** Project list. Handlers live on the projects branch. */
+export type ProjectCardDto = {
+	id: number;
+	name: string;
+	type: string | null;
+	short: string;
+	cover: string | null;
+	owner: string | null;
+	ownerAvatar: string | null;
+	lastUpdate: string | null;
+	lastAt: string | null;
+	when: string;
+	cafe: string | null;
+	week: number;
+};
+
+export type ProjectUpdateFeedItem = {
+	id: number;
+	projectId: number;
+	projectName: string;
+	pitch: string;
+	owner: string | null;
+	when: string;
+	followers: number;
+	cover: string | null;
+	image: string | null;
+	at: string;
+};
+
+export type ProjectListPayload = { cards: ProjectCardDto[]; updates: ProjectUpdateFeedItem[]; pending: number };
+
+export type ProjectPageUpdate = {
+	id: number;
+	pitch: string | null;
+	title: string | null;
+	body: string;
+	image: string | null;
+	at: string;
+	when: string;
+	placeName: string | null;
+	placeId: number | null;
+};
+
+export type ProjectPagePayload = {
+	project: {
+		id: number;
+		name: string;
+		type: string | null;
+		short: string;
+		about: string;
+		cover: string | null;
+		owner: string | null;
+		ownerUsername: string | null;
+		ownerAvatar: string | null;
+	};
+	isOwner: boolean;
+	signedIn: boolean;
+	following: boolean;
+	stats: { total: number; week: number; who: string[]; weekCafe: string | null };
+	live: { id: number; who: string; avatarUrl: string | null; cafe: string; placeId: number | null; endsAt: string }[];
+	liveId: number | null;
+	updates: ProjectPageUpdate[];
+};
+
+export type ProjectAttachPayload = { project: { id: number; name: string }; places: { id: number; name: string }[] };
+
+export type ProjectBoardProject = {
+	id: number;
+	name: string;
+	type: string;
+	shortDescription: string;
+	description: string;
+	active: boolean;
+	userId: string | null;
+	createdAt: string;
+	updatedAt: string;
+	lastPostUpAt: string | null;
+	statuses: { id: number; title: string | null; body: string; pitch: string | null; occurredAt: string }[];
+};
+
+export type ProjectBoardChange = { id: number; action: string; payload: unknown; targetProjectId: number | null; status: string };
+
+export type ProjectBoardPayload = { projects: ProjectBoardProject[]; pendingChanges: ProjectBoardChange[] };
+
 /** Trim and enforce the 60-character pitch. Counts Unicode code points. */
 export function cleanPitch(raw: unknown): { ok: true; pitch: string } | { ok: false; error: string } {
 	if (typeof raw !== 'string') return { ok: false, error: 'pitch is required' };
@@ -372,7 +456,12 @@ export const ENDPOINTS: Endpoint[] = [
 	{ method: 'PATCH', path: '/api/postups/:id/requests/:rid', auth: 'session', area: 'post-host', purpose: 'Host approves or declines' },
 	{ method: 'GET', path: '/api/postups/:id/messages', auth: 'session', area: 'inbox-social', purpose: 'Group chat history' },
 	{ method: 'POST', path: '/api/postups/:id/messages', auth: 'session', area: 'inbox-social', purpose: 'Send a chat message' },
+	{ method: 'GET', path: '/api/projects', auth: 'public', area: 'projects', purpose: 'Project cards and the Updates feed' },
 	{ method: 'POST', path: '/api/projects', auth: 'session', area: 'projects', purpose: 'Create a project' },
+	{ method: 'GET', path: '/api/projects/:id', auth: 'public', area: 'projects', purpose: 'One project' },
+	{ method: 'GET', path: '/api/projects/:id/postup', auth: 'public', area: 'projects', purpose: 'Nearby places for posting up on a project' },
+	{ method: 'POST', path: '/api/projects/:id/postup', auth: 'session', area: 'projects', purpose: 'Post up for a project' },
+	{ method: 'GET', path: '/api/projects/agent', auth: 'public', area: 'projects', purpose: 'Agent project board' },
 	{ method: 'POST', path: '/api/projects/:id/updates', auth: 'session', area: 'projects', purpose: 'Post an update with a 60-character pitch' },
 	{ method: 'POST', path: '/api/projects/:id/images', auth: 'session', area: 'projects', purpose: 'Upload a project image' },
 	{ method: 'POST', path: '/api/follows', auth: 'session', area: 'inbox-social', purpose: 'Follow a person or project' },

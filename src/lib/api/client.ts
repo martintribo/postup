@@ -18,6 +18,10 @@ import {
 	type PostupDetail,
 	type PostupPage,
 	type PostupPatch,
+	type ProjectAttachPayload,
+	type ProjectBoardPayload,
+	type ProjectListPayload,
+	type ProjectPagePayload,
 	type ProjectUpdate,
 	type ProjectUpdateInput,
 	type SessionPayload
@@ -118,16 +122,78 @@ export function setLocation(latitude: number, longitude: number, fetchFn: typeof
 	return send(fetchFn, '/api/location', { method: 'POST', body: JSON.stringify({ latitude, longitude }) });
 }
 
+export function getProjects(
+	filter: 'all' | 'following' | 'mine' = 'all',
+	fetchFn: typeof fetch = fetch
+): Promise<ProjectListPayload> {
+	const q = filter === 'all' ? '' : `?filter=${filter}`;
+	return send(fetchFn, `/api/projects${q}`);
+}
+
+export function getProject(id: number, fetchFn: typeof fetch = fetch): Promise<ProjectPagePayload> {
+	return send(fetchFn, `/api/projects/${id}`);
+}
+
+export function getProjectAttach(id: number, fetchFn: typeof fetch = fetch): Promise<ProjectAttachPayload> {
+	return send(fetchFn, `/api/projects/${id}/postup`);
+}
+
+export function getProjectBoard(fetchFn: typeof fetch = fetch): Promise<ProjectBoardPayload> {
+	return send(fetchFn, '/api/projects/agent');
+}
+
+export function createProject(
+	input: { name: string; type: string; short: string; cover?: File | null },
+	fetchFn: typeof fetch = fetch
+): Promise<{ project: { id: number; name: string } }> {
+	const cover = input.cover;
+	if (cover && cover.size > 0) {
+		const fd = new FormData();
+		fd.set('name', input.name);
+		fd.set('type', input.type);
+		fd.set('short', input.short);
+		fd.set('cover', cover);
+		return send(fetchFn, '/api/projects', { method: 'POST', body: fd });
+	}
+	return send(fetchFn, '/api/projects', {
+		method: 'POST',
+		body: JSON.stringify({
+			name: input.name,
+			type: input.type,
+			short: input.short,
+			shortDescription: input.short,
+			description: input.short
+		})
+	});
+}
+
+export function postUpForProject(
+	projectId: number,
+	input: { placeId: number; when: 'now' | 'earlier'; until: '1h' | '2h' | '3h' },
+	fetchFn: typeof fetch = fetch
+): Promise<{ post: { id: number }; earlier: boolean }> {
+	return send(fetchFn, `/api/projects/${projectId}/postup`, { method: 'POST', body: JSON.stringify(input) });
+}
+
 export function postProjectUpdate(
 	projectId: number,
-	input: ProjectUpdateInput,
+	input: ProjectUpdateInput & { image?: File | null },
 	fetchFn: typeof fetch = fetch
 ): Promise<{ update: ProjectUpdate }> {
 	const pitch = cleanPitch(input.pitch);
 	if (!pitch.ok) return Promise.reject(new ApiError(400, pitch.error));
+	const image = input.image;
+	if (image && image.size > 0) {
+		const fd = new FormData();
+		fd.set('pitch', pitch.pitch);
+		if (input.notes) fd.set('notes', input.notes);
+		if (input.title) fd.set('title', input.title);
+		fd.set('image', image);
+		return send(fetchFn, `/api/projects/${projectId}/updates`, { method: 'POST', body: fd });
+	}
 	return send(fetchFn, `/api/projects/${projectId}/updates`, {
 		method: 'POST',
-		body: JSON.stringify({ ...input, pitch: pitch.pitch })
+		body: JSON.stringify({ ...input, pitch: pitch.pitch, image: undefined })
 	});
 }
 

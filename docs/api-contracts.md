@@ -58,7 +58,12 @@ The static Capacitor build has no server loads and no form actions. New screens 
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/projects` | session | Create a project. |
+| GET | `/api/projects` | public | `ProjectListPayload`. Optional `?filter=following` or `?filter=mine`. The handler is on the projects branch. |
+| POST | `/api/projects` | session | Create a project. JSON, or multipart `name`, `type`, `short`, `cover`. |
+| GET | `/api/projects/:id` | public | `ProjectPagePayload`. The handler is on the projects branch. |
+| GET | `/api/projects/:id/postup` | public | `ProjectAttachPayload`. The handler is on the projects branch. |
+| POST | `/api/projects/:id/postup` | session | Post up for a project. The handler is on the projects branch. |
+| GET | `/api/projects/agent` | public | `ProjectBoardPayload`. The handler is on the projects branch. |
 | POST | `/api/projects/:id/updates` | session | Post an update. |
 | POST | `/api/projects/:id/images` | session | Upload an image. |
 

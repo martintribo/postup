@@ -56,7 +56,7 @@ export const SCREENS: Screen[] = [
 	{ id: 'project', title: 'Project', kind: 'page', group: 'Projects', area: 'projects', href: '/projects/[id]', built: true },
 	{ id: 'project-new', title: 'New project', kind: 'page', group: 'Projects', area: 'projects', href: '/projects/new', built: true },
 	{ id: 'project-update', title: 'Project update', kind: 'page', group: 'Projects', area: 'projects', href: '/projects/[id]/update', built: true },
-	{ id: 'project-attach', title: 'Post up for a project', kind: 'page', group: 'Projects', area: 'projects', href: null, built: false },
+	{ id: 'project-attach', title: 'Post up for a project', kind: 'page', group: 'Projects', area: 'projects', href: '/projects/[id]/attach', built: true },
 	{ id: 'inbox', title: 'Inbox', kind: 'page', group: 'Inbox & people', area: 'inbox-social', href: '/inbox', built: true },
 	{ id: 'activity', title: 'Inbox · Activity', kind: 'page', group: 'Inbox & people', area: 'inbox-social', href: '/activity', built: true },
 	{ id: 'chat', title: 'Group chat', kind: 'page', group: 'Inbox & people', area: 'inbox-social', href: '/postups/[id]/chat', built: true },
