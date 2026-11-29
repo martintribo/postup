@@ -97,6 +97,10 @@ else
   if [[ -z "${OAUTH_MOCK+x}" ]]; then
     export OAUTH_MOCK=1
   fi
+  # martin matches the other hubs. adminmock is the safety e2e admin.
+  if [[ -z "${ADMIN_USERNAMES+x}" ]]; then
+    export ADMIN_USERNAMES=martin,adminmock
+  fi
   nohup ./node_modules/.bin/vite dev --port "$PORT" --host "$HOST" --strictPort >"$LOG" 2>&1 &
   echo $! >"$PIDFILE"
   echo "hub-services: vite pid=$(cat "$PIDFILE") $HOST:$PORT"
