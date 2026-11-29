@@ -7,7 +7,8 @@ test('home has title and description', async ({ page }) => {
 });
 
 test('projects page hides hidden projects', async ({ page }) => {
-	await page.goto('/projects');
+	// Updates is the default tab and only lists projects that have an update (M1052).
+	await page.goto('/projects?tab=browse');
 	await expect(page.getByText('HIDDEN-E2E-PROJECT')).toHaveCount(0);
 	await expect(page.getByText('Visible Seed Project')).toBeVisible();
 });
@@ -22,6 +23,8 @@ test('all four styles apply tokens', async ({ page }) => {
 	for (const t of ['fresh', 'cozy', 'night', 'bold']) {
 		await page.goto(`/login?theme=${t}`);
 		await expect(page.locator('html')).toHaveAttribute('data-theme', t);
+		// Theme CSS is applied with the client bundle, after data-theme is set.
+		await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--pu-bg').trim())).not.toBe('');
 		bgs.add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
 	}
 	expect(bgs.size).toBe(4);

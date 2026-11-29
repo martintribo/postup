@@ -51,9 +51,12 @@ test('poster sees You are live, extends, edits, and ends; others cannot', async 
 
 	await page.getByRole('button', { name: 'End postup' }).click();
 	await page.getByTestId('confirm-end').click();
-	await expect(page.getByText('This postup ended')).toBeVisible();
+	// Ending returns to the profile. The ended screen is the postup page itself.
+	await expect(page).toHaveURL(/\/me$/);
 	const [p3] = await sql`select status from post where id=${p.id}`;
 	expect(p3.status).toBe('ended');
+	await page.goto(`/postups/${p.id}`);
+	await expect(page.getByText('This postup ended')).toBeVisible();
 
 	await sql`update post set status='cancelled' where id=${p.id}`;
 	await page.reload();
