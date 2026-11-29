@@ -13,10 +13,9 @@
 	import MapPanel from '$lib/components/ui/MapPanel.svelte';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import PhotoPick from '$lib/components/ui/PhotoPick.svelte';
-	import { enhance } from '$app/forms';
 	import { askSignIn } from '$lib/signin.svelte';
 	import { clock } from '$lib/time';
-	import { ApiError, blockPerson, decideJoin, joinPostup, leavePostup, patchPostup, setFollow } from '$lib/api/client';
+	import { ApiError, blockPerson, decideJoin, joinPostup, leavePostup, patchPostup, setFollow, uploadPostupPhoto } from '$lib/api/client';
 	import type { PostupPatch } from '$lib/contracts';
 	let { data } = $props();
 	const p = $derived(data.postup);
@@ -111,6 +110,10 @@
 	}
 	async function block() {
 		if (!p.userId) return;
+		if (!data.signedIn) {
+			askSignIn({ title: `Block ${first}`, sub: `Sign in to block ${first}.`, next: `/postups/${p.id}` });
+			return;
+		}
 		try {
 			await blockPerson(p.userId);
 		} catch (e) {
@@ -118,6 +121,14 @@
 			return;
 		}
 		location.href = '/';
+	}
+	async function uploadSpot(e: SubmitEvent) {
+		e.preventDefault();
+		const form = e.currentTarget;
+		if (!(form instanceof HTMLFormElement)) return;
+		const file = new FormData(form).get('photo');
+		if (!(file instanceof File) || file.size === 0) return;
+		await run(() => uploadPostupPhoto(p.id, file));
 	}
 	let shareOpen = $state(false);
 	const share = () => { sheet = ''; shareOpen = true; };
@@ -177,9 +188,10 @@
 			{#if p.photoUrl}
 				<img class="spotph" src={p.photoUrl} alt="Your spot" />
 			{:else}
-				<form method="POST" action="?/photo" enctype="multipart/form-data" use:enhance onchange={(e) => (e.currentTarget as HTMLFormElement).requestSubmit()} data-testid="spot-photo">
+				<form enctype="multipart/form-data" onsubmit={uploadSpot} onchange={(e) => (e.currentTarget as HTMLFormElement).requestSubmit()} data-testid="spot-photo">
 					<PhotoPick name="photo" label="Add a photo of your spot" />
 				</form>
+				{#if err}<p class="err" role="alert">{err}</p>{/if}
 			{/if}
 			<div class="lnks"><a class="lnk" href={resolve('/postups/[id]', { id: String(p.id) })} data-testid="manage">Manage postup</a><a class="lnk" href={resolve('/')}>Map</a>{#if p.placeId}<a class="lnk" href={resolve('/places/[id]', { id: String(p.placeId) })}>Cafe</a>{/if}{#if p.projectId}<a class="lnk" href={resolve('/projects/[id]', { id: String(p.projectId) })}>Project</a>{/if}</div>
 		</div>
@@ -287,8 +299,8 @@
 				{:else if view === 'full'}<h2>This postup is full</h2><p class="mu">{first} isn't taking more people right now.</p>
 				{:else}<h2>{first} cancelled this postup</h2><p class="mu">Plans change. Others are working nearby.</p>{/if}
 				<a class="btn" href={resolve('/nearby')}>See what's nearby</a>
-				{#if !data.isOwner && p.userId}<button class="lnk sm" onclick={follow} data-testid="follow">{data.following ? `Following ${first}` : `Follow ${first} for next time`}</button>{/if}
-				<a class="lnk" href={resolve('/')} data-testid="go-home">Go to Home</a>
+				{#if !data.isOwner && p.userId}<button class="btn sec" onclick={follow} data-testid="follow">{data.following ? `Following ${first}` : `Follow ${first} for next time`}</button>{/if}
+				<a class="lnk sm" href={resolve('/')} data-testid="go-home">Go to Home</a>
 			</div>
 		</div>
 	{/if}
@@ -311,15 +323,15 @@
 			<h2>{first}</h2>
 			{#if p.username}<a class="lrow wr" href={resolve('/u/[username]', { username: p.username })}><span class="ixi"><Icon name="users" size={18} /></span><span class="lm">View profile</span></a>{/if}
 			{#if data.shareEnabled}<button class="lrow wr" onclick={share}><span class="ixi"><Icon name="share" size={18} /></span><span class="lm">Share</span></button>{/if}
-			{#if data.signedIn}
-				<a class="lrow wr dg" href="{resolve('/report')}?type=post&id={p.id}{p.userId ? `&uid=${p.userId}` : ''}&back={encodeURIComponent(`/postups/${p.id}`)}"><span class="ixi"><Icon name="flag" size={18} /></span><span class="lm">Report</span></a>
-				{#if p.userId}<button class="lrow wr dg" onclick={() => (sheet = 'block')}><span class="ixi"><Icon name="ban" size={18} /></span><span class="lm">Block {first}</span></button>{/if}
-			{/if}
+			<a class="lrow wr dg" href="{resolve('/report')}?type=post&id={p.id}{p.userId ? `&uid=${p.userId}` : ''}&back={encodeURIComponent(`/postups/${p.id}`)}"><span class="ixi"><Icon name="flag" size={18} /></span><span class="lm">Report</span></a>
+			{#if p.userId}<button class="lrow wr dg" onclick={() => (sheet = 'block')}><span class="ixi"><Icon name="ban" size={18} /></span><span class="lm">Block</span></button>{/if}
 			<button class="tx" onclick={() => (sheet = '')}>Cancel</button>
 		{:else if sheet === 'block'}
 			<h2>Block {first}?</h2>
 			<p class="mu">You won't see each other's postups or messages. {first} won't be told.</p>
 			<button class="btn danger" onclick={block}>Block</button>
+			<a class="lnk sm" href={resolve('/settings')}>Blocked people (Settings)</a>
+			{#if err}<p class="err" role="alert">{err}</p>{/if}
 			<button class="tx" onclick={() => (sheet = '')}>Cancel</button>
 		{:else if sheet === 'dirs'}
 			<h2>{cafe}</h2>
