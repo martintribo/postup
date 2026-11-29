@@ -4,8 +4,13 @@
  */
 import {
 	cleanPitch,
+	type CafePayload,
+	type CafePickPayload,
 	type FollowTarget,
+	type HomePayload,
 	type MePayload,
+	type NearbyPayload,
+	type PlaceInput,
 	type PostupPage,
 	type ProjectUpdate,
 	type ProjectUpdateInput,
@@ -71,6 +76,31 @@ export function setFollow(input: FollowTarget & { on: boolean }, fetchFn: typeof
 		method: on ? 'POST' : 'DELETE',
 		body: JSON.stringify({ targetType, targetId })
 	});
+}
+
+export function getHome(fetchFn: typeof fetch = fetch): Promise<HomePayload> {
+	return send(fetchFn, '/api/home');
+}
+
+export function getNearby(fetchFn: typeof fetch = fetch): Promise<NearbyPayload> {
+	return send(fetchFn, '/api/nearby');
+}
+
+export function getCafe(id: number, fetchFn: typeof fetch = fetch): Promise<CafePayload> {
+	return send(fetchFn, `/api/places/${id}`);
+}
+
+export function getCafePicks(fetchFn: typeof fetch = fetch, q?: string): Promise<CafePickPayload> {
+	const query = q ? `?q=${encodeURIComponent(q)}` : '';
+	return send(fetchFn, `/api/places${query}`);
+}
+
+export function createPlace(input: PlaceInput, fetchFn: typeof fetch = fetch): Promise<{ id: number }> {
+	return send(fetchFn, '/api/places', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function setLocation(latitude: number, longitude: number, fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {
+	return send(fetchFn, '/api/location', { method: 'POST', body: JSON.stringify({ latitude, longitude }) });
 }
 
 export function postProjectUpdate(

@@ -20,6 +20,12 @@ The static Capacitor build has no server loads and no form actions. New screens 
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
+| GET | `/api/home` | public | `HomePayload`. The handler is on the home-browse branch. |
+| GET | `/api/nearby` | public | `NearbyPayload`. The handler is on the home-browse branch. |
+| GET | `/api/places` | public | `CafePickPayload`. Optional `?q=`. The handler is on the home-browse branch. |
+| POST | `/api/places` | public | `PlaceInput`. Returns `{ id }`. The handler is on the home-browse branch. |
+| GET | `/api/places/:id` | public | `CafePayload`. The handler is on the home-browse branch. |
+| POST | `/api/location` | public | Body `{ latitude, longitude }`. Sets the location cookie. Returns `{ ok: true }`. The handler is on the home-browse branch. |
 | GET | `/api/feed` | public | Nearby feed when nobody is live. |
 | GET | `/api/places/nearby` | public | Cafes near a point. |
 | GET | `/api/places/refresh` | public | Refresh one Google place. |

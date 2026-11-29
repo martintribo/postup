@@ -120,6 +120,139 @@ export type PostupPage = {
 
 export type FollowTarget = { targetType: 'user' | 'project'; targetId: string | number };
 
+/** Home screen. Handlers live on the home-browse branch. */
+export type HomeLive = {
+	id: number;
+	name: string;
+	avatarUrl: string | null;
+	cafe: string;
+	placeId: number | null;
+	project: string | null;
+	projectId: number | null;
+	endsAt: string;
+};
+
+export type HomeLately = {
+	id: number;
+	who: string;
+	username: string | null;
+	avatarUrl: string | null;
+	cafe: string;
+	placeId: number | null;
+	projectName: string | null;
+	projectId: number | null;
+	joined: number;
+	photo: string | null;
+	when: string;
+};
+
+export type HomeUpdate = { id: number; pitch: string; meta: string; href: string };
+
+export type HomeWeek = { id: number; name: string; n: number; who: string[]; latitude: number; longitude: number };
+
+export type MapPin = {
+	id: number;
+	name: string;
+	activity: string;
+	location: string;
+	latitude: number;
+	longitude: number;
+	startTime: string;
+	hours: number;
+	cafeHidden?: boolean;
+};
+
+export type HomePayload = {
+	areaName: string;
+	location: { latitude: number; longitude: number; city?: string; country?: string };
+	locationSource: 'precise' | 'ip' | 'default';
+	live: HomeLive[];
+	lately: HomeLately[];
+	updates: HomeUpdate[];
+	week: HomeWeek[];
+	myLive: { id: number; activity: string } | null;
+	pins: MapPin[];
+};
+
+export type NearbyItem =
+	| {
+			kind: 'postup';
+			id: number;
+			at: string;
+			who: string;
+			username: string | null;
+			avatarUrl: string | null;
+			activity: string;
+			cafe: string;
+			placeId: number | null;
+			projectName: string | null;
+			projectId: number | null;
+			live: boolean;
+			miles: number | null;
+			photo: string | null;
+			joined: string[];
+			when: string;
+	  }
+	| {
+			kind: 'update';
+			id: number;
+			at: string;
+			projectId: number;
+			projectName: string;
+			pitch: string | null;
+			title: string | null;
+			body: string;
+			who: string | null;
+			username: string | null;
+			avatarUrl: string | null;
+			photo: string | null;
+			when: string;
+	  };
+
+export type NearbyPayload = {
+	title: string;
+	items: NearbyItem[];
+	weekCount: number;
+	anyLive: boolean;
+	projects: HomeUpdate[];
+	week: { id: number; name: string; n: number; who: string[] }[];
+	area: string;
+};
+
+export type CafeHere = {
+	id: number;
+	who: string;
+	avatarUrl: string | null;
+	project: string | null;
+	projectId: number | null;
+	cafe: string;
+	endsAt: string;
+	ask: boolean;
+};
+
+export type CafePayload = {
+	title: string;
+	miles: number;
+	photo: { src: string; who: string | null } | null;
+	hereNow: CafeHere[];
+	week: { n: number; who: string[]; regular: string | null; regularId: number | null };
+	place: { id: number; name: string; address: string; latitude: number; longitude: number; googlePlaceId: string | null };
+};
+
+export type CafePick = { id: number; name: string; miles: number; live: number; address: string };
+
+export type CafePickPayload = { places: CafePick[]; area: string };
+
+export type PlaceInput = {
+	name: string;
+	address: string;
+	latitude: number;
+	longitude: number;
+	mapboxId?: string | null;
+	googlePlaceId?: string | null;
+	category?: string | null;
+};
+
 /** Trim and enforce the 60-character pitch. Counts Unicode code points. */
 export function cleanPitch(raw: unknown): { ok: true; pitch: string } | { ok: false; error: string } {
 	if (typeof raw !== 'string') return { ok: false, error: 'pitch is required' };
@@ -151,6 +284,12 @@ export type Endpoint = {
 export const ENDPOINTS: Endpoint[] = [
 	{ method: 'GET', path: '/api/session', auth: 'public', area: 'foundation', purpose: 'Shell: user, unread count, oauth providers' },
 	{ method: 'GET', path: '/api/me', auth: 'session', area: 'foundation', purpose: 'Signed-in profile' },
+	{ method: 'GET', path: '/api/home', auth: 'public', area: 'home-browse', purpose: 'Home screen (HomePayload). Handler is on the home-browse branch' },
+	{ method: 'GET', path: '/api/nearby', auth: 'public', area: 'home-browse', purpose: 'Nearby screen (NearbyPayload). Handler is on the home-browse branch' },
+	{ method: 'GET', path: '/api/places', auth: 'public', area: 'home-browse', purpose: 'Cafe picks (CafePickPayload). Handler is on the home-browse branch' },
+	{ method: 'POST', path: '/api/places', auth: 'public', area: 'home-browse', purpose: 'Create a place. Handler is on the home-browse branch' },
+	{ method: 'GET', path: '/api/places/:id', auth: 'public', area: 'home-browse', purpose: 'Cafe page (CafePayload). Handler is on the home-browse branch' },
+	{ method: 'POST', path: '/api/location', auth: 'public', area: 'home-browse', purpose: 'Save the location cookie. Handler is on the home-browse branch' },
 	{ method: 'GET', path: '/api/feed', auth: 'public', area: 'home-browse', purpose: 'Nearby feed when nobody is live' },
 	{ method: 'GET', path: '/api/places/nearby', auth: 'public', area: 'home-browse', purpose: 'Cafes near a point' },
 	{ method: 'GET', path: '/api/places/refresh', auth: 'public', area: 'home-browse', purpose: 'Refresh a Google place' },
