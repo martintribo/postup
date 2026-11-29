@@ -56,7 +56,7 @@ for (const viewport of viewports) {
 			await signIn(page, `post-far-${viewport.name}-${Date.now()}`);
 			await page.goto('/post');
 			await page.getByTestId('where-field').click();
-			await page.getByTestId('where-sheet').getByRole('button', { name: /Bean Theory/ }).click();
+			await page.getByTestId('where-sheet').getByRole('button', { name: /Bean Theory/ }).first().click();
 			await page.locator('input[name=activity]').fill('Too far away');
 			await page.getByTestId('post-submit').click();
 			await expect(page.getByTestId('post-far')).toBeVisible();
