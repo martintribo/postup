@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Terms of service. Draft for Martin's review; bracketed items are placeholders. */
+	/** Terms of service. */
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 </script>
@@ -8,10 +8,10 @@
 	<TopBar title="Terms" />
 	<article class="pad">
 		<h1>Terms of Service</h1>
-		<p class="mu sm">Draft for review. Last updated December 7, 2026</p>
+		<p class="mu sm">Last updated December 7, 2026</p>
 
 		<p>
-			These terms cover your use of PostUp (postup.now and the PostUp apps), run by [operator name]. By using PostUp you
+			These terms cover your use of PostUp (postup.now and the PostUp apps), run by Martin Tribo. By using PostUp you
 			agree to them. Our <a href={resolve('/privacy')}>Privacy Policy</a> explains what we do with your data.
 		</p>
 
@@ -52,8 +52,8 @@
 		<h2>No warranty</h2>
 		<p>
 			PostUp is provided "as is", with no warranties of any kind. Cafe details, hours and locations come from third
-			parties and may be wrong. To the extent the law allows, [operator name] isn't liable for indirect or consequential
-			losses from using PostUp, and our total liability is limited to [$100].
+			parties and may be wrong. To the extent the law allows, Martin Tribo isn't liable for indirect or consequential
+			losses from using PostUp, and our total liability is limited to $100.
 		</p>
 
 		<h2>Changes</h2>
@@ -63,10 +63,10 @@
 		</p>
 
 		<h2>Governing law</h2>
-		<p>These terms are governed by the laws of [state], United States, and disputes go to the courts there.</p>
+		<p>These terms are governed by the laws of California, United States, and disputes go to the courts there.</p>
 
 		<h2>Contact</h2>
-		<p>[contact email]</p>
+		<p><a href="mailto:privacy@postup.now">privacy@postup.now</a></p>
 
 		<p class="mu sm"><a href={resolve('/privacy')}>Privacy Policy</a></p>
 	</article>

@@ -2,8 +2,7 @@
 	/**
 	 * Privacy policy. Written from what the code does (Dec 2026): src/lib/server/{auth,oauth,profile,location,
 	 * guess-location,rate-limit,push,uploads}.ts and the browser map/search components. Update it with them.
-	 * Bracketed items are placeholders for Martin.
-	 */
+		 */
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 </script>
@@ -15,8 +14,8 @@
 		<p class="mu sm">Last updated December 7, 2026</p>
 
 		<p>
-			PostUp (postup.now and the PostUp apps) is run by [operator name]. This page says what we store, why, who else
-			sees it, and how to remove it. Questions or requests go to [contact email].
+			PostUp (postup.now and the PostUp apps) is run by Martin Tribo. This page says what we store, why, who else
+			sees it, and how to remove it. Questions or requests go to <a href="mailto:privacy@postup.now">privacy@postup.now</a>.
 		</p>
 
 		<h2>The short version</h2>
@@ -156,8 +155,8 @@
 		<p>
 			Some records stay so the app keeps working for other people: past postups, listed as "Deleted user", and cafe
 			reviews, tags and reports you made. Your hidden projects and their updates also stay. To have any of these erased
-			too, or to get a copy of your data, email [contact email] from the address on your account. We'll respond within
-			[30] days.
+			too, or to get a copy of your data, email <a href="mailto:privacy@postup.now">privacy@postup.now</a> from the address on your account. We'll respond within
+			30 days.
 		</p>
 		<p>
 			Signed-out visitors can clear the <code>anonymous-session</code> and <code>user-location</code> cookies in their browser
@@ -174,7 +173,7 @@
 		</p>
 
 		<h2>Contact</h2>
-		<p>[operator name], [contact email].</p>
+		<p>Martin Tribo, <a href="mailto:privacy@postup.now">privacy@postup.now</a>.</p>
 
 		<p class="mu sm"><a href={resolve('/terms')}>Terms of Service</a></p>
 	</article>
