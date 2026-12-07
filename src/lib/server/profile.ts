@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
+import { atomic } from '$lib/server/db/atomic';
 import { agentToken, block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, session, user } from '$lib/server/db/schema';
 
 export async function getProfile(username: string) {
@@ -77,23 +78,27 @@ export async function updateSettings(userId: string, s: { displayName?: string; 
  * Delete account (App Store 5.1.1(v)): ends live postups, removes sign-ins, sessions, devices,
  * follows, blocks, notifications, join requests and chat messages, revokes agent tokens, and wipes profile fields.
  * The user row stays as a tombstone so foreign keys on old postups/projects keep working.
+ * All of it is one unit (atomic): a failure partway leaves the account exactly as it was.
  */
 export async function deleteAccount(userId: string) {
-	await db.update(post).set({ status: 'cancelled' }).where(and(eq(post.userId, userId), eq(post.status, 'live')));
-	await db.update(project).set({ hidden: true }).where(eq(project.userId, userId));
-	await db.update(message).set({ deletedAt: new Date(), body: '' }).where(eq(message.userId, userId));
-	await db.delete(chatRead).where(eq(chatRead.userId, userId));
-	await db.delete(joinRequest).where(eq(joinRequest.userId, userId));
-	await db.delete(notification).where(or(eq(notification.userId, userId), eq(notification.actorId, userId)));
-	await db.delete(follow).where(or(eq(follow.followerId, userId), and(eq(follow.targetType, 'user'), eq(follow.targetId, userId))));
-	await db.delete(block).where(or(eq(block.blockerId, userId), eq(block.blockedId, userId)));
-	await db.delete(deviceToken).where(eq(deviceToken.userId, userId));
-	await db.delete(oauthAccount).where(eq(oauthAccount.userId, userId));
-	await db.delete(session).where(eq(session.userId, userId));
-	await db.update(agentToken).set({ revokedAt: new Date() }).where(and(eq(agentToken.userId, userId), isNull(agentToken.revokedAt)));
-	await db
-		.update(user)
-		.set({ username: `deleted-${userId.slice(0, 10)}`, passwordHash: null, displayName: 'Deleted user', avatarUrl: null, email: null, bio: null, deletedAt: new Date() })
-		.where(eq(user.id, userId));
-	await db.update(post).set({ name: 'Deleted user' }).where(eq(post.userId, userId));
+	const now = new Date();
+	await atomic((d) => [
+		d.update(post).set({ status: 'cancelled' }).where(and(eq(post.userId, userId), eq(post.status, 'live'))),
+		d.update(project).set({ hidden: true }).where(eq(project.userId, userId)),
+		d.update(message).set({ deletedAt: now, body: '' }).where(eq(message.userId, userId)),
+		d.delete(chatRead).where(eq(chatRead.userId, userId)),
+		d.delete(joinRequest).where(eq(joinRequest.userId, userId)),
+		d.delete(notification).where(or(eq(notification.userId, userId), eq(notification.actorId, userId))),
+		d.delete(follow).where(or(eq(follow.followerId, userId), and(eq(follow.targetType, 'user'), eq(follow.targetId, userId)))),
+		d.delete(block).where(or(eq(block.blockerId, userId), eq(block.blockedId, userId))),
+		d.delete(deviceToken).where(eq(deviceToken.userId, userId)),
+		d.delete(oauthAccount).where(eq(oauthAccount.userId, userId)),
+		d.delete(session).where(eq(session.userId, userId)),
+		d.update(agentToken).set({ revokedAt: now }).where(and(eq(agentToken.userId, userId), isNull(agentToken.revokedAt))),
+		d
+			.update(user)
+			.set({ username: `deleted-${userId.slice(0, 10)}`, passwordHash: null, displayName: 'Deleted user', avatarUrl: null, email: null, bio: null, deletedAt: now })
+			.where(eq(user.id, userId)),
+		d.update(post).set({ name: 'Deleted user' }).where(eq(post.userId, userId))
+	]);
 }
