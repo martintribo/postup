@@ -17,7 +17,7 @@ const NOW = Date.UTC(2026, 10, 29, 4, 0, 0);
 
 describe('paid caps and caches', () => {
 	it('uses the approved defaults and fails closed on a bad cap', () => {
-		expect(GOOGLE_PLACES_DAILY_CAP_DEFAULT).toBe(2000);
+		expect(GOOGLE_PLACES_DAILY_CAP_DEFAULT).toBe(1000);
 		expect(MAPBOX_DAILY_CAP_DEFAULT).toBe(5000);
 		expect(readCap(undefined, 2000)).toBe(2000);
 		expect(readCap('  ', 2000)).toBe(2000);

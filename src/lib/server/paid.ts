@@ -1,6 +1,7 @@
 /** Daily paid-API budget and short-lived caches. Fail closed: a store error never calls upstream. */
 
-export const GOOGLE_PLACES_DAILY_CAP_DEFAULT = 2000;
+/** Server Text Search (IDs Only) calls a day. Matches the Cloud quota in docs/release-cost.md. */
+export const GOOGLE_PLACES_DAILY_CAP_DEFAULT = 1000;
 export const MAPBOX_DAILY_CAP_DEFAULT = 5000;
 /** Nearby cafe search bucket. Two decimals is about a kilometre. */
 export const PLACES_TTL_MS = 6 * 60 * 60 * 1000;
