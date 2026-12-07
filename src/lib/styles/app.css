@@ -167,3 +167,17 @@ button.lnk { background: none; border: 0; cursor: pointer; font: inherit; paddin
 .fullform > .pad { flex: 1; }
 @media (min-width: 1024px) { .fullform .cta { max-width: 720px; width: 100%; margin-inline: auto; } }
 .nr .ib.fl + .ib.fl { margin-left: 8px; }
+
+/* /privacy and /terms: readable long-form text inside the account-screen frame. */
+.legal-doc article { max-width: 720px; width: 100%; margin-inline: auto; gap: var(--s2); line-height: 1.55; padding-bottom: calc(var(--s6) + var(--sab, 0px)); }
+.legal-doc h1 { font-size: var(--t-xl, 1.5rem); font-weight: 800; }
+.legal-doc h2 { font-size: var(--t-lg); font-weight: 800; margin-top: var(--s4); }
+.legal-doc h3 { font-size: var(--t-md, 1rem); font-weight: 700; margin-top: var(--s2); }
+.legal-doc ul { padding-left: 1.25em; list-style: disc; display: flex; flex-direction: column; gap: 4px; }
+.legal-doc a { color: var(--brand-6); text-decoration: underline; }
+.legal-doc code { font-size: 0.9em; padding: 0 4px; border-radius: 4px; background: var(--n100, rgba(0,0,0,.05)); }
+
+/* Privacy / Terms: under the home sheet on phones, at the foot of the rail on desktop. */
+.rail .rlegal { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 4px; }
+.rail .rlegal a { width: auto; padding: 2px 6px; font-size: 10.5px; font-weight: 500; color: var(--n500); border-radius: 6px; }
+@media (min-width: 1024px) { .app-main > .legal-links { display: none; } }

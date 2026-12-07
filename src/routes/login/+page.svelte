@@ -3,6 +3,7 @@
 	import { ApiError, passwordAuth } from '$lib/api/client';
 	import { isNative, signInWithProvider } from '$lib/native';
 	import SignInSheet from '$lib/components/auth/SignInSheet.svelte';
+	import LegalLinks from '$lib/components/ui/LegalLinks.svelte';
 	let { data } = $props();
 	let mode = $state<'login' | 'register'>('login');
 	let message = $state('');
@@ -132,5 +133,6 @@
 			</form>
 		</div>
 		{/if}
+		<LegalLinks />
 	</div>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** "Continue with Apple / Google" sheet, shown at the moment someone acts (post, join, ask). */
+	import { resolve } from '$app/paths';
 	let {
 		providers = [],
 		next = '/',
@@ -15,7 +16,7 @@
 		{#each providers as p (p)}
 			<a class="pu-btn pu-btn-{p}" href={href(p)} data-sveltekit-reload>{label[p] ?? p}</a>
 		{/each}
-		<p class="pu-sheet-fine">We only use your name and photo. Nothing is posted for you.</p>
+		<p class="pu-sheet-fine" data-testid="signin-legal">Nothing is posted for you. By continuing you agree to the <a href={resolve('/terms')}>Terms</a> and <a href={resolve('/privacy')}>Privacy Policy</a>.</p>
 	</div>
 {/if}
 
@@ -33,6 +34,7 @@
 	}
 	.pu-sheet-reason { margin: 0 0 4px; font-weight: 600; }
 	.pu-sheet-fine { margin: 4px 0 0; font-size: 12px; color: var(--pu-muted); }
+	.pu-sheet-fine a { color: inherit; text-decoration: underline; }
 	.pu-btn {
 		display: block;
 		text-align: center;

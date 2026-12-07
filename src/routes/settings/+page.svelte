@@ -1,6 +1,7 @@
 <script lang="ts">
 	/** Mockup #settings: notification toggles; Account: Blocked people, Sign out, Delete account (#delacct). */
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { invalidateAll } from '$app/navigation';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Sheet from '$lib/components/sheets/Sheet.svelte';
@@ -69,6 +70,11 @@
 				<button class="lrow wr" type="button" onclick={signOutNow}><span class="lm sm">Sign out</span></button>
 				<button class="lrow wr dg" type="button" onclick={() => (delOpen = true)}><span class="lm sm">Delete account</span></button>
 			{/if}
+		</div>
+		<h3 class="sh">About</h3>
+		<div class="grp" data-testid="about">
+			<a class="lrow wr" href={resolve('/privacy')}><span class="lm sm">Privacy Policy</span></a>
+			<a class="lrow wr" href={resolve('/terms')}><span class="lm sm">Terms of Service</span></a>
 		</div>
 	</div>
 </div>

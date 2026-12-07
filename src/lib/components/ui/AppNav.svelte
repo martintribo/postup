@@ -31,4 +31,5 @@
 	<a href={user ? resolve('/u/[username]', { username: user.username }) : resolve('/login')} class="rme" aria-label="Profile">
 		{#if user}<Av name={user.displayName || user.username} src={user.avatarUrl} size={36} />{:else}<Icon name="users" size={22} /><span>Sign in</span>{/if}
 	</a>
+	<nav class="rlegal" aria-label="Legal" data-testid="rail-legal"><a href={resolve('/privacy')}>Privacy</a><a href={resolve('/terms')}>Terms</a></nav>
 </aside>

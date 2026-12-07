@@ -16,6 +16,7 @@
 	import OfflineBanner from '$lib/components/OfflineBanner.svelte';
 	import AppNav from '$lib/components/ui/AppNav.svelte';
 	import SignInSheet from '$lib/components/ui/SignInSheet.svelte';
+	import LegalLinks from '$lib/components/ui/LegalLinks.svelte';
 	import { askSignIn } from '$lib/signin.svelte';
 	import '$lib/styles/ui.css';
 	import '$lib/styles/app.css';
@@ -99,7 +100,7 @@
 {:else}
 	<div class="app" class:notabs={hideTabs} class:homepage={page.url.pathname === '/'}>
 		<AppNav user={page.data?.user} unread={page.data?.unreadInbox ?? 0} {hideTabs} />
-		<main class="app-main">{#if navigating.to?.url.pathname === '/nearby' && page.url.pathname !== '/nearby'}<NearbySkeleton />{:else}{@render children()}{/if}</main>
+		<main class="app-main">{#if navigating.to?.url.pathname === '/nearby' && page.url.pathname !== '/nearby'}<NearbySkeleton />{:else}{@render children()}{/if}{#if page.url.pathname === '/'}<LegalLinks />{/if}</main>
 	</div>
 {/if}
 <SignInSheet providers={page.data?.providers ?? []} password={page.data?.password === true} />

@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** Global sign-in sheet (mockup #post-signin): opens over the current screen. */
+	import { resolve } from '$app/paths';
 	import { signin } from '$lib/signin.svelte';
 	let { providers = [], password = false }: { providers?: string[]; password?: boolean } = $props();
 	const href = (p: string) => `/auth/${p}?next=${encodeURIComponent(signin.next)}`;
@@ -32,6 +33,7 @@
 		{#if password}
 			<a class="tx ctr sm" href="/login?next={encodeURIComponent(signin.next)}" data-sveltekit-reload data-signin-skip>Use a PostUp username</a>
 		{/if}
+		<p class="xs mu ctr" data-testid="signin-legal">By continuing you agree to the <a href={resolve('/terms')}>Terms</a> and <a href={resolve('/privacy')}>Privacy Policy</a>.</p>
 		<button class="tx" onclick={close}>Not now</button>
 	</div>
 {/if}
