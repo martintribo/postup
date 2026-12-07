@@ -56,6 +56,19 @@ export function testServerEnv(hub) {
 		HOST: '127.0.0.1',
 		PORT: String(hub.testPort),
 		OAUTH_MOCK: '1',
-		ADMIN_USERNAMES: process.env.ADMIN_USERNAMES || 'martin,adminmock'
+		ADMIN_USERNAMES: process.env.ADMIN_USERNAMES || 'martin,adminmock',
+		...neonHttpEnv(hub)
+	};
+}
+
+/**
+ * E2E_DB_DRIVER=neon-http: the test server uses drizzle-orm/neon-http (what Vercel runs) through
+ * the local proxy from scripts/verify/neon-http-proxy.sh. Tests keep DATABASE_URL for direct SQL.
+ */
+export function neonHttpEnv(hub) {
+	if (process.env.E2E_DB_DRIVER !== 'neon-http') return {};
+	return {
+		DB_DRIVER: 'neon-http',
+		NEON_FETCH_ENDPOINT: process.env.NEON_FETCH_ENDPOINT || `http://127.0.0.1:${hub.pg - 1000}/sql`
 	};
 }

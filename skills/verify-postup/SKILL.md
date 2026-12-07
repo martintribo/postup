@@ -86,6 +86,18 @@ Run cleanup after a failed attempt too, so a broken profile does not linger. The
 
 The first entry is `e2e/bugs/own-postup-on-home.test.ts`, owned by area-home (`df5dda22`). A signed-in person posts up through the screen (`where-field`, `input[name=activity]`, `post-submit`), opens `/?mode=live`, and must see `data-testid="live-bar"` with that activity, a `.pu-live-pin` on the map, and `GET /api/home` with `myLive` set and that post in `pins`. Phone and desktop. Do not end every live row to make the test quiet. Do not rename the file.
 
+## Hosted driver (neon-http)
+
+Vercel runs `drizzle-orm/neon-http`. Local, the hub and plain Playwright run `postgres-js`. The two drivers differ: raw `db.execute` returns an array on postgres-js and `{ rows }` on neon-http, which took staging down in handback 007. Use `query()` from `$lib/server/db/rows` for raw SQL. ESLint refuses a direct `db.execute`.
+
+Before a change that touches queries ships, run the suite on the hosted driver too:
+
+```bash
+npm run test:e2e:neon
+```
+
+That starts `scripts/verify/neon-http-proxy.sh`: Neon's own HTTP proxy in local mode (docker, the hub's compose network, `127.0.0.1:<PG port - 1000>` only), in front of this hub's Postgres. It runs Playwright with `E2E_DB_DRIVER=neon-http`, so the test server sets `DB_DRIVER=neon-http` and `NEON_FETCH_ENDPOINT`. It fails when no query went through the proxy. It then runs `src/lib/server/db/driver-parity.spec.ts`, which reads every table and the raw SQL shapes through both drivers and requires the same results. Stop any test server on `PORT + 1000` first, because Playwright reuses a running one on whatever driver it has. The local proxy costs about 250 ms per query, so neon mode uses longer test timeouts. That is the proxy, not the app.
+
 ## Keeping the map honest
 
 When a screen changes, update the matching file under `skills/verify-postup/features/` in the same change. The upkeep loop is pstack's maintain-verification-skill (`~/.agenthub/library/pstack-ref/skills/maintain-verification-skill/SKILL.md`). Do not install the pstack plugin into this repo. A behavior the map describes and the app no longer does is either a doc fix in this directory or a product bug with a regression under `e2e/bugs/`. Do not paper over a product bug by deleting the check.
