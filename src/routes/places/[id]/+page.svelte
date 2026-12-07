@@ -7,11 +7,25 @@
 	import MapPanel from '$lib/components/ui/MapPanel.svelte';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import { clock } from '$lib/time';
+	import { positionIfAllowed } from '$lib/native';
+	import { onMount } from 'svelte';
 	import type { PageData } from './$types';
 	let { data }: { data: PageData } = $props();
 	let shareOpen = $state(false);
 	const p = $derived(data.place);
-	const dist = $derived(data.miles < 0.1 ? 'Here' : `${data.miles < 10 ? data.miles.toFixed(1) : Math.round(data.miles)} mi`);
+	// The server measures from the saved location or the IP guess. When location is already
+	// allowed, measure from where the device is now (staging 011: "7.6 mi" while at the cafe).
+	let here = $state<{ latitude: number; longitude: number } | null>(null);
+	onMount(() => {
+		void positionIfAllowed().then((pos) => (here = pos));
+	});
+	function milesTo(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+		const R = Math.PI / 180;
+		const c = Math.cos(a.latitude * R) * Math.cos(b.latitude * R) * Math.cos((b.longitude - a.longitude) * R) + Math.sin(a.latitude * R) * Math.sin(b.latitude * R);
+		return 3959 * Math.acos(Math.min(1, c));
+	}
+	const miles = $derived(here ? milesTo(here, p) : data.miles);
+	const dist = $derived(miles < 0.1 ? 'Here' : `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi`);
 </script>
 
 <MapPanel latitude={p.latitude} longitude={p.longitude} cls="scr-cafe">
@@ -21,7 +35,7 @@
 		<TopBar clear href="/">
 			{#snippet right()}<button class="ib fl" onclick={() => (shareOpen = true)} data-testid="share" aria-label="Share"><Icon name="share" size={20} /></button>{/snippet}
 		</TopBar>
-		<div class="hi-t"><h1>{p.name}</h1><p><Icon name="pin" size={14} /> {dist}</p></div>
+		<div class="hi-t"><h1>{p.name}</h1><p><Icon name="pin" size={14} /> <span data-testid="cafe-distance">{dist}</span></p></div>
 		{#if data.photo?.who}<span class="fbadge tr"><Icon name="camera" size={12} /> {data.photo.who.split(' ')[0]}'s photo</span>{/if}
 	</div>
 	<div class="pad">

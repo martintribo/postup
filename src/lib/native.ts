@@ -74,6 +74,27 @@ export async function currentPosition(): Promise<{ latitude: number; longitude: 
 	return new Promise((res) => navigator.geolocation.getCurrentPosition((p) => res({ latitude: p.coords.latitude, longitude: p.coords.longitude }), () => res(null), { timeout: 10000 }));
 }
 
+/**
+ * The live position only when location is already allowed: never shows a permission prompt.
+ * For screens that just want to be accurate (distance labels), not ask.
+ */
+export async function positionIfAllowed(): Promise<{ latitude: number; longitude: number } | null> {
+	try {
+		if (isNative()) {
+			const { Geolocation } = await import('@capacitor/geolocation');
+			const perm = await Geolocation.checkPermissions();
+			if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') return null;
+		} else {
+			if (!browser || !navigator.permissions) return null;
+			const perm = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+			if (perm.state !== 'granted') return null;
+		}
+		return await currentPosition();
+	} catch {
+		return null;
+	}
+}
+
 type SignInPlugin = {
 	authorize?: (options?: { scopes?: string }) => Promise<unknown>;
 	signIn?: () => Promise<unknown>;
