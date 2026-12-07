@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { query } from '$lib/server/db/rows';
 
 /** First markdown image URL in a text (project covers and update photos live in markdown). */
 export function firstImage(md: string | null | undefined): string | null {
@@ -36,7 +36,7 @@ export async function listProjectCards(
 			order by po.start_time desc limit 1) as miles`
 		: sql``;
 	const order = near ? sql`order by miles asc nulls last, touched desc` : sql`order by touched desc`;
-	const rows = (await db.execute(sql`
+	const rows = (await query<Record<string, any>>(sql`
 		select p.id, p.name, p.type, p.short_description as short, p.description,
 			coalesce(u.display_name, u.username) as owner, u.avatar_url as "ownerAvatar",
 			s.pitch as "lastPitch", s.title as "lastTitle", s.body as "lastBody", s.occurred_at as "lastAt",
@@ -48,7 +48,7 @@ export async function listProjectCards(
 		from project p left join "user" u on u.id = p.user_id
 		left join lateral (select pitch, title, body, occurred_at from project_status where project_id = p.id order by occurred_at desc limit 1) s on true
 		where p.hidden = false and p.active = true ${where}
-		${order} limit 60`)) as unknown as Record<string, any>[];
+		${order} limit 60`));
 	return [...rows].map((r) => ({
 		id: r.id, name: r.name, type: r.type, short: r.short,
 		cover: firstImage(r.description) ?? firstImage(r.lastBody),

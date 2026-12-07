@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { RequestEvent } from '@sveltejs/kit';
 import { config } from '$lib/config';
 import { db } from '$lib/server/db';
+import { query } from '$lib/server/db/rows';
 import { place, post, project, user } from '$lib/server/db/schema';
 import { getNearbyFeed } from '$lib/server/feed';
 import { getUserLocation } from '$lib/server/location';
@@ -40,7 +41,7 @@ function updateRow(c: { id: number; name: string; owner: string | null; lastUpda
 
 async function weekCafes(lat: number, lng: number, limit: number) {
 	const dist = milesSql(lat, lng);
-	const rows = (await db.execute(sql`
+	const rows = await query<{ id: number; name: string; latitude: number; longitude: number; n: number; who: string[] | null }>(sql`
 		select pl.id, pl.name, pl.latitude, pl.longitude, count(*)::int as n,
 			(array_agg(coalesce(u.display_name, u.username, p.name) order by p.start_time desc))[1:3] as who
 		from post p
@@ -50,7 +51,7 @@ async function weekCafes(lat: number, lng: number, limit: number) {
 			and p.join_mode <> 'ask' and p.status <> 'cancelled' and ${dist} <= ${RECENT_MILES}
 		group by pl.id, pl.name, pl.latitude, pl.longitude
 		order by n desc
-		limit ${limit}`)) as unknown as { id: number; name: string; latitude: number; longitude: number; n: number; who: string[] | null }[];
+		limit ${limit}`);
 	return [...rows].map((r) => ({ id: r.id, name: r.name, n: r.n, who: r.who ?? [], latitude: Number(r.latitude), longitude: Number(r.longitude) }));
 }
 
@@ -201,16 +202,16 @@ export async function loadCafe(event: RequestEvent, id: number): Promise<CafePay
 		endsAt: (p.endsAt ?? new Date(p.startTime.getTime() + p.hours * 3600e3)).toISOString(),
 		ask: p.joinMode === 'ask'
 	}));
-	const [wk] = (await db.execute(sql`select count(*)::int as n, (array_agg(coalesce(u.display_name, u.username, p.name) order by p.start_time desc))[1:3] as who,
+	const [wk] = await query<{ n: number; who: string[] | null; regular: string | null; regularId: number | null }>(sql`select count(*)::int as n, (array_agg(coalesce(u.display_name, u.username, p.name) order by p.start_time desc))[1:3] as who,
 		(select pr.name from post p2 join project pr on pr.id = p2.project_id where p2.place_id = ${id} and p2.start_time > now() - interval '30 days' group by pr.name order by count(*) desc limit 1) as regular,
 		(select p2.project_id from post p2 where p2.place_id = ${id} and p2.project_id is not null and p2.start_time > now() - interval '30 days' group by p2.project_id order by count(*) desc limit 1) as "regularId"
-		from post p left join "user" u on u.id = p.user_id where p.place_id = ${id} and p.start_time > now() - interval '${sql.raw(String(RECENT_DAYS))} days' and p.join_mode <> 'ask'`)) as unknown as { n: number; who: string[] | null; regular: string | null; regularId: number | null }[];
+		from post p left join "user" u on u.id = p.user_id where p.place_id = ${id} and p.start_time > now() - interval '${sql.raw(String(RECENT_DAYS))} days' and p.join_mode <> 'ask'`);
 
 	const { location } = await getUserLocation(event);
 	const R = Math.PI / 180;
 	const miles = 3959 * Math.acos(Math.min(1, Math.cos(location.latitude * R) * Math.cos(placeData.latitude * R) * Math.cos((placeData.longitude - location.longitude) * R) + Math.sin(location.latitude * R) * Math.sin(placeData.latitude * R)));
-	const [ph] = (await db.execute(sql`select p2.photo_url, pr.description, coalesce(u.display_name, u.username) as who from post p2 left join project pr on pr.id = p2.project_id and pr.hidden = false left join "user" u on u.id = p2.user_id
-		where p2.place_id = ${id} and (p2.photo_url is not null or pr.description like '%![%') order by (p2.photo_url is not null) desc, p2.start_time desc limit 1`)) as unknown as { photo_url: string | null; description: string | null; who: string | null }[];
+	const [ph] = await query<{ photo_url: string | null; description: string | null; who: string | null }>(sql`select p2.photo_url, pr.description, coalesce(u.display_name, u.username) as who from post p2 left join project pr on pr.id = p2.project_id and pr.hidden = false left join "user" u on u.id = p2.user_id
+		where p2.place_id = ${id} and (p2.photo_url is not null or pr.description like '%![%') order by (p2.photo_url is not null) desc, p2.start_time desc limit 1`);
 	const src = ph ? ph.photo_url ?? firstImage(ph.description ?? '') : null;
 	return {
 		title: placeData.name,
@@ -233,7 +234,7 @@ export async function loadCafePicks(event: RequestEvent): Promise<CafePickPayloa
 	const { location } = await getUserLocation(event);
 	const q = (event.url.searchParams.get('q') || '').trim();
 	const dist = milesSql(location.latitude, location.longitude);
-	const rows = (await db.execute(sql`
+	const rows = await query<{ id: number; name: string; address: string; miles: number; live: number }>(sql`
 		select pl.id, pl.name, pl.address, ${dist} as miles,
 			(select count(*)::int from post p
 				where p.place_id = pl.id and p.status = 'live'
@@ -242,7 +243,7 @@ export async function loadCafePicks(event: RequestEvent): Promise<CafePickPayloa
 		where (${q} = '' or pl.name ilike ${'%' + q + '%'})
 			and ${hadPostup(sql`pl.id`)}
 		order by miles asc
-		limit 30`)) as unknown as { id: number; name: string; address: string; miles: number; live: number }[];
+		limit 30`);
 	return {
 		area: location.city || config.launchArea.name,
 		places: [...rows].map((r) => ({ id: r.id, name: r.name, address: r.address, miles: Number(r.miles), live: r.live }))

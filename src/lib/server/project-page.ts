@@ -3,6 +3,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { rankTop } from '$lib/components/projects/rank';
 import type { ProjectListPayload, ProjectPagePayload, ProjectUpdateFeedItem } from '$lib/projects/types';
 import { db } from '$lib/server/db';
+import { query } from '$lib/server/db/rows';
 import { place, post, project, projectChange, projectStatus, user } from '$lib/server/db/schema';
 import { getUserLocation } from '$lib/server/location';
 import { hadPostup } from '$lib/server/place-history';
@@ -26,7 +27,7 @@ type FeedRow = {
 
 /** Updates tab. Ranked by {@link rankTop}. Hidden projects stay out. */
 export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdateFeedItem[]> {
-	const rows = [...((await db.execute(sql`
+	const rows = await query<FeedRow>(sql`
 		select s.id, s.pitch, s.title, s.body, s.occurred_at as at,
 			p.id as "projectId", p.name as "projectName", p.description,
 			coalesce(u.display_name, u.username) as owner,
@@ -37,7 +38,7 @@ export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdat
 		left join "user" u on u.id = p.user_id
 		where p.hidden = false and p.active = true
 		order by s.occurred_at desc
-		limit 80`)) as unknown as FeedRow[])];
+		limit 80`);
 	const ranked = rankTop(
 		rows.map((r) => ({
 			...r,
@@ -74,8 +75,8 @@ export async function getProjectList(
 	const updates = await listProjectUpdates();
 	let pending = 0;
 	if (viewerId) {
-		const [row] = [...((await db.execute(sql`
-			select count(*)::int as n from project_change where user_id = ${viewerId} and status = 'pending'`)) as unknown as { n: number }[])];
+		const [row] = await query<{ n: number }>(sql`
+			select count(*)::int as n from project_change where user_id = ${viewerId} and status = 'pending'`);
 		pending = row?.n ?? 0;
 	}
 	return { cards, updates, pending };
@@ -129,12 +130,12 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 		.leftJoin(place, eq(post.placeId, place.id))
 		.where(and(eq(post.projectId, id), liveCondition))
 		.orderBy(desc(post.startTime));
-	const [counts] = [...((await db.execute(sql`
+	const [counts] = await query<{ total: number; week: number; who: string[] | null; weekCafe: string | null }>(sql`
 		select count(*)::int as total,
 			count(*) filter (where start_time > now() - interval '7 days')::int as week,
 			(array_agg(distinct coalesce(u.display_name, u.username, po.name)) filter (where po.start_time > now() - interval '7 days'))[1:3] as who,
 			(select coalesce(pl.name, p2.location) from post p2 left join place pl on pl.id = p2.place_id where p2.project_id = ${id} and p2.start_time > now() - interval '7 days' group by 1 order by count(*) desc limit 1) as "weekCafe"
-		from post po left join "user" u on u.id = po.user_id where po.project_id = ${id}`)) as unknown as { total: number; week: number; who: string[] | null; weekCafe: string | null }[])];
+		from post po left join "user" u on u.id = po.user_id where po.project_id = ${id}`);
 	const end = (r: (typeof live)[number]) => r.endsAt ?? new Date(r.startTime.getTime() + r.hours * 3600e3);
 	return {
 		project: {
@@ -173,12 +174,12 @@ export async function nearbyPlaces(event: RequestEvent) {
 	const lat = location.latitude;
 	const lng = location.longitude;
 	const dist = sql<number>`(3959 * acos(least(1, cos(radians(${lat})) * cos(radians(pl.latitude)) * cos(radians(pl.longitude) - radians(${lng})) + sin(radians(${lat})) * sin(radians(pl.latitude)))))`;
-	const places = [...((await db.execute(sql`
+	const places = await query<{ id: number; name: string; mi: number }>(sql`
 		select pl.id, pl.name, ${dist} as mi
 		from place pl
 		where ${hadPostup(sql`pl.id`)}
 		order by mi asc
-		limit 8`)) as unknown as { id: number; name: string; mi: number }[])];
+		limit 8`);
 	return places.map((p) => ({ id: p.id, name: p.name }));
 }
 

@@ -31,6 +31,20 @@ export default defineConfig(
 		}
 	},
 	{
+		// db.execute returns an array on postgres-js (local, tests) and { rows } on neon-http (Vercel).
+		files: ['src/**/*.ts', 'src/**/*.svelte'],
+		ignores: ['src/lib/server/db/rows.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: "CallExpression[callee.property.name='execute'][callee.object.name='db']",
+					message: "Use query() from '$lib/server/db/rows'. db.execute returns { rows } on neon-http (Vercel) and an array on postgres-js."
+				}
+			]
+		}
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
