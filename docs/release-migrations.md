@@ -18,7 +18,8 @@ This is the SQL that takes a database shaped like `main` at `684fb0d` to the `ap
 - Adds `project.hidden` (default false) and `project.user_id`.
 - Creates `oauth_account`, `place`, `place_review`, `place_tag`, `agent_token`, `project_status`, `project_change`, `join_request`, `notification`, `message`, `chat_read`, `report`, `block`, `device_token`, `follow`, `rate_bucket`, `paid_cache`, and `paid_spend` when each table is missing.
 - Adds `project_status.pitch` (`varchar(60)`, nullable) when that table already exists without it. Existing status rows stay, and a null pitch is valid.
-- Raises in its first statement, and rolls the transaction back, when an existing column type disagrees with the app, when `post.place_id` or `project.user_id` points at a missing parent, when `place.google_place_id` has two non-null rows with the same value, when a populated `agent_token`, `project_change`, or `project_status` is missing a required column, or when `rate_bucket`, `paid_cache`, or `paid_spend` already exists and is missing a column. A public table that is not one of these is left as it is.
+- Clears `place.google_place_id` (sets it to null) on every row of a group that shares one non-null id, then adds the unique constraint. No row is deleted. It prints `NOTICE: migration: cleared place.google_place_id on N rows that shared an id`. See "Duplicate Google ids" below.
+- Raises in its first statement, and rolls the transaction back, when an existing column type disagrees with the app, when `post.place_id` or `project.user_id` points at a missing parent, when a row in a duplicate `google_place_id` group is used by a post, a review or a tag, when a populated `agent_token`, `project_change`, or `project_status` is missing a required column, or when `rate_bucket`, `paid_cache`, or `paid_spend` already exists and is missing a column. A public table that is not one of these is left as it is.
 
 There is no data backfill besides `ends_at`. Old posts have no `user_id` until someone edits them. That matches `main`, where a post stored a display name and not a user id.
 
@@ -97,7 +98,17 @@ ORDER BY 1;
 - `place` is the cafe table from `bc6de08`. Later commits add hours, phone, website, Google id, and parking. `postup-photos` at `979747c` is the widest copy: those columns plus `photo_ref`, `photo_archived_at`, `photo_archive_key`, and `photo_etag`. Its `user` table is still `main`'s four columns, and it has `post.goals`, `post.place_id`, and `project.user_id`, with no `rate_bucket`. That is the same gap the first staging check showed. `postup-m0` through `postup-m12` and `phase/m3-cafes` carry the same three columns on top of a newer user table, which staging does not have.
 - `agent_token`, `project_change`, and `project_status` are the app's agent tables. `20292fd`, `d0f4764`, and the tip of `origin/feature/projects-agent` define the same columns the app uses now, except `project_status.pitch`. Staging's second check found these three tables. Their column list had not been read yet. The migration adds `pitch` and leaves every existing row.
 
-`0002` adds a column or table when it is missing, and adds a foreign key when that column has none. The preflight raises before those statements when `post.place_id` or `project.user_id` points at a missing parent, or when `google_place_id` is duplicated. The transaction rolls the upgrade back.
+`0002` adds a column or table when it is missing, and adds a foreign key when that column has none. The preflight raises before those statements when `post.place_id` or `project.user_id` points at a missing parent, or when a duplicated `google_place_id` is on a place that something uses. The transaction rolls the upgrade back.
+
+## Duplicate Google ids
+
+Staging (handback 005) has 18 `google_place_id` values that are each on 2 `place` rows, 36 rows in all. All were created 2026-03-12 to 2026-03-22. No post points at any of them, and `place_review` and `place_tag` are empty. Production is a copy, so it is expected to match.
+
+- Most pairs are different real cafes that got one id from a bad lookup, for example two Starbucks on Lincoln Blvd (places 14 and 20). Deleting either would lose a real cafe.
+- There's no telling which row's id is right, so `0002` clears the id on both rows of every pair, keeps every row, and then adds the unique constraint. Cafe refresh looks the id up again from the name and coordinates, and skips a lookup that would collide.
+- If a post, review or tag uses any row in a duplicate group, the preflight raises instead. A person has to decide that case.
+
+Later cleanup, not part of this migration: some pairs are the same cafe stored twice. These are 958/959 ZuTaza (Ensenada), 978/980 Della Fattoria (Petaluma), 962/963 Café La Maria (Ensenada), 35/36 Azucanela (Hawthorne), and probably 5/8 Lion's Den (LMU) and 858/862 Costa Coffee Southwark. They aren't visible, because only cafes with a postup are shown (M1055). Merge or delete them in a separate, reviewed change.
 
 ## Drift check 2
 
@@ -176,7 +187,7 @@ Each table passes or fails on its own. A public table that is not named here sta
 | Table | Pass | Fail |
 | --- | --- | --- |
 | `user`, `session`, `post`, `project` | Missing, or each present column has the type in the preflight list. Missing columns are added. | A present column has a different type. `post.place_id` or `project.user_id` points at a missing parent. |
-| `place` | Missing, or each present column in the list below matches. Extra photo columns may remain. | A listed column has a different type. Two rows share a non-null `google_place_id`. |
+| `place` | Missing, or each present column in the list below matches. Extra photo columns may remain. Rows that share a `google_place_id` pass when nothing uses them; their ids are cleared. | A listed column has a different type. A post, review or tag uses a row whose `google_place_id` another row also has. |
 | `place_review`, `place_tag` | Missing, or each present column matches the app type. | A present column has a different type. |
 | `agent_token` | Missing, or the `20292fd` columns are present with the app types (`id`, `user_id`, `agent_session_id`, `scope`, `expires_at`, `revoked_at`, `created_at`). | The table has rows and is missing `user_id`, `agent_session_id`, `expires_at`, or `created_at`. A present column has a different type. |
 | `project_change` | Missing, or the `20292fd` columns match. | The table has rows and is missing `user_id`, `agent_session_id`, `action`, `payload`, or `created_at`. A present column has a different type. |
@@ -266,21 +277,29 @@ The preflight does not check a column's nullability or default, or a constraint 
 
 ## One transaction
 
-`drizzle-kit` 0.31.8 in this repo loads the `postgres` driver (`pg` is not installed) and calls `drizzle-orm` 0.44.7 `PgDialect.migrate`. That creates the empty `drizzle.__drizzle_migrations` table first, then runs every pending statement from both files inside one `postgres` transaction (`client.begin`). A SQL error, including a preflight `RAISE`, rolls the statement work back, including the journal insert, and leaves the public tables as they were. Retry the same command after a SQL error. If the process dies and it is unclear whether the session ended, reset the Neon staging branch from the snapshot in Steps and run the check again. The snapshot restore is the recovery. Do not point a reset at production.
+`drizzle-kit` 0.31.8 in this repo loads the `postgres` driver (`pg` is not installed) and calls `drizzle-orm` 0.44.7 `PgDialect.migrate`. That creates the empty `drizzle.__drizzle_migrations` table first, then runs every pending statement from both files inside one `postgres` transaction (`client.begin`). A SQL error, including a preflight `RAISE`, rolls the statement work back, including the journal insert, and leaves the public tables as they were. A failed run leaves that empty `drizzle.__drizzle_migrations` table behind (0 rows). It holds no app data and is harmless. Because it has no rows, the next run applies both files from the start. Retry the same command after a SQL error. If the process dies and it is unclear whether the session ended, reset the Neon staging branch from the snapshot in Steps and run the check again. The snapshot restore is the recovery. Do not point a reset at production.
 
 ## Steps
 
 Staging already passed the column check and Drift check 2, apart from the three agent tables, which `0002` now handles. These steps are for staging only.
 
 1. Make sure the undo branch `staging-before-migrate` still exists and was made from `staging` after the last write. If it is gone, branch `staging` again first. That branch is the rollback.
-2. Optional: run the full schema dump above on `staging` and save the grid.
-3. Check out the `app/foundation` commit that contains these files. Run this with the staging URL only. Do not run `npm run db:push` against Neon.
+2. Optional: run the full schema dump above on `staging` and save the grid. Also record this number. Step 4 compares against it.
+
+```sql
+SELECT count(*) AS place_google_id_null FROM place WHERE google_place_id IS NULL;
+```
+
+3. Check out the `app/foundation` commit that contains these files. The repo uses pnpm, so `npm ci` refuses to run (there is no `package-lock.json`). Install with the lockfile, then migrate with the staging URL only. Do not run `npm run db:push` against Neon.
 
 ```bash
+pnpm install --frozen-lockfile
 DATABASE_URL='<Neon staging branch URL>' npm run db:migrate
 ```
 
-   Success ends with `migrations applied successfully!`. Lines that mention `check_for_column_name_collision` or `already exists, skipping` are notices from the `IF NOT EXISTS` statements, not errors.
+   If an earlier run stopped in the preflight, `drizzle.__drizzle_migrations` exists and is empty. That's expected. This run applies both files.
+
+   Success ends with `migrations applied successfully!`. On staging, expect `NOTICE: migration: cleared place.google_place_id on 36 rows that shared an id` among the output. Lines that mention `check_for_column_name_collision` or `already exists, skipping` are notices from the `IF NOT EXISTS` statements, not errors.
 
    If it fails with `migration preflight: ...`, nothing in `public` changed and no journal row was written. Stop, run the full schema dump, and send the error and the grid back. Any other SQL error also rolls back. Send it back the same way. Do not retry with edits to the SQL.
 
@@ -294,6 +313,13 @@ SELECT
   (SELECT count(*) FROM project) AS projects,
   (SELECT count(*) FROM place) AS places,
   (SELECT count(*) FROM project WHERE user_id IS NOT NULL) AS project_owners,
+  (SELECT count(*) FROM session) AS sessions,
+  (SELECT count(*) FROM agent_token) AS agent_tokens,
+  (SELECT count(*) FROM project_change) AS project_changes,
+  (SELECT count(*) FROM project_status) AS project_statuses,
+  (SELECT count(*) FROM place WHERE google_place_id IS NULL) AS place_google_id_null,
+  (SELECT count(*) FROM (SELECT google_place_id FROM place WHERE google_place_id IS NOT NULL
+     GROUP BY 1 HAVING count(*) > 1) d) AS shared_google_ids,
   (SELECT count(*) FROM post WHERE ends_at IS NULL) AS posts_without_ends_at,
   (SELECT count(*) FROM information_schema.columns
      WHERE table_schema = 'public' AND table_name = 'project_status' AND column_name = 'pitch') AS pitch_column,
@@ -302,7 +328,9 @@ SELECT
        AND c.relname IN ('rate_bucket', 'paid_cache', 'paid_spend', 'oauth_account')) AS new_tables;
 ```
 
-   Expected: `journal_rows` 2, `users` 16, `posts` 12, `projects` 9, `places` 1059, `project_owners` 4, `posts_without_ends_at` 0, `pitch_column` 1, `new_tables` 4. The three agent tables keep the row counts the dump showed.
+   Expected: `journal_rows` 2, `users` 16, `posts` 12, `projects` 9, `places` 1059, `project_owners` 4, `sessions` 21, `agent_tokens` 11, `project_changes` 22, `project_statuses` 6, `place_google_id_null` = the step 2 number + 36, `shared_google_ids` 0, `posts_without_ends_at` 0, `pitch_column` 1, `new_tables` 4.
+
+   A session or agent token whose account was deleted on staging in the meantime changes those counts. None was before this run.
 
 5. Open `https://staging.postup.now` and test Google sign-in. Home should load. An existing project and post should still be there. Google sign-in should create a session. Session validation reads `display_name`, `avatar_url`, and `deleted_at`. The feed reads `post.status` and `ends_at`.
 
@@ -358,8 +386,8 @@ Nothing here was run against Neon. Each database was a scratch database on the w
 | Database | Shape before | Migrate | Checked after |
 | --- | --- | --- | --- |
 | `postup_mig_clean` | `main` `684fb0d`: `user`, `session`, `post`, `project`, 4 users, 2 posts, 5 projects. No `place`. | exit 0, journal 2 rows | Hashes kept, `password_hash` nullable, `ends_at` filled, `rate_bucket`/`paid_cache`/`paid_spend` created, `project_status.pitch` is `varchar`. |
-| `postup_mig_drift` | Staging drift: `main` plus `post.place_id`, `post.goals`, `project.user_id` (4 owners), `place` with `photo_ref` set, `place_review`, `place_tag`, and the `20292fd` `agent_token`, `project_change`, `project_status` without `pitch`, one row each. FK names as on staging. | exit 0, journal 2 rows | Every row kept. `photo_ref` kept, empty photo columns absent. `pitch` added as `varchar(60)`, null on the old row. No duplicate FKs. `google_place_id` unique added. The full schema dump matches the clean result except `photo_ref` and the fixture's `now()` defaults. |
-| `postup_mig_dup` | Two places with the same `google_place_id`, plus a `project_status` row. | exit 1, `migration preflight: place.google_place_id has duplicate values` | Both places kept, no unique constraint, no `pitch`, no `rate_bucket`, no `ends_at`, journal 0 rows. After one duplicate was deleted, the same command applied both files and kept the status row. |
+| `postup_mig_drift` | Staging as handback 005 left it. Before migrating, its full schema dump (columns, constraints, indexes and the journal flag, 120 rows) is identical to `005-staging-migrate-3.schema-after-preflight.txt`, including the empty `drizzle.__drizzle_migrations`. Rows: a used cafe with `photo_ref`, a review and a tag; three unused pairs sharing a `google_place_id` (two different cafes per id, and one same-address duplicate); one unique unused cafe; one row in each agent table; 4 project owners. | exit 0, journal 2 rows, the clear-ids NOTICE for 6 rows | All 8 places kept. The 6 shared ids are null. The used cafe and the unique cafe keep their ids. `photo_ref` kept. `pitch` added as `varchar(60)`, null on the old row. No column has two FKs. `google_place_id` unique added. |
+| `postup_mig_dup` | Two places with the same `google_place_id`, one of them used by a post, plus a `project_status` row. | exit 1, `migration preflight: place.google_place_id has duplicate values on 1 place rows that a post, review or tag uses` | Both places and ids kept, no unique constraint, no `pitch`, no `rate_bucket`, no `ends_at`, journal 0 rows. |
 | `postup_mig_badtype` | `project_status.pitch` is `text`, with a row. | exit 1, `migration preflight: project_status.pitch is text, expected varchar` | Row kept, no `ends_at`, journal 0 rows. |
 
-Playwright ran with `postup_test` created from the migrated clean and drift databases (`TEMPLATE`), seeded with `scripts/seed-fake.mjs`, Vite on `127.0.0.1:16018` with `OAUTH_MOCK=1`, `FLOW_REPLAY=1`, and the feature flags on. Clean: 47 passed. Drift: 47 passed. The two rejected databases are not migrated, so there is no app run against them.
+Playwright ran with `postup_test` created from the migrated clean and drift databases (`TEMPLATE`), seeded with `scripts/seed-fake.mjs`, Vite on `127.0.0.1:16018` with `OAUTH_MOCK=1`, `FLOW_REPLAY=1`, and the feature flags on. Clean: 51 passed. Drift (staging shape with the duplicate pattern): 51 passed. The two rejected databases are not migrated, so there is no app run against them.

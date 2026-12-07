@@ -71,12 +71,12 @@ const mainTables = [
 	`CREATE TABLE "user" (
 		id text PRIMARY KEY,
 		age integer,
-		username text NOT NULL UNIQUE,
+		username text NOT NULL CONSTRAINT user_username_unique UNIQUE,
 		password_hash text NOT NULL
 	)`,
 	`CREATE TABLE session (
 		id text PRIMARY KEY,
-		user_id text NOT NULL REFERENCES "user"(id),
+		user_id text NOT NULL CONSTRAINT session_user_id_user_id_fk REFERENCES "user"(id),
 		expires_at timestamptz NOT NULL
 	)`,
 	`CREATE TABLE post (
@@ -149,74 +149,87 @@ const driftExtras = [
 		parking text,
 		session_id text,
 		created_by text,
-		created_at timestamptz NOT NULL DEFAULT now(),
-		updated_at timestamptz NOT NULL DEFAULT now(),
+		created_at timestamptz NOT NULL,
+		updated_at timestamptz NOT NULL,
 		photo_ref text
 	)`,
 	`ALTER TABLE place ADD CONSTRAINT place_created_by_user_id_fk FOREIGN KEY (created_by) REFERENCES "user"(id)`,
 	`CREATE TABLE place_review (
 		id serial PRIMARY KEY,
-		place_id integer NOT NULL REFERENCES place(id),
-		user_id text REFERENCES "user"(id),
+		place_id integer NOT NULL CONSTRAINT place_review_place_id_place_id_fk REFERENCES place(id),
+		user_id text CONSTRAINT place_review_user_id_user_id_fk REFERENCES "user"(id),
 		session_id text,
 		rating integer NOT NULL,
 		text text,
 		wifi_rating integer,
 		noise_level text,
 		has_outlets boolean,
-		created_at timestamptz NOT NULL DEFAULT now()
+		created_at timestamptz NOT NULL
 	)`,
 	`CREATE TABLE place_tag (
 		id serial PRIMARY KEY,
-		place_id integer NOT NULL REFERENCES place(id),
+		place_id integer NOT NULL CONSTRAINT place_tag_place_id_place_id_fk REFERENCES place(id),
 		tag text NOT NULL,
 		votes integer NOT NULL DEFAULT 1
 	)`,
 	`CREATE TABLE agent_token (
 		id text PRIMARY KEY,
-		user_id text NOT NULL REFERENCES "user"(id),
+		user_id text NOT NULL CONSTRAINT agent_token_user_id_user_id_fk REFERENCES "user"(id),
 		agent_session_id text NOT NULL,
 		scope text NOT NULL DEFAULT 'projects',
 		expires_at timestamptz NOT NULL,
 		revoked_at timestamptz,
-		created_at timestamptz NOT NULL DEFAULT now()
+		created_at timestamptz NOT NULL
 	)`,
 	`CREATE TABLE project_status (
 		id serial PRIMARY KEY,
-		project_id integer NOT NULL REFERENCES project(id),
+		project_id integer NOT NULL CONSTRAINT project_status_project_id_project_id_fk REFERENCES project(id),
 		title text,
 		body text NOT NULL,
 		occurred_at timestamptz NOT NULL,
-		created_at timestamptz NOT NULL DEFAULT now()
+		created_at timestamptz NOT NULL
 	)`,
 	`CREATE TABLE project_change (
 		id serial PRIMARY KEY,
-		user_id text NOT NULL REFERENCES "user"(id),
+		user_id text NOT NULL CONSTRAINT project_change_user_id_user_id_fk REFERENCES "user"(id),
 		agent_session_id text NOT NULL,
 		action text NOT NULL,
-		target_project_id integer REFERENCES project(id),
+		target_project_id integer CONSTRAINT project_change_target_project_id_project_id_fk REFERENCES project(id),
 		payload jsonb NOT NULL,
 		status text NOT NULL DEFAULT 'pending',
-		created_at timestamptz NOT NULL DEFAULT now(),
+		created_at timestamptz NOT NULL,
 		reviewed_at timestamptz
 	)`,
-	`INSERT INTO place (name, address, latitude, longitude, google_place_id, photo_ref, created_by)
-		VALUES ('Drift Cafe','1 Main',34.2,-118.6,'g-drift','kept-photo','u1')`,
-	`INSERT INTO place_review (place_id, user_id, rating, text) VALUES ((SELECT id FROM place LIMIT 1), 'u1', 5, 'good wifi')`,
-	`INSERT INTO place_tag (place_id, tag) VALUES ((SELECT id FROM place LIMIT 1), 'quiet')`,
-	`UPDATE post SET place_id = (SELECT id FROM place LIMIT 1), goals = 'ship' WHERE name = 'Coffee'`,
+	`INSERT INTO place (name, address, latitude, longitude, google_place_id, photo_ref, created_by, created_at, updated_at)
+		VALUES ('Drift Cafe','1 Main',34.2,-118.6,'g-drift','kept-photo','u1', now(), now())`,
+	// Staging 005: 18 google ids shared by 2 rows each, none used by a post, review or tag.
+	// Different cafes sharing one id, and true duplicates at one address. Kept, ids cleared.
+	`INSERT INTO place (name, address, latitude, longitude, google_place_id, created_at, updated_at) VALUES
+		('Starbucks','8400 Lincoln Blvd',33.96,-118.42,'g-dup-sbux', now(), now()),
+		('Starbucks','8701 Lincoln Blvd',33.95,-118.42,'g-dup-sbux', now(), now()),
+		('Peet''s Coffee','820 PCH',33.92,-118.39,'g-dup-peets', now(), now()),
+		('Peet''s Coffee','328 Manhattan Beach Blvd',33.88,-118.40,'g-dup-peets', now(), now()),
+		('ZuTaza','Av. Blancarte 190',31.86,-116.62,'g-dup-zutaza', now(), now()),
+		('ZuTaza','Av. Blancarte 190',31.86,-116.62,'g-dup-zutaza', now(), now()),
+		('Lone Cafe','9 Elm',34.0,-118.3,'g-unique', now(), now())`,
+	`INSERT INTO place_review (place_id, user_id, rating, text, created_at) VALUES ((SELECT id FROM place WHERE name = 'Drift Cafe'), 'u1', 5, 'good wifi', now())`,
+	`INSERT INTO place_tag (place_id, tag) VALUES ((SELECT id FROM place WHERE name = 'Drift Cafe'), 'quiet')`,
+	`UPDATE post SET place_id = (SELECT id FROM place WHERE name = 'Drift Cafe'), goals = 'ship' WHERE name = 'Coffee'`,
 	`ALTER TABLE post ADD CONSTRAINT post_place_id_place_id_fk FOREIGN KEY (place_id) REFERENCES place(id)`,
 	`UPDATE project SET user_id = 'u1' WHERE name = 'P1'`,
 	`UPDATE project SET user_id = 'u2' WHERE name = 'P2'`,
 	`UPDATE project SET user_id = 'u3' WHERE name = 'P3'`,
 	`UPDATE project SET user_id = 'u4' WHERE name = 'P4'`,
 	`ALTER TABLE project ADD CONSTRAINT project_user_id_user_id_fk FOREIGN KEY (user_id) REFERENCES "user"(id)`,
-	`INSERT INTO project_status (project_id, title, body, occurred_at)
-		VALUES ((SELECT id FROM project WHERE name = 'P1'), 'Old', 'old status', now())`,
-	`INSERT INTO agent_token (id, user_id, agent_session_id, expires_at)
-		VALUES ('tok1','u1','sess-1', now() + interval '1 day')`,
-	`INSERT INTO project_change (user_id, agent_session_id, action, payload)
-		VALUES ('u1','sess-1','edit','{}'::jsonb)`
+	`INSERT INTO project_status (project_id, title, body, occurred_at, created_at)
+		VALUES ((SELECT id FROM project WHERE name = 'P1'), 'Old', 'old status', now(), now())`,
+	`INSERT INTO agent_token (id, user_id, agent_session_id, expires_at, created_at)
+		VALUES ('tok1','u1','sess-1', now() + interval '1 day', now())`,
+	`INSERT INTO project_change (user_id, agent_session_id, action, payload, created_at)
+		VALUES ('u1','sess-1','edit','{}'::jsonb, now())`,
+	// Staging after the 005 preflight stop: drizzle's journal table exists and is empty.
+	`CREATE SCHEMA drizzle`,
+	`CREATE TABLE drizzle.__drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)`
 ];
 
 const dupExtras = [
@@ -237,6 +250,8 @@ const dupExtras = [
 	`INSERT INTO place (name, address, latitude, longitude, google_place_id, photo_ref) VALUES
 		('A','a',1,1,'dup-g','kept-photo'),
 		('B','b',1,1,'dup-g','kept-photo')`,
+	// A post uses one row of the duplicate group, so clearing the id needs a person.
+	`UPDATE post SET place_id = (SELECT id FROM place WHERE name = 'A') WHERE name = 'Coffee'`,
 	`CREATE TABLE project_status (
 		id serial PRIMARY KEY,
 		project_id integer NOT NULL REFERENCES project(id),
@@ -267,6 +282,16 @@ async function journalCount(db) {
 	if (!reg[0].j) return null;
 	const rows = await db`SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations`;
 	return rows[0].n;
+}
+
+// PROVE_SHAPE_ONLY=1 builds the unmigrated drift fixture as postup_mig_shape and stops, for a dump diff.
+if (process.env.PROVE_SHAPE_ONLY === '1') {
+	const db = await recreate('postup_mig_shape');
+	await execAll(db, [...mainTables, ...usersAndRows(false), ...driftExtras]);
+	await db.end();
+	await admin.end();
+	console.log('built postup_mig_shape');
+	process.exit(0);
 }
 
 const browseBefore = await admin`SELECT count(*)::int AS n FROM "user"`;
@@ -314,7 +339,17 @@ if (!process.exitCode) {
 	await db.end();
 	const result = await migrate('postup_mig_drift');
 	const db2 = postgres(urlFor('postup_mig_drift'), { max: 1, onnotice() {} });
-	const photo = await db2`SELECT photo_ref FROM place`;
+	const photo = await db2`SELECT photo_ref FROM place WHERE name = 'Drift Cafe'`;
+	const places = await db2`SELECT count(*)::int AS n FROM place`;
+	const cleared = await db2`SELECT count(*)::int AS n FROM place WHERE google_place_id IS NULL`;
+	const keptIds =
+		await db2`SELECT google_place_id FROM place WHERE google_place_id IS NOT NULL ORDER BY 1`;
+	const doubledFks = await db2`
+		SELECT c.conrelid::regclass::text AS t, a.attname, count(*)::int AS n FROM pg_constraint c
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+		JOIN pg_namespace ns ON ns.oid = c.connamespace
+		WHERE ns.nspname = 'public' AND c.contype = 'f'
+		GROUP BY 1, 2 HAVING count(*) > 1`;
 	const photoGone = await column(db2, 'place', 'photo_archived_at');
 	const status = await db2`SELECT pitch, body FROM project_status`;
 	const pitchCol = await column(db2, 'project_status', 'pitch');
@@ -341,6 +376,11 @@ if (!process.exitCode) {
 		photo.length === 1 &&
 		photo[0].photo_ref === 'kept-photo' &&
 		photoGone == null &&
+		places[0].n === 8 &&
+		cleared[0].n === 6 &&
+		keptIds.map((r) => r.google_place_id).join(',') === 'g-drift,g-unique' &&
+		result.out.includes('cleared place.google_place_id on 6 rows') &&
+		doubledFks.length === 0 &&
 		status.length === 1 &&
 		status[0].pitch == null &&
 		status[0].body === 'old status' &&
@@ -364,13 +404,15 @@ if (!process.exitCode) {
 		result.code,
 		'fk',
 		fks.map((r) => r.conname).join(',') || 'none',
+		'cleared',
+		cleared[0].n,
 		'journal',
 		journal
 	);
 	if (!ok) fail('drift', result.out);
 }
 
-// --- duplicate google_place_id rolls back ---
+// --- duplicate google_place_id on a place a post uses rolls back ---
 if (!process.exitCode) {
 	const db = await recreate('postup_mig_dup');
 	await execAll(db, [...mainTables, ...usersAndRows(false), ...dupExtras]);
@@ -390,7 +432,9 @@ if (!process.exitCode) {
 	await db2.end();
 	const ok =
 		result.code !== 0 &&
-		result.out.includes('place.google_place_id has duplicate values') &&
+		result.out.includes(
+			'place.google_place_id has duplicate values on 1 place rows that a post, review or tag uses'
+		) &&
 		places.length === 2 &&
 		places.every((p) => p.google_place_id === 'dup-g' && p.photo_ref === 'kept-photo') &&
 		pitch == null &&

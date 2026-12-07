@@ -2,9 +2,11 @@
 -- Also tolerates the staging drift: post.place_id, post.goals, project.user_id,
 -- place (plus photo_ref), place_review, place_tag, and the projects-agent tables
 -- agent_token, project_change, and project_status (20292fd, which has no pitch).
--- Existing rows stay. Missing columns and tables are added. Nothing is dropped here.
+-- Existing rows stay. Missing columns and tables are added. No row or column is dropped here.
+-- google_place_id is cleared on unused places that share one id, so it can be unique.
 -- The first statement raises, and the transaction rolls back, when an existing
--- column type disagrees, a parent key is missing, google_place_id is duplicated,
+-- column type disagrees, a parent key is missing, a duplicated google_place_id is on a
+-- place that a post, review or tag uses,
 -- a populated agent table is missing a required column, or rate_bucket,
 -- paid_cache, or paid_spend exists with a missing column.
 -- Extra tables that are not listed here are left as they are.
@@ -14,6 +16,7 @@ DO $$
 DECLARE
 	bad text;
 	cnt bigint;
+	refs text;
 	r record;
 	labels text[];
 BEGIN
@@ -141,13 +144,37 @@ BEGIN
 
 	-- Each data check runs through EXECUTE behind its own IF, so a table or column
 	-- that does not exist is never planned. A clean main database has no place.
+	-- Duplicate google_place_id values are cleared later in this file (every row of each group),
+	-- because there is no telling which row's id is right. That is only safe while no post,
+	-- review or tag uses a row in such a group. If one does, a person has to decide.
 	IF to_regclass('public.place') IS NOT NULL AND EXISTS (
 		SELECT 1 FROM information_schema.columns
 		WHERE table_schema = 'public' AND table_name = 'place' AND column_name = 'google_place_id'
 	) THEN
-		EXECUTE 'SELECT count(*) FROM (SELECT 1 FROM public.place WHERE google_place_id IS NOT NULL GROUP BY google_place_id HAVING count(*) > 1) d' INTO cnt;
+		refs := '';
+		IF EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'post' AND column_name = 'place_id'
+		) THEN
+			refs := refs || ' OR EXISTS (SELECT 1 FROM public.post r WHERE r.place_id = p.id)';
+		END IF;
+		IF EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'place_review' AND column_name = 'place_id'
+		) THEN
+			refs := refs || ' OR EXISTS (SELECT 1 FROM public.place_review r WHERE r.place_id = p.id)';
+		END IF;
+		IF EXISTS (
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name = 'place_tag' AND column_name = 'place_id'
+		) THEN
+			refs := refs || ' OR EXISTS (SELECT 1 FROM public.place_tag r WHERE r.place_id = p.id)';
+		END IF;
+		EXECUTE 'SELECT count(*) FROM public.place p WHERE p.google_place_id IN ('
+			|| 'SELECT google_place_id FROM public.place WHERE google_place_id IS NOT NULL '
+			|| 'GROUP BY google_place_id HAVING count(*) > 1) AND (false' || refs || ')' INTO cnt;
 		IF cnt > 0 THEN
-			RAISE EXCEPTION 'migration preflight: place.google_place_id has duplicate values';
+			RAISE EXCEPTION 'migration preflight: place.google_place_id has duplicate values on % place rows that a post, review or tag uses', cnt;
 		END IF;
 	END IF;
 
@@ -753,6 +780,25 @@ DO $$ BEGIN
 		WHERE c.conrelid = 'public.place'::regclass AND c.contype = 'f' AND a.attname = 'created_by'
 	) THEN
 		ALTER TABLE "place" ADD CONSTRAINT "place_created_by_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;
+	END IF;
+END $$;
+--> statement-breakpoint
+-- Clear google_place_id on every row of a duplicate group so the unique constraint below can be
+-- added. Rows stay. The preflight already refused groups that a post, review or tag uses.
+-- Cafe refresh looks the id up again later and tolerates a unique violation.
+DO $$
+DECLARE
+	cleared bigint;
+BEGIN
+	UPDATE "place" SET "google_place_id" = NULL
+	WHERE "google_place_id" IN (
+		SELECT "google_place_id" FROM "place"
+		WHERE "google_place_id" IS NOT NULL
+		GROUP BY "google_place_id" HAVING count(*) > 1
+	);
+	GET DIAGNOSTICS cleared = ROW_COUNT;
+	IF cleared > 0 THEN
+		RAISE NOTICE 'migration: cleared place.google_place_id on % rows that shared an id', cleared;
 	END IF;
 END $$;
 --> statement-breakpoint
