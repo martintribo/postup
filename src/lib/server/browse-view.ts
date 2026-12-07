@@ -66,39 +66,45 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 	const areaName = location.city || (locationSource === 'precise' ? 'Near you' : config.launchArea.name);
 	const dist = milesSql(lat, lng, sql`${post.latitude}`, sql`${post.longitude}`);
 
-	let rows = await db
-		.select()
-		.from(post)
-		.where(and(liveCondition, sql`${dist} <= ${LIVE_RADIUS_MI}`))
-		.orderBy(desc(post.createdAt));
-	// A live postup outside this center still belongs on Home. The empty screen must not hide it.
-	let ownLive: (typeof rows)[number] | undefined;
-	if (viewerId) {
-		const [own] = await db
+	// These reads do not depend on each other. On Vercel each one is an HTTP round trip to Neon,
+	// so they run together instead of one after another.
+	const [liveRows, ownRows, blocked, feed, cardsAll, week] = await Promise.all([
+		db
 			.select()
 			.from(post)
-			.where(and(eq(post.userId, viewerId), liveCondition))
-			.orderBy(desc(post.startTime))
-			.limit(1);
-		ownLive = own;
-		if (own && !rows.some((row) => row.id === own.id)) rows = [...rows, own];
-	}
-	const blocked = await blockedSet(viewerId);
+			.where(and(liveCondition, sql`${dist} <= ${LIVE_RADIUS_MI}`))
+			.orderBy(desc(post.createdAt)),
+		// A live postup outside this center still belongs on Home. The empty screen must not hide it.
+		viewerId
+			? db
+					.select()
+					.from(post)
+					.where(and(eq(post.userId, viewerId), liveCondition))
+					.orderBy(desc(post.startTime))
+					.limit(1)
+			: Promise.resolve([]),
+		blockedSet(viewerId),
+		getNearbyFeed(lat, lng, 30, viewerId),
+		listProjectCards('all', viewerId, { lat, lng }),
+		weekCafes(lat, lng, 5)
+	]);
+	let rows = liveRows;
+	const ownLive: (typeof rows)[number] | undefined = ownRows[0];
+	if (ownLive && !rows.some((row) => row.id === ownLive.id)) rows = [...rows, ownLive];
 	const safe = await sanitizePosts(rows.filter((r) => !r.userId || !blocked.has(r.userId)), viewerId);
 
 	const ids = [...new Set(safe.map((p) => p.userId).filter((x): x is string => !!x))];
-	const people = ids.length
-		? Object.fromEntries(
-				(await db.select({ id: user.id, displayName: user.displayName, username: user.username, avatarUrl: user.avatarUrl }).from(user).where(inArray(user.id, ids))).map((u) => [
-					u.id,
-					{ name: u.displayName || u.username, avatarUrl: u.avatarUrl }
-				])
-			)
-		: {};
 	const projIds = [...new Set(safe.map((p) => p.projectId).filter((x): x is number => !!x))];
-	const projectName = projIds.length
-		? Object.fromEntries((await db.select({ id: project.id, name: project.name }).from(project).where(inArray(project.id, projIds))).map((r) => [r.id, r.name]))
-		: {};
+	const [peopleRows, projectRows] = await Promise.all([
+		ids.length
+			? db.select({ id: user.id, displayName: user.displayName, username: user.username, avatarUrl: user.avatarUrl }).from(user).where(inArray(user.id, ids))
+			: Promise.resolve([]),
+		projIds.length ? db.select({ id: project.id, name: project.name }).from(project).where(inArray(project.id, projIds)) : Promise.resolve([])
+	]);
+	const people: Record<string, { name: string; avatarUrl: string | null }> = Object.fromEntries(
+		peopleRows.map((u) => [u.id, { name: u.displayName || u.username, avatarUrl: u.avatarUrl }])
+	);
+	const projectName: Record<number, string> = Object.fromEntries(projectRows.map((r) => [r.id, r.name]));
 
 	const live = safe.map((p) => {
 		const who = (p.userId && people[p.userId]) || { name: p.name, avatarUrl: null as string | null };
@@ -126,7 +132,6 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 		cafeHidden: p.cafeHidden
 	}));
 
-	const feed = await getNearbyFeed(lat, lng, 30, viewerId);
 	const lately = feed.items.flatMap((i) => {
 		if (i.kind !== 'postup' || i.live) return [];
 		return [{
@@ -144,7 +149,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 		}];
 	});
 
-	const cards = (await listProjectCards('all', viewerId, { lat, lng })).slice(0, 3);
+	const cards = cardsAll.slice(0, 3);
 	const updates = cards.map((c) => updateRow(c, areaName));
 	return {
 		areaName,
@@ -153,7 +158,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 		live,
 		lately,
 		updates,
-		week: await weekCafes(lat, lng, 5),
+		week,
 		myLive: ownLive ? { id: ownLive.id, activity: ownLive.activity } : null,
 		pins
 	};
