@@ -32,7 +32,6 @@ const SUBJECT_BUCKETS: Record<string, Bucket> = {
 	'auth.agent-token': { limit: 10, windowMs: 60 * MINUTE },
 	'upload.image': { limit: 20, windowMs: DAY },
 	'push.send': { limit: 30, windowMs: DAY },
-	'ip-api': { limit: 30, windowMs: 60 * MINUTE },
 	'llm.call': { limit: 0, windowMs: DAY }
 };
 

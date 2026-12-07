@@ -181,9 +181,16 @@ export async function validateAgentToken(
 ): Promise<{ userId: string; agentSessionId: string; tokenId: string; scope: AgentScope } | null> {
 	if (!token) return null;
 	const id = hashToken(token);
-	const [row] = await db.select().from(table.agentToken).where(eq(table.agentToken.id, id));
-	if (!row) return null;
+	const [found] = await db
+		.select({ row: table.agentToken, deletedAt: table.user.deletedAt })
+		.from(table.agentToken)
+		.innerJoin(table.user, eq(table.agentToken.userId, table.user.id))
+		.where(eq(table.agentToken.id, id));
+	if (!found) return null;
+	const { row } = found;
 	if (row.revokedAt) return null;
+	// A deleted account's tokens are revoked on delete; this also refuses any row that escaped that.
+	if (found.deletedAt) return null;
 	if (Date.now() >= row.expiresAt.getTime()) return null;
 	return {
 		userId: row.userId,

@@ -98,8 +98,8 @@
 			not by person.
 		</p>
 		<p>
-			Before you allow location, we estimate your city from your IP address. That estimate comes from our host, Vercel,
-			or if Vercel doesn't provide one, from the ip-api.com service.
+			Before you allow location, we use the approximate city our host, Vercel, derives from your IP address. If Vercel
+			doesn't provide one, we show our launch area instead. We don't send your IP address to any other location service.
 		</p>
 		<p>
 			We don't store a history of where you've been. The location stored with a postup is the cafe's, which you chose.
@@ -122,7 +122,6 @@
 				Stadia sees your IP address and the area of the map you're viewing.
 			</li>
 			<li><b>Cloudflare (cdnjs)</b> serves the map's pin images to your browser.</li>
-			<li><b>ip-api.com</b> receives your IP address when we estimate your city, as described above.</li>
 		</ul>
 		<p>When your browser loads something from one of these services, that service receives your IP address and browser details.</p>
 		<p>
@@ -151,7 +150,7 @@
 		<ul>
 			<li>ends any live postup and hides your projects;</li>
 			<li>erases the text of your chat messages;</li>
-			<li>deletes your join requests, notifications, follows, blocks, device tokens, linked sign-ins and sessions;</li>
+			<li>deletes your join requests, notifications, follows, blocks, device tokens, linked sign-ins and sessions, and revokes any AI agent's access;</li>
 			<li>removes your email, photo, bio and password, and replaces your name and username with "Deleted user".</li>
 		</ul>
 		<p>

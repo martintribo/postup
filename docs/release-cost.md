@@ -15,7 +15,7 @@ The shared limiter is `rateLimit(event, bucket)` in `src/lib/server/rate-limit.t
 | Stadia tiles | Public map | `tiles.stadiamaps.com` | Domain allowlist. Not a server call. |
 | `GET /api/places` | Public | Postgres only | 600 / 10 min / IP (`places.list`) |
 | `POST /api/places` | SSO account | Postgres only | 30 / 10 min / IP |
-| IP guess when there is no location cookie | Public, non-private IPs | ip-api.com | 30 / hour / IP, then the launch area |
+| IP guess when there is no location cookie | Public | Vercel edge geo headers only, no outside call | None needed. Without the headers it is the launch area. ip-api.com was removed. |
 | Password, native, OAuth start | Public | CPU, database | See below |
 | Chat poll `GET /api/postups/:id/messages` | SSO | Postgres every 3s | 90 / minute / IP. A 3s poll is about 20 a minute. A tight loop gets 429. |
 | Chat send | SSO | Postgres, and FCM when configured | 30 / minute / IP. Push is 30 / day / user and a no-op without FCM env. |

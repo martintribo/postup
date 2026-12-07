@@ -75,15 +75,24 @@ async function uniqueUsername(base: string) {
 /**
  * Find the user for this identity, or link it to the signed-in user, or create a new one.
  * Email matching is deliberately NOT used to merge accounts (Apple relay emails, takeover risk).
+ * A deleted account is never signed back in: a link that still points at it is dropped and the
+ * identity starts a fresh account. Web callback and native exchange both come through here.
  */
 export async function findOrCreateUser(p: OAuthProfile, currentUserId?: string | null): Promise<string> {
+	const where = and(eq(table.oauthAccount.provider, p.provider), eq(table.oauthAccount.providerUserId, p.providerUserId));
 	const [linked] = await db
-		.select()
+		.select({ userId: table.oauthAccount.userId, deletedAt: table.user.deletedAt })
 		.from(table.oauthAccount)
-		.where(and(eq(table.oauthAccount.provider, p.provider), eq(table.oauthAccount.providerUserId, p.providerUserId)));
-	if (linked) return linked.userId;
+		.leftJoin(table.user, eq(table.oauthAccount.userId, table.user.id))
+		.where(where);
+	if (linked && !linked.deletedAt) return linked.userId;
+	if (linked) await db.delete(table.oauthAccount).where(where);
 
 	let userId = currentUserId ?? null;
+	if (userId) {
+		const [current] = await db.select({ deletedAt: table.user.deletedAt }).from(table.user).where(eq(table.user.id, userId));
+		if (!current || current.deletedAt) userId = null;
+	}
 	if (!userId) {
 		userId = encodeBase32LowerCase(crypto.getRandomValues(new Uint8Array(15)));
 		const username = await uniqueUsername(p.name || p.email?.split('@')[0] || 'user');

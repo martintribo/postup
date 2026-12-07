@@ -1,6 +1,6 @@
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, session, user } from '$lib/server/db/schema';
+import { agentToken, block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, session, user } from '$lib/server/db/schema';
 
 export async function getProfile(username: string) {
 	const [u] = await db.select().from(user).where(eq(user.username, username));
@@ -75,7 +75,7 @@ export async function updateSettings(userId: string, s: { displayName?: string; 
 
 /**
  * Delete account (App Store 5.1.1(v)): ends live postups, removes sign-ins, sessions, devices,
- * follows, blocks, notifications, join requests and chat messages, and wipes profile fields.
+ * follows, blocks, notifications, join requests and chat messages, revokes agent tokens, and wipes profile fields.
  * The user row stays as a tombstone so foreign keys on old postups/projects keep working.
  */
 export async function deleteAccount(userId: string) {
@@ -90,6 +90,7 @@ export async function deleteAccount(userId: string) {
 	await db.delete(deviceToken).where(eq(deviceToken.userId, userId));
 	await db.delete(oauthAccount).where(eq(oauthAccount.userId, userId));
 	await db.delete(session).where(eq(session.userId, userId));
+	await db.update(agentToken).set({ revokedAt: new Date() }).where(and(eq(agentToken.userId, userId), isNull(agentToken.revokedAt)));
 	await db
 		.update(user)
 		.set({ username: `deleted-${userId.slice(0, 10)}`, passwordHash: null, displayName: 'Deleted user', avatarUrl: null, email: null, bio: null, deletedAt: new Date() })

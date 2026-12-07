@@ -16,20 +16,6 @@ export interface GeoLocation {
 	country?: string;
 }
 
-export async function getLocationFromIP(ip: string): Promise<GeoLocation | null> {
-	try {
-		const response = await fetch(`http://ip-api.com/json/${ip}?fields=status,message,lat,lon,city,country`);
-		const data = await response.json();
-		if (data.status === 'success') {
-			return { latitude: data.lat, longitude: data.lon, city: data.city, country: data.country };
-		}
-		return null;
-	} catch (error) {
-		console.error('Error fetching location:', error);
-		return null;
-	}
-}
-
 export function getClientIP(event: { getClientAddress: () => string }): string {
 	return event.getClientAddress();
 }
@@ -89,8 +75,8 @@ function getStoredLocation(event: RequestEvent): GeoLocation | null {
 
 export async function getUserLocation(event: RequestEvent): Promise<{ location: GeoLocation; source: 'precise' | 'ip' | 'default'; suggestUpdate: boolean }> {
 	const stored = getStoredLocation(event);
-	// M0: edge geo headers -> real client IP -> launch area (never the server's own IP).
-	const guess = await guessLocation(event.request.headers, event.getClientAddress());
+	// Edge geo headers -> launch area. No third-party IP lookup.
+	const guess = await guessLocation(event.request.headers);
 	const ipLocation: GeoLocation | null = guess.source === 'default' ? null : guess;
 
 	if (stored) {
