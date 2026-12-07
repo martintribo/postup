@@ -19,6 +19,7 @@ const IP_BUCKETS: Record<string, Bucket> = {
 	'location.geocode': { limit: 120, windowMs: 10 * MINUTE },
 	'places.list': { limit: 600, windowMs: 10 * MINUTE },
 	'places.create': { limit: 30, windowMs: 10 * MINUTE },
+	'places.search': { limit: 120, windowMs: 10 * MINUTE },
 	'auth.password': { limit: 20, windowMs: 10 * MINUTE },
 	'auth.native': { limit: 20, windowMs: 10 * MINUTE },
 	'auth.oauth': { limit: 30, windowMs: 10 * MINUTE },

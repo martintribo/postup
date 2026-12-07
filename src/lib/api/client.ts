@@ -303,6 +303,20 @@ export function postProjectUpdate(
 }
 
 /** Cafes near a point. The post screen sorts them and lets the poster pick. */
+/** Search every cafe we have by name or address (`GET /api/places/search`). Works without Google. */
+export function searchPlaces(
+	q: string,
+	near: { latitude: number; longitude: number } | null,
+	fetchFn: typeof fetch = fetch
+): Promise<{ places: NearbyPlace[] }> {
+	const params = new URLSearchParams({ q });
+	if (near) {
+		params.set('lat', String(near.latitude));
+		params.set('lng', String(near.longitude));
+	}
+	return send(fetchFn, `/api/places/search?${params}`);
+}
+
 export function listNearbyPlaces(
 	lat: number,
 	lng: number,

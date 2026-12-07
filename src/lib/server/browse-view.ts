@@ -13,7 +13,7 @@ import { dayLabel, firstImage, listProjectCards } from '$lib/server/projects-vie
 import { hadPostup } from '$lib/server/place-history';
 import { RECENT_DAYS, RECENT_MILES } from '$lib/server/recent';
 import { blockedSet } from '$lib/server/safety';
-import type { CafePayload, CafePickPayload, HomePayload, HomeUpdate, NearbyPayload, PlaceInput } from '$lib/contracts';
+import type { CafePayload, CafePickPayload, HomePayload, HomeUpdate, NearbyPayload, NearbyPlace, PlaceInput } from '$lib/contracts';
 
 const LIVE_RADIUS_MI = 200;
 
@@ -253,6 +253,25 @@ export async function loadCafePicks(event: RequestEvent): Promise<CafePickPayloa
 		area: location.city || config.launchArea.name,
 		places: [...rows].map((r) => ({ id: r.id, name: r.name, address: r.address, miles: Number(r.miles), live: r.live }))
 	};
+}
+
+/**
+ * The post sheet's own cafe search: every place we have, by name or address, nearest first.
+ * Unlike Nearby (M1055), it includes cafes that have never had a postup, because the person typed
+ * the name and picks the cafe themselves. It keeps posting possible with no Google key.
+ */
+export async function searchPlaces(q: string, lat: number, lng: number): Promise<NearbyPlace[]> {
+	const term = q.trim().slice(0, 60);
+	if (term.length < 2) return [];
+	const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+	const dist = milesSql(lat, lng);
+	const rows = await query<{ id: number; name: string; address: string; latitude: number; longitude: number; google_place_id: string | null }>(sql`
+		select pl.id, pl.name, pl.address, pl.latitude, pl.longitude, pl.google_place_id
+		from place pl
+		where pl.name ilike ${like} or pl.address ilike ${like}
+		order by ${dist} asc
+		limit 20`);
+	return rows.map((r) => ({ id: r.id, name: r.name, address: r.address, latitude: r.latitude, longitude: r.longitude, googlePlaceId: r.google_place_id }));
 }
 
 export async function createPlace(event: RequestEvent, input: PlaceInput): Promise<{ id: number }> {

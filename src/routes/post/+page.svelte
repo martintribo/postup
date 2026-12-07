@@ -21,6 +21,7 @@
 		getPostup,
 		listNearbyPlaces,
 		patchPostup,
+		searchPlaces,
 		uploadPostupPhoto
 	} from '$lib/api/client';
 	import type { HostContext, NearbyPlace } from '$lib/contracts';
@@ -71,7 +72,41 @@
 		node.focus();
 	}
 
-	const list = $derived(cafes.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase())));
+	// Our own cafe search, so the sheet works with no Google key or a widget that fails to load.
+	// Nearby shows only cafes that have had a postup (M1055); typed search covers every cafe we have.
+	let found = $state<Cafe[]>([]);
+	let searching = $state(false);
+	const term = $derived(q.trim());
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	let searchSeq = 0;
+	/** Runs on each keystroke in the sheet's search box (debounced). Only the latest answer lands. */
+	function scheduleSearch() {
+		clearTimeout(searchTimer);
+		const seq = ++searchSeq;
+		const typed = q.trim();
+		found = [];
+		searching = typed.length >= 2;
+		if (!searching) return;
+		searchTimer = setTimeout(async () => {
+			const origin = here ?? { latitude: config.launchArea.latitude, longitude: config.launchArea.longitude };
+			let next: Cafe[] = [];
+			try {
+				const { places } = await searchPlaces(typed, here);
+				next = places.map((p) => ({ ...p, mi: milesBetween(origin, p) }));
+			} catch {
+				/* the empty message covers it */
+			}
+			if (seq !== searchSeq) return;
+			found = next;
+			searching = false;
+		}, 250);
+	}
+	const list = $derived.by(() => {
+		if (!term) return cafes;
+		const local = cafes.filter((p) => p.name.toLowerCase().includes(term.toLowerCase()));
+		const seen = new Set(local.map((p) => p.id));
+		return [...local, ...found.filter((p) => !seen.has(p.id))].sort((a, b) => a.mi - b.mi);
+	});
 	const editing = $derived(editId > 0);
 
 	function milesBetween(a: Here, b: Here): number {
@@ -140,6 +175,7 @@
 		picked = true;
 		picking = false;
 		q = '';
+		scheduleSearch();
 		screen = 'form';
 	}
 
@@ -437,15 +473,25 @@
 				onSelect={(g) => choose({ placeId: null, name: g.name, latitude: g.latitude, longitude: g.longitude, googlePlaceId: g.googlePlaceId, note: g.address ?? '' })}
 			/>
 		{/if}
-		<label class="srch"><input class="in" placeholder="Search cafes" bind:value={q} {@attach focusSearch} data-testid="where-search-input" /></label>
-		<p class="sh">Nearby</p>
+		<label class="srch"><input class="in" placeholder="Search cafes" bind:value={q} oninput={scheduleSearch} {@attach focusSearch} data-testid="where-search-input" /></label>
+		<p class="sh">{term ? 'Cafes' : 'Nearby'}</p>
 		{#each list as p (p.id)}
 			<button type="button" class="lrow wr" onclick={() => choose(spotFrom(p, false))}>
 				<span class="ci sm"><Icon name="coffee" size={16} /></span>
 				<div class="lm"><b>{p.name}</b><span class="l2">{miLabel(p.mi)}{p.address ? ` · ${p.address}` : ''}</span></div>
 			</button>
 		{:else}
-			<p class="mu sm">Search for where you are</p>
+			<p class="mu sm" data-testid="where-empty" aria-live="polite">
+				{#if !term}
+					No cafes with a postup near you yet. Type the cafe's name above to find it.
+				{:else if term.length < 2}
+					Keep typing the cafe's name.
+				{:else if searching}
+					Searching…
+				{:else}
+					No cafe called “{term}” in PostUp yet. Try another spelling, or the street it's on.
+				{/if}
+			</p>
 		{/each}
 	</div>
 {/if}
