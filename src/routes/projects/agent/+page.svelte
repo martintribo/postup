@@ -216,7 +216,7 @@
 					alt={seg.alt}
 					class="rounded-lg max-w-full max-h-96 object-cover"
 				/>
-			{:else if ownerProjectId !== null}
+			{:else if ownerProjectId !== null && page.data?.uploads === true}
 				{@const uploading = uploadingKey === `${ownerProjectId}:${seg.index}`}
 				<label
 					class="block border-2 border-dashed border-line rounded-lg p-6 text-center cursor-pointer hover:border-brand transition-colors {uploading ? 'opacity-50 pointer-events-none' : ''}"

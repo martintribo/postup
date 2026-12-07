@@ -11,8 +11,13 @@ const MAX = 8 * 1024 * 1024;
 
 export const UPLOAD_UNAVAILABLE = "Photo uploads aren't available yet";
 
-/** Local disk is fine on a hub. A hosted runtime has nowhere durable to put a file until object storage exists. */
+/**
+ * Local disk is fine on a hub. A hosted runtime has nowhere durable to put a file until object
+ * storage exists, so uploads launch off on Vercel (decision 2026-12-07). UPLOADS_OFF=1 shows the
+ * hosted behavior on a hub. The session tells the client, which hides every upload control.
+ */
 export function uploadsOpen(): boolean {
+	if (env.UPLOADS_OFF === '1') return false;
 	return !env.VERCEL && !env.VERCEL_ENV;
 }
 

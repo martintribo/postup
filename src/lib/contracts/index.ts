@@ -25,6 +25,8 @@ export type SessionPayload = {
 	providers: ProviderName[];
 	/** Password login is offered. False on production unless PUBLIC_FF_PASSWORD=1. */
 	password: boolean;
+	/** Photo uploads work here. False on Vercel until object storage exists: hide every upload control. */
+	uploads: boolean;
 };
 
 /** `GET /api/me` — the signed-in profile. 401 when signed out. */
