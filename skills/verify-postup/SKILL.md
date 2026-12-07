@@ -32,7 +32,7 @@ Read-only. Run it before the first drive and again after anything surprising. It
 - `127.0.0.1:$(PORT+1000)/api/session` is 200. When `.hub/vite-test.pid` is a live process, its cwd is this worktree. A 200 with no pid file still passes
 - `git rev-parse --short HEAD`
 - database `postup_test` answers, and the seed post `session_id=seed-fake-live` is `live` (Maya Chen, Sketching Corneria II, Bean Theory). The check does not open database `postup`
-- `PUBLIC_MAPBOX_ACCESS_TOKEN`, `MAPBOX_ACCESS_TOKEN`, `GOOGLE_PLACES_API_KEY`, and `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` are non-empty in `.env.local` (names and present or missing only)
+- `MAPBOX_ACCESS_TOKEN`, `GOOGLE_PLACES_API_KEY`, and `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` are non-empty in `.env.local` (names and present or missing only)
 - `/auth/mock` returns 302
 
 Doctor does not kill a pid, even when the pid file is stale. A failure names the failed check. Fix that check, then run doctor again. Do not drive a hub doctor rejected.

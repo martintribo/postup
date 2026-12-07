@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env as privateEnv } from '$env/dynamic/private';
-import { PUBLIC_MAPBOX_ACCESS_TOKEN } from '$env/static/public';
+import { mapboxToken } from '$lib/server/mapbox';
 import { db } from '$lib/server/db';
 import { place } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
@@ -81,7 +81,7 @@ export const GET: RequestHandler = async (event) => {
 		return json({ error: 'Place not found' }, { status: 404 });
 	}
 
-	const accessToken = privateEnv.MAPBOX_ACCESS_TOKEN || PUBLIC_MAPBOX_ACCESS_TOKEN;
+	const accessToken = mapboxToken();
 	const googleApiKey = privateEnv.GOOGLE_PLACES_API_KEY;
 	const now = Date.now();
 	const performed = await performRefresh({

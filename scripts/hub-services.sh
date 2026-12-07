@@ -73,7 +73,6 @@ import pathlib, stat, sys
 env_path = pathlib.Path(sys.argv[1])
 keys_path = pathlib.Path(sys.argv[2])
 wanted = (
-    "PUBLIC_MAPBOX_ACCESS_TOKEN",
     "MAPBOX_ACCESS_TOKEN",
     "GOOGLE_PLACES_API_KEY",
     "PUBLIC_GOOGLE_MAPS_BROWSER_KEY",

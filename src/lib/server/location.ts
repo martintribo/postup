@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import * as auth from '$lib/server/auth';
 import { guessLocation } from '$lib/server/guess-location';
 import { env as privateEnv } from '$env/dynamic/private';
-import { env as publicEnv } from '$env/dynamic/public';
+import { mapboxToken } from '$lib/server/mapbox';
 import { readReverseGeocode, type ReverseGeocodeResult } from '$lib/server/geocode';
 import { paidDbStore } from '$lib/server/paid-db';
 import { geocodeCacheKey, MAPBOX_DAILY_CAP_DEFAULT, readCap, serveGeocode } from '$lib/server/paid';
@@ -36,7 +36,7 @@ export function haversineDistance(lat1: number, lon1: number, lat2: number, lon2
 }
 
 export async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResult> {
-	const accessToken = privateEnv.MAPBOX_ACCESS_TOKEN || publicEnv.PUBLIC_MAPBOX_ACCESS_TOKEN;
+	const accessToken = mapboxToken();
 	const now = Date.now();
 	const result = await serveGeocode<ReverseGeocodeResult>({
 		store: paidDbStore(),

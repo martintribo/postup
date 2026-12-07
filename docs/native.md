@@ -20,9 +20,8 @@ pnpm run build:app
 
 `build:app` sets `CAP_MODE=bundled` and writes `build-app/`. The fallback page is `build-app/index.html`. The default `pnpm run build` stays on `adapter-auto` and is still the website build.
 
-The script fills two build-time holes if they are unset. It does not query a database.
+The script fills one build-time hole if it is unset. It does not query a database. No Mapbox token is used in the browser or the bundle; the server reads the secret `MAPBOX_ACCESS_TOKEN` only.
 
-- `PUBLIC_MAPBOX_ACCESS_TOKEN` may be empty. The places search routes import it, and the SvelteKit build refuses a missing static public env var. Set the real token when you want those server routes to call Mapbox.
 - `DATABASE_URL` may be a dummy (`postgres://127.0.0.1:1/postup_build`). `src/lib/server/db` throws at import if it is unset. The bundled build does not run queries.
 
 Sync the shell into the native projects with the same mode, or the app will still be pointing at `app-shell/`:

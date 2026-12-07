@@ -8,7 +8,7 @@
 		"dev:https": "npm run setup-https && vite dev",
 		"setup-https": "bash scripts/setup-https.sh",
 		"build": "vite build",
-		"build:app": "CAP_MODE=bundled PUBLIC_MAPBOX_ACCESS_TOKEN=\"${PUBLIC_MAPBOX_ACCESS_TOKEN-}\" DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:1/postup_build}\" vite build",
+		"build:app": "CAP_MODE=bundled DATABASE_URL=\"${DATABASE_URL:-postgres://127.0.0.1:1/postup_build}\" vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
