@@ -34,3 +34,4 @@ static/uploads/import/
 
 # Goal-reachability validation run outputs (keep config; ignore runs)
 design/mockups/validation/runs/
+scripts/verify/old-main/schema.ts

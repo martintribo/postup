@@ -379,6 +379,14 @@ ALTER TABLE "user" ALTER COLUMN password_hash SET NOT NULL;
 
 `SET NOT NULL` fails if any row has a null password. Staging before the migration had none.
 
+## Old main during the gap
+
+Production is migrated first and `main` is merged later, minutes to hours afterwards. In between, the deployed `main` (684fb0d) runs on the migrated schema. That is safe, and the merge does not have to be immediate.
+
+- Every column `0002` adds to `user`, `post` and `project` is nullable or has a default (`join_mode` 'open', `status` 'live', `hidden` false). `password_hash` only loses `NOT NULL`, and old main always writes a hash. Old main's queries name only its own columns. `0001` touches only `place`, which old main never reads.
+- Proved on a copy of the migrated staging-shape fixture with `scripts/verify/old-main/proof.ts`, which runs 684fb0d's own `schema.ts` and the exact queries from its routes on both drivers, postgres-js and neon-http (production). All passed: the home read (`getActivePosts` and active projects), post create (JS-side `created_at`/`start_time`, `.returning()`) and delete, password register (user and session insert), session validate, renew and delete, and the login read.
+- After the merge, the new app reads what old main wrote in the gap. Those posts have `ends_at` and `user_id` null. `/api/home`, `/api/nearby`, `/api/postups/:id` and `/api/projects` returned 200 and included the gap post; the live check is `coalesce(ends_at, start_time + hours)`. A gap post shows its typed name, like every legacy post.
+
 ## Local proof
 
 Nothing here was run against Neon. Each database was a scratch database on the worktree hub's local Postgres (`127.0.0.1:25018`), and `drizzle-kit migrate` ran with `DATABASE_URL` set to it.
