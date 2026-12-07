@@ -11,15 +11,15 @@ for (const flag of ['FLOW_REPLAY', 'PUBLIC_FF_JOIN', 'PUBLIC_FF_CHAT', 'PUBLIC_F
 }
 
 /** e2e hits the test hub (postup_test on PORT+1000), never the browsing hub. */
-// The local Neon HTTP proxy opens and authenticates a connection per query (~250 ms), so a page
-// that runs 15 queries takes seconds. Real Neon is far faster; only the budgets change.
+// The local Neon HTTP proxy authenticates every query (~40 ms with the hub's 1-iteration SCRAM hash,
+// see scripts/verify/neon-http-proxy.sh), so pages are a little slower than on postgres-js.
 const neonHttp = process.env.E2E_DB_DRIVER === 'neon-http';
 
 export default defineConfig({
 	testDir: 'e2e',
 	workers: 1,
 	globalSetup: './e2e/global-setup.ts',
-	...(neonHttp ? { timeout: 180_000, expect: { timeout: 30_000 } } : {}),
+	...(neonHttp ? { timeout: 60_000, expect: { timeout: 10_000 } } : {}),
 	use: { baseURL: hub.testOrigin },
 	webServer: {
 		command: 'bash scripts/hub-test.sh --foreground',

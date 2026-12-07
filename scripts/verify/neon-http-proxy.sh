@@ -41,6 +41,16 @@ import postgres from './node_modules/postgres/src/index.js';
 const a = postgres('postgres://postup:postup@127.0.0.1:${PG_PORT}/postup', { max: 1, onnotice() {} });
 const r = await a\`select 1 from pg_database where datname = 'neon_proxy_ctl'\`;
 if (!r.length) await a.unsafe('CREATE DATABASE neon_proxy_ctl');
+// The proxy authenticates on every HTTP query: two control-plane connections plus one password
+// check, each a full SCRAM exchange. At the default 4096 iterations that is ~250 ms a query; at 1
+// it is ~35 ms. Re-hash this hub's throwaway local password once. Same password, local only.
+const [h] = await a\`select rolpassword like 'SCRAM-SHA-256\$1:%' as fast from pg_authid where rolname = 'postup'\`;
+if (!h?.fast) {
+	await a.begin(async (t) => {
+		await t.unsafe('SET LOCAL scram_iterations = 1');
+		await t.unsafe(\"ALTER ROLE postup PASSWORD 'postup'\");
+	});
+}
 await a.end();
 "
 
