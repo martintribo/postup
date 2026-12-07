@@ -19,11 +19,11 @@ if curl -sf -o /dev/null --max-time 2 "http://127.0.0.1:${TEST_PORT}/api/session
 fi
 
 NAME="postup-wt-$(basename "$ROOT")-neonhttp"
-before="$(docker logs "$NAME" 2>&1 | grep -c '"finished executing query"' || true)"
+# Count by time, not by line totals: the proxy's container log rotates during a long run.
+since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 status=0
 npx playwright test --config=playwright.config.ts "$@" || status=$?
-after="$(docker logs "$NAME" 2>&1 | grep -c '"finished executing query"' || true)"
-queries=$((after - before))
+queries="$(docker logs --since "$since" "$NAME" 2>&1 | grep -c '"finished executing query"' || true)"
 echo "e2e-neon: ${queries} queries went through the Neon HTTP proxy"
 if [[ "$queries" -le 0 ]]; then
   echo "e2e-neon: no neon-http traffic, so this run did not test the hosted driver" >&2
