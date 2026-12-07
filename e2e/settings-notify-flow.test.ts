@@ -22,8 +22,12 @@ for (const viewport of viewports) {
 			await expect(page.getByTestId('settings')).toBeVisible();
 			await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 			const follows = page.getByRole('checkbox', { name: 'People you follow post up' });
+			// The toggle saves in the background. Reload only after the save has landed, or the
+			// reload's read can win the race on a slow database (neon-http, verifier 6f29637).
+			const saved = page.waitForResponse((r) => r.url().endsWith('/api/me') && r.request().method() === 'PATCH');
 			await follows.check();
 			await expect(follows).toBeChecked();
+			expect((await saved).ok()).toBeTruthy();
 			await page.reload();
 			await expect(page.getByRole('checkbox', { name: 'People you follow post up' })).toBeChecked();
 			await page.getByRole('button', { name: 'Sign out' }).click();

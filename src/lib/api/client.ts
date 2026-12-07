@@ -88,7 +88,8 @@ export function saveProfile(
 }
 
 export function updateNotifyPrefs(notifyPrefs: NotifyPrefs, fetchFn: typeof fetch = fetch): Promise<MePayload> {
-	return send(fetchFn, '/api/me', { method: 'PATCH', body: JSON.stringify({ notifyPrefs }) });
+	// keepalive: a toggle followed by leaving the page still saves.
+	return send(fetchFn, '/api/me', { method: 'PATCH', body: JSON.stringify({ notifyPrefs }), keepalive: true });
 }
 
 export function deleteMe(fetchFn: typeof fetch = fetch): Promise<{ ok: true }> {

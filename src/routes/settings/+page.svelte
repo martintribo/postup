@@ -24,10 +24,15 @@
 		if (!data.signedIn) gate('settings', '/settings');
 	});
 
+	// Saves run one at a time, each with the full latest state, so quick toggles can't land out
+	// of order and leave an older state behind.
+	let saving: Promise<unknown> = Promise.resolve();
 	function setPref(key: (typeof TOGGLES)[number][0], checked: boolean) {
 		if (!data.signedIn) return;
 		localPrefs = { ...localPrefs, [key]: checked };
-		void updateNotifyPrefs({ ...data.prefs, ...localPrefs });
+		saving = saving
+			.catch(() => undefined)
+			.then(() => updateNotifyPrefs({ ...data.prefs, ...localPrefs }));
 	}
 
 	async function unblock(userId: string) {
