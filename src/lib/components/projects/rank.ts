@@ -1,7 +1,7 @@
 /**
  * Projects → Updates "Top" order. [M1052]
  *
- * Martin approved this ranking on 2026-11-29: recency, plus followers and
+ * Ranking approved on 2026-11-29: recency, plus followers and
  * postups in the last week. It stays in one function.
  */
 export type TopRow = { at: number; followers: number; week: number };

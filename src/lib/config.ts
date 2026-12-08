@@ -1,7 +1,7 @@
 import { env } from '$env/dynamic/public';
 
 /**
- * Product defaults for decisions still pending with Martin (see implementation-plan.md).
+ * Product defaults for decisions still pending (see implementation-plan.md).
  * Each can be overridden with a PUBLIC_* env var without a code change.
  */
 // Declared before `config`: it calls isTheme() at import time (TDZ otherwise).

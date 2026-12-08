@@ -8,10 +8,10 @@
 	<TopBar title="Terms" />
 	<article class="pad">
 		<h1>Terms of Service</h1>
-		<p class="mu sm">Last updated December 7, 2026</p>
+		<p class="mu sm">Last updated December 8, 2026</p>
 
 		<p>
-			These terms cover your use of PostUp (postup.now and the PostUp apps), run by Martin Tribo. By using PostUp you
+			These terms cover your use of PostUp (postup.now and the PostUp apps), an independent project. By using PostUp you
 			agree to them. Our <a href={resolve('/privacy')}>Privacy Policy</a> explains what we do with your data.
 		</p>
 
@@ -52,7 +52,7 @@
 		<h2>No warranty</h2>
 		<p>
 			PostUp is provided "as is", with no warranties of any kind. Cafe details, hours and locations come from third
-			parties and may be wrong. To the extent the law allows, Martin Tribo isn't liable for indirect or consequential
+			parties and may be wrong. To the extent the law allows, PostUp isn't liable for indirect or consequential
 			losses from using PostUp, and our total liability is limited to $100.
 		</p>
 

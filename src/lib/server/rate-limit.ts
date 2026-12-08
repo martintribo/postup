@@ -27,7 +27,7 @@ const IP_BUCKETS: Record<string, Bucket> = {
 	'chat.send': { limit: 30, windowMs: MINUTE }
 };
 
-/** Per-account buckets. `llm.call` is capped at 0 until Martin sets a real budget. */
+/** Per-account buckets. `llm.call` is capped at 0 until a real budget is set. */
 const SUBJECT_BUCKETS: Record<string, Bucket> = {
 	'auth.password.user': { limit: 10, windowMs: 10 * MINUTE },
 	'auth.agent-token': { limit: 10, windowMs: 60 * MINUTE },

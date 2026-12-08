@@ -13,7 +13,7 @@ declare global {
 
 let loadPromise: Promise<boolean> | null = null;
 
-/** Browser key for Maps JS / Places UI Kit. Empty until Martin adds a referrer-restricted key. */
+/** Browser key for Maps JS / Places UI Kit. Empty until a referrer-restricted key is set. */
 export function googleMapsBrowserKey(): string {
 	return env.PUBLIC_GOOGLE_MAPS_BROWSER_KEY?.trim() ?? '';
 }

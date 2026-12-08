@@ -2,7 +2,7 @@
 	/**
 	 * Privacy policy. Written from what the code does (Dec 2026): src/lib/server/{auth,oauth,profile,location,
 	 * guess-location,rate-limit,push,uploads}.ts and the browser map/search components. Update it with them.
-		 */
+	 */
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 </script>
@@ -11,10 +11,10 @@
 	<TopBar title="Privacy" />
 	<article class="pad">
 		<h1>Privacy Policy</h1>
-		<p class="mu sm">Last updated December 7, 2026</p>
+		<p class="mu sm">Last updated December 8, 2026</p>
 
 		<p>
-			PostUp (postup.now and the PostUp apps) is run by Martin Tribo. This page says what we store, why, who else
+			PostUp (postup.now and the PostUp apps) is an independent project. This page says what we store, why, who else
 			sees it, and how to remove it. Questions or requests go to <a href="mailto:privacy@postup.now">privacy@postup.now</a>.
 		</p>
 
@@ -173,7 +173,7 @@
 		</p>
 
 		<h2>Contact</h2>
-		<p>Martin Tribo, <a href="mailto:privacy@postup.now">privacy@postup.now</a>.</p>
+		<p>PostUp, <a href="mailto:privacy@postup.now">privacy@postup.now</a>.</p>
 
 		<p class="mu sm"><a href={resolve('/terms')}>Terms of Service</a></p>
 	</article>

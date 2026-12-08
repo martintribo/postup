@@ -16,6 +16,15 @@ test.describe('privacy and terms (signed out)', () => {
 		await expect(page.getByTestId('tabbar')).toHaveCount(0);
 	});
 
+	test('neither page names a person', async ({ page }) => {
+		for (const path of ['/privacy', '/terms']) {
+			await page.goto(path);
+			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+			const html = await page.content();
+			expect(html, path).not.toMatch(/martin|tribo/i);
+		}
+	});
+
 	test('home links to both, and the pages link to each other', async ({ page }) => {
 		// Phone: under the home sheet. Desktop has them in the rail instead (next test).
 		await page.setViewportSize({ width: 390, height: 844 });
