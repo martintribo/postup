@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { RequestEvent } from '@sveltejs/kit';
-import { rankTop } from '$lib/components/projects/rank';
-import type { ProjectListPayload, ProjectPagePayload, ProjectUpdateFeedItem } from '$lib/projects/types';
+import { rankTop } from '$lib/projects/rank';
+import type { ProjectListPayload, ProjectPagePayload, ProjectUpdateFeedItem } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { query } from '$lib/server/db/rows';
 import { place, post, project, projectChange, projectStatus, user } from '$lib/server/db/schema';

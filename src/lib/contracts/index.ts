@@ -370,6 +370,40 @@ export type NearbyItem =
 			when: string;
 	  };
 
+/** One row from `GET /api/feed` and the nearby list before the client adds `when`. */
+export type FeedItem =
+	| {
+			kind: 'postup';
+			id: number;
+			at: string;
+			who: string;
+			username: string | null;
+			avatarUrl: string | null;
+			activity: string;
+			cafe: string;
+			placeId: number | null;
+			projectName: string | null;
+			projectId: number | null;
+			live: boolean;
+			miles: number | null;
+			photo: string | null;
+			joined: string[];
+	  }
+	| {
+			kind: 'update';
+			id: number;
+			at: string;
+			projectId: number;
+			projectName: string;
+			pitch: string | null;
+			title: string | null;
+			body: string;
+			who: string | null;
+			username: string | null;
+			avatarUrl: string | null;
+			photo: string | null;
+	  };
+
 export type NearbyPayload = {
 	title: string;
 	items: NearbyItem[];

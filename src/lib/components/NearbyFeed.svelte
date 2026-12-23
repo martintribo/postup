@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Nearby feed (mockup #quiet-feed): shown instead of the map when nobody nearby is live. */
 	import { onMount } from 'svelte';
-	import type { FeedItem } from '$lib/server/feed';
+	import type { FeedItem } from '$lib/contracts';
 
 	let {
 		items,

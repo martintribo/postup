@@ -8,3 +8,5 @@ bun.lockb
 # Miscellaneous
 /static/
 /drizzle/
+/docs/layers/graph.html
+/docs/layers/graph.json
