@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { cleanPitch, type ProjectUpdate } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { project, projectStatus } from '$lib/server/db/schema';
+import { notesWithImage } from '$lib/server/agent-live';
 
 /** Owner posts a project update. Pitch is the list line; notes are the body. */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
@@ -49,7 +50,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	} catch (e) {
 		return json({ error: (e as Error).message }, { status: 400 });
 	}
-	const notesBody = [notes, imgUrl ? `![](${imgUrl})` : ''].filter(Boolean).join('\n\n');
+	const notesBody = notesWithImage(notes, imgUrl);
 
 	const now = new Date();
 	const [row] = await db

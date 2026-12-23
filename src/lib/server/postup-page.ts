@@ -7,6 +7,7 @@ import { getUserLocation } from '$lib/server/location';
 import { isFollowing } from '$lib/server/profile';
 import { isBlockedBetween } from '$lib/server/safety';
 import { getPostup } from '$lib/server/postup-manage';
+import { cosineMiles } from '$lib/geo';
 
 export class PostupPageError extends Error {
 	constructor(
@@ -49,16 +50,7 @@ export async function loadPostupPage(event: RequestEvent): Promise<PostupPage> {
 	const { location } = await getUserLocation(event);
 	let miles: number | null = null;
 	if (postup.latitude != null && postup.longitude != null) {
-		const R = Math.PI / 180;
-		miles =
-			3959 *
-			Math.acos(
-				Math.min(
-					1,
-					Math.cos(location.latitude * R) * Math.cos(postup.latitude * R) * Math.cos((postup.longitude - location.longitude) * R) +
-						Math.sin(location.latitude * R) * Math.sin(postup.latitude * R)
-				)
-			);
+		miles = cosineMiles(location, { latitude: postup.latitude, longitude: postup.longitude });
 	}
 	return {
 		title: `${p.displayName || p.name} at ${postup.placeName || postup.location}`,

@@ -1,0 +1,230 @@
+{
+	"note": "Manual inspection of clustered groups against the actual source. Clustering is automatic; these notes record what differs and whether a consolidation is safe.",
+	"groups": [
+		{
+			"members": [
+				"src/routes/places/+page.svelte:miles",
+				"src/routes/places/add/+page.svelte:miles"
+			],
+			"kind": "Identical",
+			"title": "Format miles as Here, one decimal, or a rounded mile count",
+			"whatDiffers": "The two copies are the same function pasted into two cafe screens.",
+			"suggestedHome": "src/lib/format.ts",
+			"action": "consolidated",
+			"recommendation": "Keep one shared formatter and call it from both screens."
+		},
+		{
+			"members": [
+				"src/lib/components/profile/invite-view.ts:milesLabel",
+				"src/lib/server/browse-view.ts:distLabel",
+				"src/routes/places/+page.svelte:miles",
+				"src/routes/places/add/+page.svelte:miles",
+				"src/routes/post/+page.svelte:miLabel"
+			],
+			"kind": "Edited copy",
+			"title": "Format a mile distance for display",
+			"whatDiffers": "places miles returns Here under 0.1 and rounds at 10+. miLabel always uses one decimal at 10+. distLabel returns empty for null and lowercase here. invite milesLabel never says Here.",
+			"suggestedHome": "src/lib/format.ts",
+			"action": "partial",
+			"recommendation": "Consolidate only the identical places miles copies. Leave the other formatters: merging them would change visible text."
+		},
+		{
+			"members": [
+				"src/lib/server/location.ts:haversineDistance",
+				"src/routes/+page.svelte:milesApart",
+				"src/routes/post/+page.svelte:milesBetween"
+			],
+			"kind": "Same shape",
+			"title": "Miles between two points with the haversine formula",
+			"whatDiffers": "Same 3959-mile haversine formula. Argument order and local variable names differ. milesTo and the SQL helpers use a different formula.",
+			"suggestedHome": "src/lib/geo.ts",
+			"action": "consolidated",
+			"recommendation": "Keep one shared haversine helper. Do not replace the cosine copies with it; the two formulas are close but not identical."
+		},
+		{
+			"members": ["src/routes/places/[id]/+page.svelte:milesTo"],
+			"kind": "Same job",
+			"title": "Miles between two points with the spherical law of cosines",
+			"whatDiffers": "milesTo is a named cosine copy. browse-view loadCafe and postup-page loadPostupPage inline the same cosine formula.",
+			"suggestedHome": "src/lib/geo.ts",
+			"action": "consolidated",
+			"recommendation": "Share one cosine helper for the named and inline cosine copies. Keep haversine separate."
+		},
+		{
+			"members": [
+				"src/lib/server/browse-view.ts:queryCoord",
+				"src/routes/places/add/+page.ts:coord"
+			],
+			"kind": "Identical",
+			"title": "Parse a query coordinate without turning blank into zero",
+			"whatDiffers": "Same body. Number(null) would be 0, which is a real coordinate; both copies return NaN for missing or blank.",
+			"suggestedHome": "src/lib/geo.ts",
+			"action": "consolidated",
+			"recommendation": "Keep one shared parser."
+		},
+		{
+			"members": [
+				"src/lib/server/auth.ts:generateSessionToken",
+				"src/lib/server/auth.ts:generateAnonymousSessionToken"
+			],
+			"kind": "Identical",
+			"title": "Create a random URL-safe token from 18 random bytes",
+			"whatDiffers": "The two functions are identical. generateAgentToken uses 24 bytes and is a different job.",
+			"suggestedHome": "src/lib/server/auth.ts",
+			"action": "consolidated",
+			"recommendation": "Anonymous tokens can call the session token generator."
+		},
+		{
+			"members": [
+				"src/lib/server/auth.ts:getAnonymousSessionId",
+				"src/lib/server/auth.ts:hashToken"
+			],
+			"kind": "Identical",
+			"title": "Hash a token with SHA-256 and return lowercase hex",
+			"whatDiffers": "The two functions are identical. createSession inlines the same hash.",
+			"suggestedHome": "src/lib/server/auth.ts",
+			"action": "consolidated",
+			"recommendation": "Keep one hash helper and use it for session ids and agent token ids."
+		},
+		{
+			"members": ["src/lib/components/NearbyFeed.svelte:rel", "src/lib/server/feed.ts:relTime"],
+			"kind": "Edited copy",
+			"title": "Relative time label used by the nearby feed",
+			"whatDiffers": "Same output rules. rel always uses Date.now(); relTime accepts a now argument for tests.",
+			"suggestedHome": "src/lib/time.ts",
+			"action": "consolidated",
+			"recommendation": "Move relTime to shared time helpers so the client feed can call it. Keep the now argument."
+		},
+		{
+			"members": [
+				"src/routes/activity/+page.svelte:ago",
+				"src/routes/postups/[id]/+page.svelte:ago"
+			],
+			"kind": "Edited copy",
+			"title": "Relative time labels on activity and postup pages",
+			"whatDiffers": "Activity uses Just now / min ago / Yesterday / weekday. The postup page uses just now / min ago / h ago and never switches to a weekday.",
+			"action": "leave",
+			"recommendation": "Leave both. The visible strings differ."
+		},
+		{
+			"members": [
+				"src/lib/components/Map.svelte:getEndTime",
+				"src/lib/server/postups.ts:computeEndsAt"
+			],
+			"kind": "Same shape",
+			"title": "Add hours to a start time to get an end time",
+			"whatDiffers": "Same arithmetic. getEndTime wraps the start in new Date() again. Map popups ignore a stored endsAt and always use start plus hours.",
+			"suggestedHome": "src/lib/time.ts",
+			"action": "consolidated",
+			"recommendation": "Share computeEndsAt. Map popups should keep using start plus hours unless a stored endsAt is passed in; changing that would change popup text.",
+			"bug": "Map popups compute end as start plus hours and ignore a stored endsAt. Other screens prefer endsAt when present."
+		},
+		{
+			"members": ["src/lib/server/profile.ts:end", "src/lib/server/project-page.ts:end"],
+			"kind": "Identical",
+			"title": "Prefer a stored end time, otherwise start plus hours",
+			"whatDiffers": "The two nested helpers are the same. Several other files inline the same fallback.",
+			"suggestedHome": "src/lib/time.ts",
+			"action": "consolidated",
+			"recommendation": "Share one end-time helper for the stored-or-fallback rule."
+		},
+		{
+			"members": [
+				"src/lib/components/auth/SignInSheet.svelte:href",
+				"src/lib/components/ui/SignInSheet.svelte:href"
+			],
+			"kind": "Same shape",
+			"title": "Build a provider sign-in URL with a next path",
+			"whatDiffers": "Same URL shape. One reads next from a prop; the other reads the global sign-in store.",
+			"suggestedHome": "src/lib/signin.svelte.ts",
+			"action": "consolidated",
+			"recommendation": "Share the URL builder. Leave the two sheets: their layout and copy differ."
+		},
+		{
+			"members": [
+				"src/lib/components/OfflineBanner.svelte:set",
+				"src/routes/nearby/+page.svelte:set"
+			],
+			"kind": "Identical",
+			"title": "Set an offline flag from navigator.onLine",
+			"whatDiffers": "Identical one-liners in two screens.",
+			"suggestedHome": "leave in place",
+			"action": "leave",
+			"recommendation": "Leave them. Extracting a one-line assignment would not make the screens clearer."
+		},
+		{
+			"members": ["src/lib/server/feed.ts:hide", "src/lib/server/profile.ts:hide"],
+			"kind": "Edited copy",
+			"title": "Decide whether an ask-to-join postup hides its cafe",
+			"whatDiffers": "Feed hide also requires config.askHidesCafe. Profile hide only checks joinMode === 'ask'.",
+			"action": "leave",
+			"recommendation": "Leave the code. If the hide-cafe flag is turned off, the profile can still hide ask-mode cafes while the feed does not.",
+			"bug": "Profile hide ignores the askHidesCafe flag that the feed and privacy sanitizer honor."
+		},
+		{
+			"members": [
+				"src/lib/server/agent-live.ts:notesWithImage",
+				"src/routes/api/projects/[id]/updates/+server.ts:POST"
+			],
+			"kind": "Edited copy",
+			"title": "Join update notes with an optional markdown image",
+			"whatDiffers": "The owner update route inlines the same join that notesWithImage already implements.",
+			"suggestedHome": "src/lib/server/agent-live.ts",
+			"action": "consolidated",
+			"recommendation": "Call notesWithImage from the owner update route."
+		},
+		{
+			"members": [
+				"src/lib/components/ShareButton.svelte:share",
+				"src/lib/share.ts:shareLink",
+				"src/lib/components/sheets/ShareSheet.svelte:copy",
+				"src/lib/components/sheets/ShareSheet.svelte:more",
+				"src/routes/postups/[id]/+page.svelte:copy",
+				"src/routes/postups/[id]/chat/+page.svelte:copyMsg",
+				"src/routes/projects/agent/+page.svelte:copyHandoff"
+			],
+			"kind": "Same job",
+			"title": "Share or copy a link or message",
+			"whatDiffers": "Some open the native share sheet, some only copy, some copy a chat body rather than a URL, and the copied timeout is 1600ms or 2000ms.",
+			"action": "leave",
+			"recommendation": "Leave them. Merging would change share versus copy behavior on several screens."
+		},
+		{
+			"members": [
+				"src/lib/time.ts:clock",
+				"src/routes/+page.svelte:till",
+				"src/lib/components/profile/invite-view.ts:untilLabel"
+			],
+			"kind": "Edited copy",
+			"title": "Format a clock time such as 4pm",
+			"whatDiffers": "clock uses en-US. till uses the runtime default locale. untilLabel forces America/Los_Angeles.",
+			"action": "leave",
+			"recommendation": "Leave them. Locale and time zone differences would change visible times."
+		},
+		{
+			"members": [
+				"src/lib/server/paid.ts:get",
+				"src/lib/server/paid-db.ts:get",
+				"src/lib/server/paid.ts:put",
+				"src/lib/server/paid-db.ts:put",
+				"src/lib/server/paid.ts:take",
+				"src/lib/server/paid-db.ts:take",
+				"src/lib/server/paid.ts:claimRefresh",
+				"src/lib/server/paid-db.ts:claimRefresh"
+			],
+			"kind": "Same job",
+			"title": "Paid cache and spend store operations",
+			"whatDiffers": "Memory store is for tests. Database store fails closed and talks to Postgres.",
+			"action": "leave",
+			"recommendation": "Leave both stores. They implement one interface for two backends."
+		},
+		{
+			"members": ["src/lib/api/client.ts:getSession", "src/routes/api/session/+server.ts:GET"],
+			"kind": "Same job",
+			"title": "Session payload across the HTTP boundary",
+			"whatDiffers": "The client wrapper calls the route. The route builds the payload.",
+			"action": "leave",
+			"recommendation": "Leave layered client and server functions. They are not duplicate implementations."
+		}
+	]
+}

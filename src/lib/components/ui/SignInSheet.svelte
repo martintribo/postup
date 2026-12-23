@@ -1,9 +1,9 @@
 <script lang="ts">
 	/** Global sign-in sheet (mockup #post-signin): opens over the current screen. */
 	import { resolve } from '$app/paths';
-	import { signin } from '$lib/signin.svelte';
+	import { signin, signInHref } from '$lib/signin.svelte';
 	let { providers = [], password = false }: { providers?: string[]; password?: boolean } = $props();
-	const href = (p: string) => `/auth/${p}?next=${encodeURIComponent(signin.next)}`;
+	const href = (p: string) => signInHref(p, signin.next);
 	const close = () => (signin.open = false);
 	const sso = $derived(providers.filter((p) => p !== 'mock'));
 </script>

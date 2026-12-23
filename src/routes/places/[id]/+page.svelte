@@ -7,6 +7,7 @@
 	import MapPanel from '$lib/components/ui/MapPanel.svelte';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import { clock } from '$lib/time';
+	import { cosineMiles as milesTo } from '$lib/geo';
 	import { positionIfAllowed } from '$lib/native';
 	import { onMount } from 'svelte';
 	import type { PageData } from './$types';
@@ -19,11 +20,6 @@
 	onMount(() => {
 		void positionIfAllowed().then((pos) => (here = pos));
 	});
-	function milesTo(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
-		const R = Math.PI / 180;
-		const c = Math.cos(a.latitude * R) * Math.cos(b.latitude * R) * Math.cos((b.longitude - a.longitude) * R) + Math.sin(a.latitude * R) * Math.sin(b.latitude * R);
-		return 3959 * Math.acos(Math.min(1, c));
-	}
 	const miles = $derived(here ? milesTo(here, p) : data.miles);
 	const dist = $derived(miles < 0.1 ? 'Here' : `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi`);
 </script>

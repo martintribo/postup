@@ -3,12 +3,9 @@
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
+	import { milesLabel as miles } from '$lib/format';
 	let { data } = $props();
 	const nearest = $derived(data.places[0] ?? null);
-	function miles(n: number) {
-		if (n < 0.1) return 'Here';
-		return `${n < 10 ? n.toFixed(1) : Math.round(n)} mi`;
-	}
 </script>
 
 <div class="where" data-testid="where">

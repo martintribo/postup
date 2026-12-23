@@ -22,8 +22,12 @@ export function generateSessionToken() {
 	return token;
 }
 
+export function hashToken(token: string): string {
+	return encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
+}
+
 export async function createSession(token: string, userId: string) {
-	const sessionId = encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
+	const sessionId = hashToken(token);
 	const session: table.Session = {
 		id: sessionId,
 		userId,
@@ -34,7 +38,7 @@ export async function createSession(token: string, userId: string) {
 }
 
 export async function validateSessionToken(token: string) {
-	const sessionId = encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
+	const sessionId = hashToken(token);
 	const [result] = await db
 		.select({
 			// Adjust user table here to tweak returned data
@@ -101,15 +105,8 @@ export function deleteSessionTokenCookie(event: RequestEvent) {
 }
 
 // Anonymous session management (for users without authentication)
-export function generateAnonymousSessionToken(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(18));
-	const token = encodeBase64url(bytes);
-	return token;
-}
-
-export function getAnonymousSessionId(token: string): string {
-	return encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
-}
+export const generateAnonymousSessionToken = generateSessionToken;
+export const getAnonymousSessionId = hashToken;
 
 export function getOrCreateAnonymousSession(event: RequestEvent): string {
 	const existingToken = event.cookies.get(anonymousSessionCookieName);
@@ -145,10 +142,6 @@ export function getAnonymousSessionIdFromCookie(event: RequestEvent): string | n
 // Agent tokens are bearer tokens a user gives to an AI agent.
 // The default lifetime is 1 hour. A longer one is minted only when the caller passes ttlMs.
 export const AGENT_TOKEN_TTL_MS = 1000 * 60 * 60; // 1 hour
-
-function hashToken(token: string): string {
-	return encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
-}
 
 export function generateAgentToken(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(24));
