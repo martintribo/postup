@@ -2,6 +2,7 @@
 	/** Nearby feed (mockup #quiet-feed): shown instead of the map when nobody nearby is live. */
 	import { onMount } from 'svelte';
 	import type { FeedItem } from '$lib/server/feed';
+	import { relTime } from '$lib/time';
 
 	let {
 		items,
@@ -24,14 +25,6 @@
 	function dismiss() {
 		localStorage.setItem('pu.welcome.feed', '1');
 		showWelcome = false;
-	}
-	function rel(iso: string) {
-		const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-		if (m < 60) return `${Math.max(m, 1)}m ago`;
-		const h = Math.round(m / 60);
-		if (h < 24) return h < 6 ? `${h}h ago` : 'earlier today';
-		const d = Math.round(h / 24);
-		return d === 1 ? 'yesterday' : `${d} days ago`;
 	}
 	const initial = (s: string) => (s.trim()[0] || '?').toUpperCase();
 </script>
@@ -75,7 +68,7 @@
 								</div>
 								<div class="pu-act">{it.activity}</div>
 								<div class="pu-muted pu-meta">
-									{rel(it.at)}{#if it.projectName} · <a href="/projects/{it.projectId}">{it.projectName}</a>{/if}
+									{relTime(it.at)}{#if it.projectName} · <a href="/projects/{it.projectId}">{it.projectName}</a>{/if}
 								</div>
 							</div>
 						</div>
@@ -86,7 +79,7 @@
 								<div><a href="/projects/{it.projectId}"><b>{it.projectName}</b></a> update</div>
 								{#if it.title}<div class="pu-act">{it.title}</div>{/if}
 								<div class="pu-clamp">{it.body}</div>
-								<div class="pu-muted pu-meta">{rel(it.at)}</div>
+								<div class="pu-muted pu-meta">{relTime(it.at)}</div>
 							</div>
 						</div>
 					{/if}

@@ -6,6 +6,7 @@ import { mapboxToken } from '$lib/server/mapbox';
 import { readReverseGeocode, type ReverseGeocodeResult } from '$lib/server/geocode';
 import { paidDbStore } from '$lib/server/paid-db';
 import { geocodeCacheKey, MAPBOX_DAILY_CAP_DEFAULT, readCap, serveGeocode } from '$lib/server/paid';
+import { haversineMiles as haversineDistance } from '$lib/geo';
 
 export type { ReverseGeocodeResult };
 
@@ -25,15 +26,7 @@ export function isLocalhost(ip: string): boolean {
 	return localhostIPs.includes(ip) || ip.startsWith('127.') || ip.startsWith('::1');
 }
 
-export function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-	const R = 3959;
-	const dLat = (lat2 - lat1) * Math.PI / 180;
-	const dLon = (lon2 - lon1) * Math.PI / 180;
-	const a = Math.sin(dLat / 2) ** 2 +
-		Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-		Math.sin(dLon / 2) ** 2;
-	return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+export { haversineDistance };
 
 export async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResult> {
 	const accessToken = mapboxToken();

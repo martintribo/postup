@@ -1,11 +1,7 @@
 import { getCafePicks } from '$lib/api/client';
+import { parseQueryCoord } from '$lib/geo';
 
 export const ssr = false;
-
-function coord(value: string | null): number {
-	if (value == null || value.trim() === '') return Number.NaN;
-	return Number(value);
-}
 
 /** Where-search: the same picker, opened on the search field. Map links still pass a prefill. */
 export const load = async ({ fetch, url }) => {
@@ -18,8 +14,8 @@ export const load = async ({ fetch, url }) => {
 			googlePlaceId: url.searchParams.get('googlePlaceId') || '',
 			name: url.searchParams.get('name') || '',
 			address: url.searchParams.get('address') || '',
-			latitude: coord(url.searchParams.get('lat')),
-			longitude: coord(url.searchParams.get('lng'))
+			latitude: parseQueryCoord(url.searchParams.get('lat')),
+			longitude: parseQueryCoord(url.searchParams.get('lng'))
 		}
 	};
 };

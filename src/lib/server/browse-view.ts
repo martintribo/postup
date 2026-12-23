@@ -13,15 +13,10 @@ import { dayLabel, firstImage, listProjectCards } from '$lib/server/projects-vie
 import { hadPostup } from '$lib/server/place-history';
 import { RECENT_DAYS, RECENT_MILES } from '$lib/server/recent';
 import { blockedSet } from '$lib/server/safety';
+import { cosineMiles, parseQueryCoord } from '$lib/geo';
 import type { CafePayload, CafePickPayload, HomePayload, HomeUpdate, NearbyPayload, NearbyPlace, PlaceInput } from '$lib/contracts';
 
 const LIVE_RADIUS_MI = 200;
-
-/** Missing lat/lng must stay missing. Number(null) is 0, which is a real coordinate. */
-function queryCoord(value: string | null): number {
-	if (value == null || value.trim() === '') return Number.NaN;
-	return Number(value);
-}
 
 function milesSql(lat: number, lng: number, latCol = sql`pl.latitude`, lngCol = sql`pl.longitude`) {
 	return sql`(3959 * acos(least(1, cos(radians(${lat})) * cos(radians(${latCol})) * cos(radians(${lngCol}) - radians(${lng})) + sin(radians(${lat})) * sin(radians(${latCol})))))`;
@@ -57,8 +52,8 @@ async function weekCafes(lat: number, lng: number, limit: number) {
 
 export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 	const located = await getUserLocation(event);
-	const qlat = queryCoord(event.url.searchParams.get('lat'));
-	const qlng = queryCoord(event.url.searchParams.get('lng'));
+	const qlat = parseQueryCoord(event.url.searchParams.get('lat'));
+	const qlng = parseQueryCoord(event.url.searchParams.get('lng'));
 	const location = Number.isFinite(qlat) && Number.isFinite(qlng) ? { ...located.location, latitude: qlat, longitude: qlng } : located.location;
 	const locationSource = Number.isFinite(qlat) && Number.isFinite(qlng) ? 'precise' : located.source;
 	const { latitude: lat, longitude: lng } = location;
@@ -213,8 +208,7 @@ export async function loadCafe(event: RequestEvent, id: number): Promise<CafePay
 		from post p left join "user" u on u.id = p.user_id where p.place_id = ${id} and p.start_time > now() - interval '${sql.raw(String(RECENT_DAYS))} days' and p.join_mode <> 'ask'`);
 
 	const { location } = await getUserLocation(event);
-	const R = Math.PI / 180;
-	const miles = 3959 * Math.acos(Math.min(1, Math.cos(location.latitude * R) * Math.cos(placeData.latitude * R) * Math.cos((placeData.longitude - location.longitude) * R) + Math.sin(location.latitude * R) * Math.sin(placeData.latitude * R)));
+	const miles = cosineMiles(location, placeData);
 	const [ph] = await query<{ photo_url: string | null; description: string | null; who: string | null }>(sql`select p2.photo_url, pr.description, coalesce(u.display_name, u.username) as who from post p2 left join project pr on pr.id = p2.project_id and pr.hidden = false left join "user" u on u.id = p2.user_id
 		where p2.place_id = ${id} and (p2.photo_url is not null or pr.description like '%![%') order by (p2.photo_url is not null) desc, p2.start_time desc limit 1`);
 	const src = ph ? ph.photo_url ?? firstImage(ph.description ?? '') : null;

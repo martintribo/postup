@@ -6,6 +6,7 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import GooglePlaceSearch from '$lib/components/GooglePlaceSearch.svelte';
 	import { createPlace } from '$lib/api/client';
+	import { milesLabel as miles } from '$lib/format';
 	let { data } = $props();
 	let saving = $state(false);
 	let edited = $state<string | null>(null);
@@ -13,10 +14,6 @@
 	const q = $derived(edited ?? (data.q || data.prefill.name));
 	const ready = $derived(Number.isFinite(data.prefill.latitude) && Number.isFinite(data.prefill.longitude) && !!data.prefill.name);
 
-	function miles(n: number) {
-		if (n < 0.1) return 'Here';
-		return `${n < 10 ? n.toFixed(1) : Math.round(n)} mi`;
-	}
 	function applySearch(value: string) {
 		const params = new URLSearchParams(location.search);
 		const next = value.trim();

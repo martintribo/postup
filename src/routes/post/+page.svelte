@@ -12,6 +12,7 @@
 	import GooglePlaceSearch from '$lib/components/GooglePlaceSearch.svelte';
 	import { config } from '$lib/config';
 	import { clock } from '$lib/time';
+	import { haversineMiles } from '$lib/geo';
 	import { askSignIn } from '$lib/signin.svelte';
 	import {
 		ApiError,
@@ -110,13 +111,7 @@
 	const editing = $derived(editId > 0);
 
 	function milesBetween(a: Here, b: Here): number {
-		const R = 3959;
-		const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
-		const dLng = ((b.longitude - a.longitude) * Math.PI) / 180;
-		const la1 = (a.latitude * Math.PI) / 180;
-		const la2 = (b.latitude * Math.PI) / 180;
-		const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
-		return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+		return haversineMiles(a.latitude, a.longitude, b.latitude, b.longitude);
 	}
 	function miLabel(mi: number): string {
 		return mi < 0.1 ? 'Here' : `${mi.toFixed(1)} mi`;

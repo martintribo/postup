@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { atomic } from '$lib/server/db/atomic';
 import { agentToken, block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, session, user } from '$lib/server/db/schema';
+import { postupEndsAt } from '$lib/time';
 
 export async function getProfile(username: string) {
 	const [u] = await db.select().from(user).where(eq(user.username, username));
@@ -19,7 +20,7 @@ export async function getProfile(username: string) {
 	const [f] = await db.select({ n: sql<number>`count(*)::int` }).from(follow).where(and(eq(follow.targetType, 'user'), eq(follow.targetId, u.id)));
 	const [c] = await db.select({ n: sql<number>`count(*)::int` }).from(post).where(and(eq(post.userId, u.id), sql`${post.status} <> 'cancelled'`));
 	const now = Date.now();
-	const end = (p: (typeof posts)[number]) => p.endsAt ?? new Date(p.startTime.getTime() + p.hours * 3600e3);
+	const end = (p: (typeof posts)[number]) => postupEndsAt(p.endsAt, p.startTime, p.hours);
 	const hide = (p: (typeof posts)[number]) => p.joinMode === 'ask';
 	const liveRow = posts.find((p) => p.status === 'live' && end(p).getTime() > now);
 	// Regular cafes: the open-mode cafes they post up at most (ask-mode cafes stay private).

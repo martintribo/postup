@@ -1,0 +1,4704 @@
+{
+  "generatedBy": "manual plain-language descriptions of each extracted function, independent of the function name",
+  "functionCount": 522,
+  "descriptions": [
+    {
+      "id": "src/hooks.server.ts:handleAuth:5",
+      "name": "handleAuth",
+      "file": "src/hooks.server.ts",
+      "startLine": 5,
+      "endLine": 46,
+      "lines": 42,
+      "description": "On every request, hide agent routes when the agent flag is off, attach a bearer agent identity when present, restore or clear the signed-in session cookie, and ensure an anonymous session id exists."
+    },
+    {
+      "id": "src/lib/api/client.ts:constructor:42",
+      "name": "constructor",
+      "file": "src/lib/api/client.ts",
+      "startLine": 42,
+      "endLine": 48,
+      "lines": 7,
+      "description": "Build an error that carries an HTTP status, message, optional machine code, and optional live-post payload."
+    },
+    {
+      "id": "src/lib/api/client.ts:send:51",
+      "name": "send",
+      "file": "src/lib/api/client.ts",
+      "startLine": 51,
+      "endLine": 73,
+      "lines": 23,
+      "description": "Call a relative API path as JSON, keep multipart boundaries for FormData, and throw a typed error when the response is not ok."
+    },
+    {
+      "id": "src/lib/api/client.ts:getSession:75",
+      "name": "getSession",
+      "file": "src/lib/api/client.ts",
+      "startLine": 75,
+      "endLine": 77,
+      "lines": 3,
+      "description": "Fetch the shell session payload: signed-in user, unread count, sign-in providers, and upload availability."
+    },
+    {
+      "id": "src/lib/api/client.ts:getMe:79",
+      "name": "getMe",
+      "file": "src/lib/api/client.ts",
+      "startLine": 79,
+      "endLine": 81,
+      "lines": 3,
+      "description": "Fetch the signed-in person's profile and notification preferences."
+    },
+    {
+      "id": "src/lib/api/client.ts:saveProfile:83",
+      "name": "saveProfile",
+      "file": "src/lib/api/client.ts",
+      "startLine": 83,
+      "endLine": 88,
+      "lines": 6,
+      "description": "Patch the signed-in person's display name and bio."
+    },
+    {
+      "id": "src/lib/api/client.ts:updateNotifyPrefs:90",
+      "name": "updateNotifyPrefs",
+      "file": "src/lib/api/client.ts",
+      "startLine": 90,
+      "endLine": 93,
+      "lines": 4,
+      "description": "Patch notification toggles and keep the request alive if the page is leaving."
+    },
+    {
+      "id": "src/lib/api/client.ts:deleteMe:95",
+      "name": "deleteMe",
+      "file": "src/lib/api/client.ts",
+      "startLine": 95,
+      "endLine": 97,
+      "lines": 3,
+      "description": "Ask the server to delete the signed-in account."
+    },
+    {
+      "id": "src/lib/api/client.ts:signOut:99",
+      "name": "signOut",
+      "file": "src/lib/api/client.ts",
+      "startLine": 99,
+      "endLine": 101,
+      "lines": 3,
+      "description": "Ask the server to end the current session."
+    },
+    {
+      "id": "src/lib/api/client.ts:passwordAuth:103",
+      "name": "passwordAuth",
+      "file": "src/lib/api/client.ts",
+      "startLine": 103,
+      "endLine": 108,
+      "lines": 6,
+      "description": "Submit a username and password to log in or register."
+    },
+    {
+      "id": "src/lib/api/client.ts:listBlocked:110",
+      "name": "listBlocked",
+      "file": "src/lib/api/client.ts",
+      "startLine": 110,
+      "endLine": 112,
+      "lines": 3,
+      "description": "Fetch the people the signed-in user has blocked."
+    },
+    {
+      "id": "src/lib/api/client.ts:unblockPerson:114",
+      "name": "unblockPerson",
+      "file": "src/lib/api/client.ts",
+      "startLine": 114,
+      "endLine": 116,
+      "lines": 3,
+      "description": "Remove a block on one person."
+    },
+    {
+      "id": "src/lib/api/client.ts:fileReport:118",
+      "name": "fileReport",
+      "file": "src/lib/api/client.ts",
+      "startLine": 118,
+      "endLine": 123,
+      "lines": 6,
+      "description": "Submit a report about a post, person, message, or project."
+    },
+    {
+      "id": "src/lib/api/client.ts:listReports:125",
+      "name": "listReports",
+      "file": "src/lib/api/client.ts",
+      "startLine": 125,
+      "endLine": 127,
+      "lines": 3,
+      "description": "Fetch open reports for an admin."
+    },
+    {
+      "id": "src/lib/api/client.ts:resolveReport:129",
+      "name": "resolveReport",
+      "file": "src/lib/api/client.ts",
+      "startLine": 129,
+      "endLine": 135,
+      "lines": 7,
+      "description": "Ask an admin action to hide or dismiss one report."
+    },
+    {
+      "id": "src/lib/api/client.ts:getPerson:137",
+      "name": "getPerson",
+      "file": "src/lib/api/client.ts",
+      "startLine": 137,
+      "endLine": 139,
+      "lines": 3,
+      "description": "Fetch a person's display name by id."
+    },
+    {
+      "id": "src/lib/api/client.ts:getInbox:141",
+      "name": "getInbox",
+      "file": "src/lib/api/client.ts",
+      "startLine": 141,
+      "endLine": 143,
+      "lines": 3,
+      "description": "Fetch the signed-in person's chat list."
+    },
+    {
+      "id": "src/lib/api/client.ts:getActivity:145",
+      "name": "getActivity",
+      "file": "src/lib/api/client.ts",
+      "startLine": 145,
+      "endLine": 147,
+      "lines": 3,
+      "description": "Fetch the signed-in person's activity notifications."
+    },
+    {
+      "id": "src/lib/api/client.ts:markNotificationsRead:149",
+      "name": "markNotificationsRead",
+      "file": "src/lib/api/client.ts",
+      "startLine": 149,
+      "endLine": 151,
+      "lines": 3,
+      "description": "Mark all of the signed-in person's notifications as read."
+    },
+    {
+      "id": "src/lib/api/client.ts:getChat:153",
+      "name": "getChat",
+      "file": "src/lib/api/client.ts",
+      "startLine": 153,
+      "endLine": 155,
+      "lines": 3,
+      "description": "Fetch chat messages for a postup after a given message id."
+    },
+    {
+      "id": "src/lib/api/client.ts:sendChat:157",
+      "name": "sendChat",
+      "file": "src/lib/api/client.ts",
+      "startLine": 157,
+      "endLine": 159,
+      "lines": 3,
+      "description": "Post a chat message to a postup."
+    },
+    {
+      "id": "src/lib/api/client.ts:getProfilePage:161",
+      "name": "getProfilePage",
+      "file": "src/lib/api/client.ts",
+      "startLine": 161,
+      "endLine": 163,
+      "lines": 3,
+      "description": "Fetch a public profile page payload by username."
+    },
+    {
+      "id": "src/lib/api/client.ts:getPostup:165",
+      "name": "getPostup",
+      "file": "src/lib/api/client.ts",
+      "startLine": 165,
+      "endLine": 168,
+      "lines": 4,
+      "description": "Fetch a postup page payload, optionally as a peek view."
+    },
+    {
+      "id": "src/lib/api/client.ts:joinPostup:170",
+      "name": "joinPostup",
+      "file": "src/lib/api/client.ts",
+      "startLine": 170,
+      "endLine": 176,
+      "lines": 7,
+      "description": "Ask to join a postup, optionally with a reason."
+    },
+    {
+      "id": "src/lib/api/client.ts:leavePostup:178",
+      "name": "leavePostup",
+      "file": "src/lib/api/client.ts",
+      "startLine": 178,
+      "endLine": 180,
+      "lines": 3,
+      "description": "Leave a postup the caller has joined or asked to join."
+    },
+    {
+      "id": "src/lib/api/client.ts:setFollow:182",
+      "name": "setFollow",
+      "file": "src/lib/api/client.ts",
+      "startLine": 182,
+      "endLine": 188,
+      "lines": 7,
+      "description": "Follow or unfollow a person or project."
+    },
+    {
+      "id": "src/lib/api/client.ts:decideJoin:190",
+      "name": "decideJoin",
+      "file": "src/lib/api/client.ts",
+      "startLine": 190,
+      "endLine": 200,
+      "lines": 11,
+      "description": "Approve, decline, or remove a join request on a postup."
+    },
+    {
+      "id": "src/lib/api/client.ts:blockPerson:202",
+      "name": "blockPerson",
+      "file": "src/lib/api/client.ts",
+      "startLine": 202,
+      "endLine": 204,
+      "lines": 3,
+      "description": "Block a person."
+    },
+    {
+      "id": "src/lib/api/client.ts:getHome:206",
+      "name": "getHome",
+      "file": "src/lib/api/client.ts",
+      "startLine": 206,
+      "endLine": 208,
+      "lines": 3,
+      "description": "Fetch the home screen payload."
+    },
+    {
+      "id": "src/lib/api/client.ts:getNearby:210",
+      "name": "getNearby",
+      "file": "src/lib/api/client.ts",
+      "startLine": 210,
+      "endLine": 212,
+      "lines": 3,
+      "description": "Fetch the nearby feed payload."
+    },
+    {
+      "id": "src/lib/api/client.ts:getCafe:214",
+      "name": "getCafe",
+      "file": "src/lib/api/client.ts",
+      "startLine": 214,
+      "endLine": 216,
+      "lines": 3,
+      "description": "Fetch one cafe page payload."
+    },
+    {
+      "id": "src/lib/api/client.ts:getCafePicks:218",
+      "name": "getCafePicks",
+      "file": "src/lib/api/client.ts",
+      "startLine": 218,
+      "endLine": 221,
+      "lines": 4,
+      "description": "Fetch nearby cafe picker rows, optionally filtered by a search string."
+    },
+    {
+      "id": "src/lib/api/client.ts:createPlace:223",
+      "name": "createPlace",
+      "file": "src/lib/api/client.ts",
+      "startLine": 223,
+      "endLine": 225,
+      "lines": 3,
+      "description": "Create or reuse a cafe from a name, address, and coordinates."
+    },
+    {
+      "id": "src/lib/api/client.ts:setLocation:227",
+      "name": "setLocation",
+      "file": "src/lib/api/client.ts",
+      "startLine": 227,
+      "endLine": 229,
+      "lines": 3,
+      "description": "Save a precise latitude and longitude for the visitor."
+    },
+    {
+      "id": "src/lib/api/client.ts:getProjects:231",
+      "name": "getProjects",
+      "file": "src/lib/api/client.ts",
+      "startLine": 231,
+      "endLine": 237,
+      "lines": 7,
+      "description": "Fetch the projects list for all, following, or mine."
+    },
+    {
+      "id": "src/lib/api/client.ts:getProject:239",
+      "name": "getProject",
+      "file": "src/lib/api/client.ts",
+      "startLine": 239,
+      "endLine": 241,
+      "lines": 3,
+      "description": "Fetch one project page payload."
+    },
+    {
+      "id": "src/lib/api/client.ts:getProjectAttach:243",
+      "name": "getProjectAttach",
+      "file": "src/lib/api/client.ts",
+      "startLine": 243,
+      "endLine": 245,
+      "lines": 3,
+      "description": "Fetch the form data needed to post up for a project."
+    },
+    {
+      "id": "src/lib/api/client.ts:getProjectBoard:247",
+      "name": "getProjectBoard",
+      "file": "src/lib/api/client.ts",
+      "startLine": 247,
+      "endLine": 249,
+      "lines": 3,
+      "description": "Fetch the agent review board of projects and pending changes."
+    },
+    {
+      "id": "src/lib/api/client.ts:createProject:251",
+      "name": "createProject",
+      "file": "src/lib/api/client.ts",
+      "startLine": 251,
+      "endLine": 274,
+      "lines": 24,
+      "description": "Create a project, sending multipart when a cover image is attached."
+    },
+    {
+      "id": "src/lib/api/client.ts:postUpForProject:276",
+      "name": "postUpForProject",
+      "file": "src/lib/api/client.ts",
+      "startLine": 276,
+      "endLine": 282,
+      "lines": 7,
+      "description": "Create a postup tied to a project at a chosen cafe."
+    },
+    {
+      "id": "src/lib/api/client.ts:postProjectUpdate:284",
+      "name": "postProjectUpdate",
+      "file": "src/lib/api/client.ts",
+      "startLine": 284,
+      "endLine": 304,
+      "lines": 21,
+      "description": "Validate a short pitch and post a project update, with multipart when an image is attached."
+    },
+    {
+      "id": "src/lib/api/client.ts:searchPlaces:308",
+      "name": "searchPlaces",
+      "file": "src/lib/api/client.ts",
+      "startLine": 308,
+      "endLine": 319,
+      "lines": 12,
+      "description": "Search stored cafes by name or address, optionally near a point."
+    },
+    {
+      "id": "src/lib/api/client.ts:listNearbyPlaces:321",
+      "name": "listNearbyPlaces",
+      "file": "src/lib/api/client.ts",
+      "startLine": 321,
+      "endLine": 328,
+      "lines": 8,
+      "description": "Fetch cafes near a latitude and longitude for the map."
+    },
+    {
+      "id": "src/lib/api/client.ts:getHostContext:331",
+      "name": "getHostContext",
+      "file": "src/lib/api/client.ts",
+      "startLine": 331,
+      "endLine": 333,
+      "lines": 3,
+      "description": "Fetch the signed-in poster's live postup and projects."
+    },
+    {
+      "id": "src/lib/api/client.ts:patchPostup:336",
+      "name": "patchPostup",
+      "file": "src/lib/api/client.ts",
+      "startLine": 336,
+      "endLine": 342,
+      "lines": 7,
+      "description": "Send a host edit, extend, end, or cancel action for a postup."
+    },
+    {
+      "id": "src/lib/api/client.ts:createPostup:344",
+      "name": "createPostup",
+      "file": "src/lib/api/client.ts",
+      "startLine": 344,
+      "endLine": 361,
+      "lines": 18,
+      "description": "Create a postup, sending multipart when a spot photo is attached."
+    },
+    {
+      "id": "src/lib/api/client.ts:uploadPostupPhoto:363",
+      "name": "uploadPostupPhoto",
+      "file": "src/lib/api/client.ts",
+      "startLine": 363,
+      "endLine": 371,
+      "lines": 9,
+      "description": "Upload a spot photo for an existing postup."
+    },
+    {
+      "id": "src/lib/browse/choose.ts:chooseHome:2",
+      "name": "chooseHome",
+      "file": "src/lib/browse/choose.ts",
+      "startLine": 2,
+      "endLine": 6,
+      "lines": 5,
+      "description": "Choose which home screen to show from counts of live people and recent activity: live, lately, or empty."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:panelLimit:67",
+      "name": "panelLimit",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 67,
+      "endLine": 73,
+      "lines": 7,
+      "description": "Choose how many cafe cards fit in the side panel from the window width."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:cafeKey:87",
+      "name": "cafeKey",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 87,
+      "endLine": 91,
+      "lines": 5,
+      "description": "Build a stable key for a cafe from its Mapbox id, numeric id, or coordinates."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:getVisibleCafes:93",
+      "name": "getVisibleCafes",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 93,
+      "endLine": 98,
+      "lines": 6,
+      "description": "Return cafes inside the current map bounds, optionally only those open now."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:computePanelPlaces:100",
+      "name": "computePanelPlaces",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 100,
+      "endLine": 113,
+      "lines": 14,
+      "description": "Sort visible cafes by distance to the map center and keep the panel-sized prefix."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:updateLeaderLines:115",
+      "name": "updateLeaderLines",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 115,
+      "endLine": 142,
+      "lines": 28,
+      "description": "Draw lines from numbered map pins to the matching panel cards."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:leaderTick:144",
+      "name": "leaderTick",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 144,
+      "endLine": 150,
+      "lines": 7,
+      "description": "Refresh leader lines on animation frames while the loop is held or recently bumped."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:startLeaderLoop:152",
+      "name": "startLeaderLoop",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 152,
+      "endLine": 156,
+      "lines": 5,
+      "description": "Hold the leader-line animation loop open."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:bumpLeaderLoop:158",
+      "name": "bumpLeaderLoop",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 158,
+      "endLine": 162,
+      "lines": 5,
+      "description": "Keep leader lines updating for a short time after a map or panel movement."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:releaseLeaderLoop:164",
+      "name": "releaseLeaderLoop",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 164,
+      "endLine": 167,
+      "lines": 4,
+      "description": "Release the held leader-line loop and keep it briefly."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:cancelLeaderLoop:169",
+      "name": "cancelLeaderLoop",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 169,
+      "endLine": 174,
+      "lines": 6,
+      "description": "Stop the leader-line animation loop immediately."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:onPanelScroll:176",
+      "name": "onPanelScroll",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 176,
+      "endLine": 178,
+      "lines": 3,
+      "description": "Keep leader lines updating while the cafe panel scrolls."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:mergeCafes:180",
+      "name": "mergeCafes",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 180,
+      "endLine": 186,
+      "lines": 7,
+      "description": "Merge newly fetched cafes into the in-memory cafe index and notify the parent."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:isDarkMode:188",
+      "name": "isDarkMode",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 188,
+      "endLine": 191,
+      "lines": 4,
+      "description": "Return whether the document theme is the night theme."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:getTileLayerUrl:193",
+      "name": "getTileLayerUrl",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 193,
+      "endLine": 198,
+      "lines": 6,
+      "description": "Return the Stadia tile URL for the dark or light map."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:updateTileLayer:200",
+      "name": "updateTileLayer",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 200,
+      "endLine": 207,
+      "lines": 8,
+      "description": "Replace the map tile layer with the dark or light Stadia tiles."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:calculateBounds:209",
+      "name": "calculateBounds",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 209,
+      "endLine": 216,
+      "lines": 8,
+      "description": "Build a roughly 20-mile bounding box around a center point."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:formatDate:218",
+      "name": "formatDate",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 218,
+      "endLine": 222,
+      "lines": 5,
+      "description": "Format a date as a short month, day, and clock time in the local locale."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:getEndTime:224",
+      "name": "getEndTime",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 224,
+      "endLine": 226,
+      "lines": 3,
+      "description": "Add a number of hours to a start time and return the resulting end time."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:createUserLocationIcon:228",
+      "name": "createUserLocationIcon",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 228,
+      "endLine": 235,
+      "lines": 8,
+      "description": "Build the circular marker used for the visitor's own location."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:updateUserMarker:237",
+      "name": "updateUserMarker",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 237,
+      "endLine": 245,
+      "lines": 9,
+      "description": "Place or replace the visitor location marker on the map."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:createPostIcon:247",
+      "name": "createPostIcon",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 247,
+      "endLine": 255,
+      "lines": 9,
+      "description": "Build a coffee-cup marker for a live postup."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:livePinIcon:259",
+      "name": "livePinIcon",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 259,
+      "endLine": 270,
+      "lines": 12,
+      "description": "Build a live pin with a colored initial and an optional count badge."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:cafePinIcon:271",
+      "name": "cafePinIcon",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 271,
+      "endLine": 278,
+      "lines": 8,
+      "description": "Build the compact cafe pin used on the bare home map."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:createPlaceIcon:280",
+      "name": "createPlaceIcon",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 280,
+      "endLine": 291,
+      "lines": 12,
+      "description": "Build a cafe marker colored by open, closed, or unknown hours."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:createNumberedIcon:293",
+      "name": "createNumberedIcon",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 293,
+      "endLine": 305,
+      "lines": 13,
+      "description": "Build a numbered cafe marker, enlarged when highlighted."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:updatePostMarkers:307",
+      "name": "updatePostMarkers",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 307,
+      "endLine": 346,
+      "lines": 40,
+      "description": "Redraw live postup markers, grouping people at the same spot and hiding ask-mode cafes as an area."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:buildPlacePopup:348",
+      "name": "buildPlacePopup",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 348,
+      "endLine": 387,
+      "lines": 40,
+      "description": "Build the HTML popup for a cafe, including hours, contact links, and a profile or add link."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:panelIndexForCafe:389",
+      "name": "panelIndexForCafe",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 389,
+      "endLine": 391,
+      "lines": 3,
+      "description": "Find a cafe's index in the current panel list."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:setHighlight:393",
+      "name": "setHighlight",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 393,
+      "endLine": 402,
+      "lines": 10,
+      "description": "Highlight one numbered cafe pin and refresh leader lines."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:updatePlaceMarkers:404",
+      "name": "updatePlaceMarkers",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 404,
+      "endLine": 461,
+      "lines": 58,
+      "description": "Redraw cafe markers, number the panel cafes, and refresh a cafe when its pin is clicked."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:fillMissingPlaceIds:465",
+      "name": "fillMissingPlaceIds",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 465,
+      "endLine": 485,
+      "lines": 21,
+      "description": "Fetch Google place ids for panel cafes that do not have one yet."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:refreshPanelAndMarkers:487",
+      "name": "refreshPanelAndMarkers",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 487,
+      "endLine": 496,
+      "lines": 10,
+      "description": "Recompute the panel, redraw cafe markers, and fill missing place ids."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:fitToContent:498",
+      "name": "fitToContent",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 498,
+      "endLine": 526,
+      "lines": 29,
+      "description": "Fit the map to the visitor, live posts, and nearby cafes."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:searchThisArea:528",
+      "name": "searchThisArea",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 528,
+      "endLine": 548,
+      "lines": 21,
+      "description": "Fetch cafes inside the current map bounds and refresh the panel."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:fetchNearbyCafes:550",
+      "name": "fetchNearbyCafes",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 550,
+      "endLine": 567,
+      "lines": 18,
+      "description": "Fetch cafes near a point, refresh the panel, and optionally animate the map."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:toggleOpenNow:569",
+      "name": "toggleOpenNow",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 569,
+      "endLine": 572,
+      "lines": 4,
+      "description": "Toggle the open-now filter and refresh the panel."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:toggleLeaders:574",
+      "name": "toggleLeaders",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 574,
+      "endLine": 582,
+      "lines": 9,
+      "description": "Show or hide leader lines between pins and cards."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:onCardEnter:584",
+      "name": "onCardEnter",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 584,
+      "endLine": 586,
+      "lines": 3,
+      "description": "Highlight a cafe when its panel card is hovered."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:onCardLeave:588",
+      "name": "onCardLeave",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 588,
+      "endLine": 590,
+      "lines": 3,
+      "description": "Clear the highlight when the hovered panel card is left."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:onCardActivate:592",
+      "name": "onCardActivate",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 592,
+      "endLine": 600,
+      "lines": 9,
+      "description": "Highlight a cafe, open its popup, and pan the map to it."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:handleChange:635",
+      "name": "handleChange",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 635,
+      "endLine": 635,
+      "lines": 1,
+      "description": "Swap map tiles when the theme changes."
+    },
+    {
+      "id": "src/lib/components/Map.svelte:handleResize:654",
+      "name": "handleResize",
+      "file": "src/lib/components/Map.svelte",
+      "startLine": 654,
+      "endLine": 658,
+      "lines": 5,
+      "description": "Update the panel size, invalidate the map size, and refresh markers after a resize."
+    },
+    {
+      "id": "src/lib/components/NearbyFeed.svelte:dismiss:24",
+      "name": "dismiss",
+      "file": "src/lib/components/NearbyFeed.svelte",
+      "startLine": 24,
+      "endLine": 27,
+      "lines": 4,
+      "description": "Remember that the nearby welcome card was dismissed and hide it."
+    },
+    {
+      "id": "src/lib/components/NearbyFeed.svelte:rel:28",
+      "name": "rel",
+      "file": "src/lib/components/NearbyFeed.svelte",
+      "startLine": 28,
+      "endLine": 35,
+      "lines": 8,
+      "description": "Turn a timestamp into a short relative label: minutes ago, hours ago, earlier today, yesterday, or N days ago."
+    },
+    {
+      "id": "src/lib/components/NearbyFeed.svelte:initial:36",
+      "name": "initial",
+      "file": "src/lib/components/NearbyFeed.svelte",
+      "startLine": 36,
+      "endLine": 36,
+      "lines": 1,
+      "description": "Return the uppercase first letter of a string, or a question mark."
+    },
+    {
+      "id": "src/lib/components/OfflineBanner.svelte:set:7",
+      "name": "set",
+      "file": "src/lib/components/OfflineBanner.svelte",
+      "startLine": 7,
+      "endLine": 7,
+      "lines": 1,
+      "description": "Set an offline flag from whether the browser currently reports a network."
+    },
+    {
+      "id": "src/lib/components/ShareButton.svelte:share:5",
+      "name": "share",
+      "file": "src/lib/components/ShareButton.svelte",
+      "startLine": 5,
+      "endLine": 18,
+      "lines": 14,
+      "description": "Open the native share sheet for a link, or copy the absolute URL and briefly show that it was copied."
+    },
+    {
+      "id": "src/lib/components/auth/SignInSheet.svelte:href:10",
+      "name": "href",
+      "file": "src/lib/components/auth/SignInSheet.svelte",
+      "startLine": 10,
+      "endLine": 10,
+      "lines": 1,
+      "description": "Build a sign-in URL for a provider that returns to a given next path."
+    },
+    {
+      "id": "src/lib/components/inbox/ProfileScreen.svelte:day:47",
+      "name": "day",
+      "file": "src/lib/components/inbox/ProfileScreen.svelte",
+      "startLine": 47,
+      "endLine": 54,
+      "lines": 8,
+      "description": "Turn a timestamp into Today, Yesterday, a weekday, or a short month and day."
+    },
+    {
+      "id": "src/lib/components/inbox/ProfileScreen.svelte:updated:55",
+      "name": "updated",
+      "file": "src/lib/components/inbox/ProfileScreen.svelte",
+      "startLine": 55,
+      "endLine": 58,
+      "lines": 4,
+      "description": "Prefix a day label with Updated."
+    },
+    {
+      "id": "src/lib/components/inbox/ProfileScreen.svelte:openEdit:67",
+      "name": "openEdit",
+      "file": "src/lib/components/inbox/ProfileScreen.svelte",
+      "startLine": 67,
+      "endLine": 72,
+      "lines": 6,
+      "description": "Open the profile edit form with the current name and bio."
+    },
+    {
+      "id": "src/lib/components/inbox/ProfileScreen.svelte:follow:74",
+      "name": "follow",
+      "file": "src/lib/components/inbox/ProfileScreen.svelte",
+      "startLine": 74,
+      "endLine": 86,
+      "lines": 13,
+      "description": "Ask the visitor to sign in if needed, then follow or unfollow the profile owner and reload."
+    },
+    {
+      "id": "src/lib/components/inbox/ProfileScreen.svelte:save:88",
+      "name": "save",
+      "file": "src/lib/components/inbox/ProfileScreen.svelte",
+      "startLine": 88,
+      "endLine": 101,
+      "lines": 14,
+      "description": "Save the edited display name and bio, then reload the profile."
+    },
+    {
+      "id": "src/lib/components/post-host/nav.ts:openPosted:5",
+      "name": "openPosted",
+      "file": "src/lib/components/post-host/nav.ts",
+      "startLine": 5,
+      "endLine": 8,
+      "lines": 4,
+      "description": "Navigate to a postup page with the posted confirmation query."
+    },
+    {
+      "id": "src/lib/components/profile/invite-view.ts:dayKey:25",
+      "name": "dayKey",
+      "file": "src/lib/components/profile/invite-view.ts",
+      "startLine": 25,
+      "endLine": 27,
+      "lines": 3,
+      "description": "Format a date as YYYY-MM-DD in the Los Angeles time zone."
+    },
+    {
+      "id": "src/lib/components/profile/invite-view.ts:untilLabel:29",
+      "name": "untilLabel",
+      "file": "src/lib/components/profile/invite-view.ts",
+      "startLine": 29,
+      "endLine": 35,
+      "lines": 7,
+      "description": "Format a timestamp as a lowercase clock time such as 4pm in the Los Angeles time zone."
+    },
+    {
+      "id": "src/lib/components/profile/invite-view.ts:whenLabel:37",
+      "name": "whenLabel",
+      "file": "src/lib/components/profile/invite-view.ts",
+      "startLine": 37,
+      "endLine": 43,
+      "lines": 7,
+      "description": "Describe a start time as earlier today, yesterday, or a short month and day."
+    },
+    {
+      "id": "src/lib/components/profile/invite-view.ts:milesLabel:45",
+      "name": "milesLabel",
+      "file": "src/lib/components/profile/invite-view.ts",
+      "startLine": 45,
+      "endLine": 48,
+      "lines": 4,
+      "description": "Format a distance as one decimal mile under 10, otherwise a rounded whole number of miles."
+    },
+    {
+      "id": "src/lib/components/profile/invite-view.ts:inviteView:51",
+      "name": "inviteView",
+      "file": "src/lib/components/profile/invite-view.ts",
+      "startLine": 51,
+      "endLine": 79,
+      "lines": 29,
+      "description": "Build the public invite copy for a postup: who, where, until, and share title."
+    },
+    {
+      "id": "src/lib/components/projects/rank.ts:topScore:13",
+      "name": "topScore",
+      "file": "src/lib/components/projects/rank.ts",
+      "startLine": 13,
+      "endLine": 18,
+      "lines": 6,
+      "description": "Score a project update from recency, follower count, and weekly postup count."
+    },
+    {
+      "id": "src/lib/components/projects/rank.ts:rankTop:20",
+      "name": "rankTop",
+      "file": "src/lib/components/projects/rank.ts",
+      "startLine": 20,
+      "endLine": 27,
+      "lines": 8,
+      "description": "Sort project updates by score and prefer the last week unless too few remain."
+    },
+    {
+      "id": "src/lib/components/sheets/BlockSheet.svelte:block:8",
+      "name": "block",
+      "file": "src/lib/components/sheets/BlockSheet.svelte",
+      "startLine": 8,
+      "endLine": 19,
+      "lines": 12,
+      "description": "Block a person, close the sheet, and either run a callback or go home."
+    },
+    {
+      "id": "src/lib/components/sheets/ShareSheet.svelte:copy:10",
+      "name": "copy",
+      "file": "src/lib/components/sheets/ShareSheet.svelte",
+      "startLine": 10,
+      "endLine": 14,
+      "lines": 5,
+      "description": "Copy a share URL to the clipboard and briefly show that it was copied."
+    },
+    {
+      "id": "src/lib/components/sheets/ShareSheet.svelte:more:15",
+      "name": "more",
+      "file": "src/lib/components/sheets/ShareSheet.svelte",
+      "startLine": 15,
+      "endLine": 25,
+      "lines": 11,
+      "description": "Open the native share sheet for a link, or fall back to copying the URL."
+    },
+    {
+      "id": "src/lib/components/ui/AppNav.svelte:at:10",
+      "name": "at",
+      "file": "src/lib/components/ui/AppNav.svelte",
+      "startLine": 10,
+      "endLine": 10,
+      "lines": 1,
+      "description": "Return whether the current path matches a nav target, treating home as exact."
+    },
+    {
+      "id": "src/lib/components/ui/GCard.svelte:load:11",
+      "name": "load",
+      "file": "src/lib/components/ui/GCard.svelte",
+      "startLine": 11,
+      "endLine": 18,
+      "lines": 8,
+      "description": "Load the Google places library and mark the details card ready or failed."
+    },
+    {
+      "id": "src/lib/components/ui/GCard.svelte:watch:19",
+      "name": "watch",
+      "file": "src/lib/components/ui/GCard.svelte",
+      "startLine": 19,
+      "endLine": 25,
+      "lines": 7,
+      "description": "Watch a Google details card and mark it failed if it errors or stays empty."
+    },
+    {
+      "id": "src/lib/components/ui/GCard.svelte:el:20",
+      "name": "el",
+      "file": "src/lib/components/ui/GCard.svelte",
+      "startLine": 20,
+      "endLine": 20,
+      "lines": 1,
+      "description": "Find the Google compact details element inside a host node."
+    },
+    {
+      "id": "src/lib/components/ui/GCard.svelte:fail:21",
+      "name": "fail",
+      "file": "src/lib/components/ui/GCard.svelte",
+      "startLine": 21,
+      "endLine": 21,
+      "lines": 1,
+      "description": "Mark the Google details card as failed."
+    },
+    {
+      "id": "src/lib/components/ui/GCard.svelte:destroy:24",
+      "name": "destroy",
+      "file": "src/lib/components/ui/GCard.svelte",
+      "startLine": 24,
+      "endLine": 24,
+      "lines": 1,
+      "description": "Clear the Google card timeout and remove its error listener."
+    },
+    {
+      "id": "src/lib/components/ui/MapPanel.svelte:set:11",
+      "name": "set",
+      "file": "src/lib/components/ui/MapPanel.svelte",
+      "startLine": 11,
+      "endLine": 14,
+      "lines": 4,
+      "description": "Track a desktop media query and lazy-load the map component on wide screens."
+    },
+    {
+      "id": "src/lib/components/ui/PhotoPick.svelte:pick:10",
+      "name": "pick",
+      "file": "src/lib/components/ui/PhotoPick.svelte",
+      "startLine": 10,
+      "endLine": 13,
+      "lines": 4,
+      "description": "Read the chosen image file and create a preview URL."
+    },
+    {
+      "id": "src/lib/components/ui/SignInSheet.svelte:href:6",
+      "name": "href",
+      "file": "src/lib/components/ui/SignInSheet.svelte",
+      "startLine": 6,
+      "endLine": 6,
+      "lines": 1,
+      "description": "Build a sign-in URL for a provider that returns to the stored next path."
+    },
+    {
+      "id": "src/lib/components/ui/SignInSheet.svelte:close:7",
+      "name": "close",
+      "file": "src/lib/components/ui/SignInSheet.svelte",
+      "startLine": 7,
+      "endLine": 7,
+      "lines": 1,
+      "description": "Close the global sign-in sheet."
+    },
+    {
+      "id": "src/lib/components/ui/TopBar.svelte:goBack:6",
+      "name": "goBack",
+      "file": "src/lib/components/ui/TopBar.svelte",
+      "startLine": 6,
+      "endLine": 11,
+      "lines": 6,
+      "description": "Go back in history, or home if there is no history, unless a fixed href is set."
+    },
+    {
+      "id": "src/lib/components/ui/Welcome.svelte:dismiss:8",
+      "name": "dismiss",
+      "file": "src/lib/components/ui/Welcome.svelte",
+      "startLine": 8,
+      "endLine": 11,
+      "lines": 4,
+      "description": "Remember that a named welcome card was dismissed and hide it."
+    },
+    {
+      "id": "src/lib/config.ts:isTheme:11",
+      "name": "isTheme",
+      "file": "src/lib/config.ts",
+      "startLine": 11,
+      "endLine": 13,
+      "lines": 3,
+      "description": "Return whether a string is one of the known visual themes."
+    },
+    {
+      "id": "src/lib/contracts/index.ts:cleanPitch:502",
+      "name": "cleanPitch",
+      "file": "src/lib/contracts/index.ts",
+      "startLine": 502,
+      "endLine": 508,
+      "lines": 7,
+      "description": "Trim a pitch and reject it when missing or longer than 60 Unicode characters."
+    },
+    {
+      "id": "src/lib/flags.ts:flag:8",
+      "name": "flag",
+      "file": "src/lib/flags.ts",
+      "startLine": 8,
+      "endLine": 12,
+      "lines": 5,
+      "description": "Read a public feature flag, treating unset as on and 0/false/off as off."
+    },
+    {
+      "id": "src/lib/flags.ts:allFlags:14",
+      "name": "allFlags",
+      "file": "src/lib/flags.ts",
+      "startLine": 14,
+      "endLine": 16,
+      "lines": 3,
+      "description": "Return every public feature flag as a boolean map."
+    },
+    {
+      "id": "src/lib/gate.ts:gate:12",
+      "name": "gate",
+      "file": "src/lib/gate.ts",
+      "startLine": 12,
+      "endLine": 14,
+      "lines": 3,
+      "description": "Open the sign-in sheet with the copy for a gated account screen."
+    },
+    {
+      "id": "src/lib/google-maps.ts:googleMapsBrowserKey:17",
+      "name": "googleMapsBrowserKey",
+      "file": "src/lib/google-maps.ts",
+      "startLine": 17,
+      "endLine": 19,
+      "lines": 3,
+      "description": "Return the trimmed public Google Maps browser key, or empty."
+    },
+    {
+      "id": "src/lib/google-maps.ts:loadGooglePlacesLibrary:25",
+      "name": "loadGooglePlacesLibrary",
+      "file": "src/lib/google-maps.ts",
+      "startLine": 25,
+      "endLine": 89,
+      "lines": 65,
+      "description": "Load the Google Maps JavaScript API and places library once, or return false without a key."
+    },
+    {
+      "id": "src/lib/google-maps.ts:start:56",
+      "name": "start",
+      "file": "src/lib/google-maps.ts",
+      "startLine": 56,
+      "endLine": 69,
+      "lines": 14,
+      "description": "Insert the Google Maps script tag and resolve when the API callback fires."
+    },
+    {
+      "id": "src/lib/google-maps.ts:onerror:66",
+      "name": "onerror",
+      "file": "src/lib/google-maps.ts",
+      "startLine": 66,
+      "endLine": 66,
+      "lines": 1,
+      "description": "Reject the Maps script load with a could-not-load error."
+    },
+    {
+      "id": "src/lib/native-api.ts:rewriteApiUrl:13",
+      "name": "rewriteApiUrl",
+      "file": "src/lib/native-api.ts",
+      "startLine": 13,
+      "endLine": 31,
+      "lines": 19,
+      "description": "Rewrite a same-origin API or auth URL onto the native API host, or leave it alone."
+    },
+    {
+      "id": "src/lib/native-signin.ts:isRecord:22",
+      "name": "isRecord",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 22,
+      "endLine": 24,
+      "lines": 3,
+      "description": "Return whether a value is a non-null object."
+    },
+    {
+      "id": "src/lib/native-signin.ts:stringField:26",
+      "name": "stringField",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 26,
+      "endLine": 29,
+      "lines": 4,
+      "description": "Read a trimmed non-empty string field from an object."
+    },
+    {
+      "id": "src/lib/native-signin.ts:joinName:31",
+      "name": "joinName",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 31,
+      "endLine": 35,
+      "lines": 5,
+      "description": "Prefer a full name, otherwise join given and family names."
+    },
+    {
+      "id": "src/lib/native-signin.ts:readNativeIdToken:37",
+      "name": "readNativeIdToken",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 37,
+      "endLine": 62,
+      "lines": 26,
+      "description": "Extract an ID token and optional name from an Apple or Google native sign-in payload."
+    },
+    {
+      "id": "src/lib/native-signin.ts:errorMessage:64",
+      "name": "errorMessage",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 64,
+      "endLine": 69,
+      "lines": 6,
+      "description": "Read a message string from an unknown error value."
+    },
+    {
+      "id": "src/lib/native-signin.ts:errorCode:71",
+      "name": "errorCode",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 71,
+      "endLine": 76,
+      "lines": 6,
+      "description": "Read an error code string from an unknown error value."
+    },
+    {
+      "id": "src/lib/native-signin.ts:classifySignInError:79",
+      "name": "classifySignInError",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 79,
+      "endLine": 99,
+      "lines": 21,
+      "description": "Map a native sign-in failure to cancelled, unavailable, or a generic error."
+    },
+    {
+      "id": "src/lib/native-signin.ts:exchangeNativeSession:102",
+      "name": "exchangeNativeSession",
+      "file": "src/lib/native-signin.ts",
+      "startLine": 102,
+      "endLine": 138,
+      "lines": 37,
+      "description": "Post a native ID token to the session endpoint and return success or a classified error."
+    },
+    {
+      "id": "src/lib/native.ts:installApiRewrite:25",
+      "name": "installApiRewrite",
+      "file": "src/lib/native.ts",
+      "startLine": 25,
+      "endLine": 39,
+      "lines": 15,
+      "description": "In the native shell, wrap fetch so API and auth calls go to the remote host with cookies."
+    },
+    {
+      "id": "src/lib/native.ts:isNative:41",
+      "name": "isNative",
+      "file": "src/lib/native.ts",
+      "startLine": 41,
+      "endLine": 44,
+      "lines": 4,
+      "description": "Return whether the page is running inside the Capacitor native shell."
+    },
+    {
+      "id": "src/lib/native.ts:registerPush:47",
+      "name": "registerPush",
+      "file": "src/lib/native.ts",
+      "startLine": 47,
+      "endLine": 63,
+      "lines": 17,
+      "description": "Ask for push permission, register the device token, and open in-app URLs from notifications."
+    },
+    {
+      "id": "src/lib/native.ts:currentPosition:66",
+      "name": "currentPosition",
+      "file": "src/lib/native.ts",
+      "startLine": 66,
+      "endLine": 75,
+      "lines": 10,
+      "description": "Read the current latitude and longitude from native geolocation or the browser."
+    },
+    {
+      "id": "src/lib/native.ts:positionIfAllowed:81",
+      "name": "positionIfAllowed",
+      "file": "src/lib/native.ts",
+      "startLine": 81,
+      "endLine": 96,
+      "lines": 16,
+      "description": "Read the current position only when location permission is already granted."
+    },
+    {
+      "id": "src/lib/native.ts:signInWithProvider:120",
+      "name": "signInWithProvider",
+      "file": "src/lib/native.ts",
+      "startLine": 120,
+      "endLine": 129,
+      "lines": 10,
+      "description": "Run native Apple or Google sign-in and exchange the ID token for a session."
+    },
+    {
+      "id": "src/lib/native.ts:requestProviderToken:131",
+      "name": "requestProviderToken",
+      "file": "src/lib/native.ts",
+      "startLine": 131,
+      "endLine": 158,
+      "lines": 28,
+      "description": "Call the native Apple or Google plugin and return an ID token or a classified failure."
+    },
+    {
+      "id": "src/lib/native.ts:listenDeepLinks:161",
+      "name": "listenDeepLinks",
+      "file": "src/lib/native.ts",
+      "startLine": 161,
+      "endLine": 169,
+      "lines": 9,
+      "description": "Open in-app postup, project, and invite paths when the native app receives a deep link."
+    },
+    {
+      "id": "src/lib/projects/api.ts:setProjectFollow:19",
+      "name": "setProjectFollow",
+      "file": "src/lib/projects/api.ts",
+      "startLine": 19,
+      "endLine": 21,
+      "lines": 3,
+      "description": "Follow or unfollow a project through the shared follow API."
+    },
+    {
+      "id": "src/lib/screens.ts:screenById:86",
+      "name": "screenById",
+      "file": "src/lib/screens.ts",
+      "startLine": 86,
+      "endLine": 88,
+      "lines": 3,
+      "description": "Look up a model screen by id."
+    },
+    {
+      "id": "src/lib/screens.ts:screensFor:90",
+      "name": "screensFor",
+      "file": "src/lib/screens.ts",
+      "startLine": 90,
+      "endLine": 92,
+      "lines": 3,
+      "description": "List model screens that belong to one app area."
+    },
+    {
+      "id": "src/lib/server/agent-live.ts:descriptionWithCover:10",
+      "name": "descriptionWithCover",
+      "file": "src/lib/server/agent-live.ts",
+      "startLine": 10,
+      "endLine": 17,
+      "lines": 8,
+      "description": "Put a cover markdown image first in a project description, replacing an existing image if present."
+    },
+    {
+      "id": "src/lib/server/agent-live.ts:notesWithImage:20",
+      "name": "notesWithImage",
+      "file": "src/lib/server/agent-live.ts",
+      "startLine": 20,
+      "endLine": 22,
+      "lines": 3,
+      "description": "Join trimmed notes with an optional markdown image, separated by a blank line."
+    },
+    {
+      "id": "src/lib/server/agent-live.ts:createLiveProject:26",
+      "name": "createLiveProject",
+      "file": "src/lib/server/agent-live.ts",
+      "startLine": 26,
+      "endLine": 60,
+      "lines": 35,
+      "description": "Create a live project for an agent, optionally saving a cover image into the description."
+    },
+    {
+      "id": "src/lib/server/agent-live.ts:setLiveCover:62",
+      "name": "setLiveCover",
+      "file": "src/lib/server/agent-live.ts",
+      "startLine": 62,
+      "endLine": 91,
+      "lines": 30,
+      "description": "Replace a project's cover image after checking ownership and upload limits."
+    },
+    {
+      "id": "src/lib/server/agent-live.ts:postLiveUpdate:93",
+      "name": "postLiveUpdate",
+      "file": "src/lib/server/agent-live.ts",
+      "startLine": 93,
+      "endLine": 155,
+      "lines": 63,
+      "description": "Post a live project update with a validated pitch, notes, and optional image."
+    },
+    {
+      "id": "src/lib/server/agent-token-ttl.ts:resolveAgentTokenTtl:10",
+      "name": "resolveAgentTokenTtl",
+      "file": "src/lib/server/agent-token-ttl.ts",
+      "startLine": 10,
+      "endLine": 28,
+      "lines": 19,
+      "description": "Decide an agent token lifetime: one hour by default, or a requested number of days when allowed."
+    },
+    {
+      "id": "src/lib/server/auth.ts:isSecureRequest:14",
+      "name": "isSecureRequest",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 14,
+      "endLine": 17,
+      "lines": 4,
+      "description": "Return whether the request origin uses HTTPS."
+    },
+    {
+      "id": "src/lib/server/auth.ts:generateSessionToken:19",
+      "name": "generateSessionToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 19,
+      "endLine": 23,
+      "lines": 5,
+      "description": "Create a random URL-safe token from 18 random bytes."
+    },
+    {
+      "id": "src/lib/server/auth.ts:createSession:25",
+      "name": "createSession",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 25,
+      "endLine": 34,
+      "lines": 10,
+      "description": "Store a 30-day session whose id is the SHA-256 hex of the session token."
+    },
+    {
+      "id": "src/lib/server/auth.ts:validateSessionToken:36",
+      "name": "validateSessionToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 36,
+      "endLine": 76,
+      "lines": 41,
+      "description": "Look up a session by hashed token, reject deleted users and expired sessions, and renew sessions near expiry."
+    },
+    {
+      "id": "src/lib/server/auth.ts:invalidateSession:80",
+      "name": "invalidateSession",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 80,
+      "endLine": 82,
+      "lines": 3,
+      "description": "Delete a session row by id."
+    },
+    {
+      "id": "src/lib/server/auth.ts:setSessionTokenCookie:84",
+      "name": "setSessionTokenCookie",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 84,
+      "endLine": 92,
+      "lines": 9,
+      "description": "Write the signed-in session cookie with httpOnly and secure flags."
+    },
+    {
+      "id": "src/lib/server/auth.ts:deleteSessionTokenCookie:94",
+      "name": "deleteSessionTokenCookie",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 94,
+      "endLine": 101,
+      "lines": 8,
+      "description": "Clear the signed-in session cookie."
+    },
+    {
+      "id": "src/lib/server/auth.ts:generateAnonymousSessionToken:104",
+      "name": "generateAnonymousSessionToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 104,
+      "endLine": 108,
+      "lines": 5,
+      "description": "Create a random URL-safe token from 18 random bytes."
+    },
+    {
+      "id": "src/lib/server/auth.ts:getAnonymousSessionId:110",
+      "name": "getAnonymousSessionId",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 110,
+      "endLine": 112,
+      "lines": 3,
+      "description": "Hash a token with SHA-256 and return lowercase hex."
+    },
+    {
+      "id": "src/lib/server/auth.ts:getOrCreateAnonymousSession:114",
+      "name": "getOrCreateAnonymousSession",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 114,
+      "endLine": 135,
+      "lines": 22,
+      "description": "Return the anonymous session id from the cookie, or mint a one-year anonymous cookie."
+    },
+    {
+      "id": "src/lib/server/auth.ts:getAnonymousSessionIdFromCookie:137",
+      "name": "getAnonymousSessionIdFromCookie",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 137,
+      "endLine": 143,
+      "lines": 7,
+      "description": "Return the hashed anonymous session id from the cookie, or null."
+    },
+    {
+      "id": "src/lib/server/auth.ts:hashToken:149",
+      "name": "hashToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 149,
+      "endLine": 151,
+      "lines": 3,
+      "description": "Hash a token with SHA-256 and return lowercase hex."
+    },
+    {
+      "id": "src/lib/server/auth.ts:generateAgentToken:153",
+      "name": "generateAgentToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 153,
+      "endLine": 156,
+      "lines": 4,
+      "description": "Create a random URL-safe agent token from 24 random bytes."
+    },
+    {
+      "id": "src/lib/server/auth.ts:createAgentToken:162",
+      "name": "createAgentToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 162,
+      "endLine": 177,
+      "lines": 16,
+      "description": "Mint an agent token, store only its hash, and return the secret plus the stored record."
+    },
+    {
+      "id": "src/lib/server/auth.ts:validateAgentToken:179",
+      "name": "validateAgentToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 179,
+      "endLine": 201,
+      "lines": 23,
+      "description": "Look up an agent token by hash and reject missing, revoked, deleted-user, or expired tokens."
+    },
+    {
+      "id": "src/lib/server/auth.ts:revokeAgentToken:203",
+      "name": "revokeAgentToken",
+      "file": "src/lib/server/auth.ts",
+      "startLine": 203,
+      "endLine": 208,
+      "lines": 6,
+      "description": "Mark an agent token as revoked."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:queryCoord:21",
+      "name": "queryCoord",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 21,
+      "endLine": 24,
+      "lines": 4,
+      "description": "Parse a query-string coordinate, returning NaN when the value is missing or blank so zero is not invented."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:milesSql:26",
+      "name": "milesSql",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 26,
+      "endLine": 28,
+      "lines": 3,
+      "description": "Build a SQL expression for miles between a point and latitude/longitude columns using a 3959-mile Earth radius."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:distLabel:30",
+      "name": "distLabel",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 30,
+      "endLine": 34,
+      "lines": 5,
+      "description": "Format a distance as empty, lowercase here under 0.1 miles, one decimal under 10, otherwise a rounded mile count."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:updateRow:36",
+      "name": "updateRow",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 36,
+      "endLine": 40,
+      "lines": 5,
+      "description": "Build a home update row from a project card, joining name, owner, day, cafe, and distance."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:weekCafes:42",
+      "name": "weekCafes",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 42,
+      "endLine": 56,
+      "lines": 15,
+      "description": "List cafes with the most recent open-mode postups nearby in the last week."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:loadHome:58",
+      "name": "loadHome",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 58,
+      "endLine": 165,
+      "lines": 108,
+      "description": "Build the home payload: live people, lately rows, project updates, weekly cafes, and map pins."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:loadNearby:167",
+      "name": "loadNearby",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 167,
+      "endLine": 185,
+      "lines": 19,
+      "description": "Build the nearby payload: the feed, weekly cafes, and project cards when nobody is live."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:loadCafe:187",
+      "name": "loadCafe",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 187,
+      "endLine": 236,
+      "lines": 50,
+      "description": "Build one cafe page: who is here now, weekly stats, photo, and miles from the visitor using the spherical law of cosines."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:loadCafePicks:238",
+      "name": "loadCafePicks",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 238,
+      "endLine": 256,
+      "lines": 19,
+      "description": "List nearby cafes that have had a postup, closest first, with live counts."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:searchPlaces:263",
+      "name": "searchPlaces",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 263,
+      "endLine": 275,
+      "lines": 13,
+      "description": "Search stored cafes by name or address and return the nearest matches."
+    },
+    {
+      "id": "src/lib/server/browse-view.ts:createPlace:277",
+      "name": "createPlace",
+      "file": "src/lib/server/browse-view.ts",
+      "startLine": 277,
+      "endLine": 307,
+      "lines": 31,
+      "description": "Create a cafe, or return an existing row for the same Google or Mapbox id."
+    },
+    {
+      "id": "src/lib/server/chat.ts:constructor:9",
+      "name": "constructor",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 9,
+      "endLine": 11,
+      "lines": 3,
+      "description": "Build an error that carries an HTTP status and message."
+    },
+    {
+      "id": "src/lib/server/chat.ts:chatWindow:14",
+      "name": "chatWindow",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 14,
+      "endLine": 17,
+      "lines": 4,
+      "description": "Decide whether a postup chat can be written or still read, based on live state and a read window after the end."
+    },
+    {
+      "id": "src/lib/server/chat.ts:isMember:19",
+      "name": "isMember",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 19,
+      "endLine": 26,
+      "lines": 8,
+      "description": "Return whether a user is the poster or an approved joiner of a postup."
+    },
+    {
+      "id": "src/lib/server/chat.ts:access:28",
+      "name": "access",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 28,
+      "endLine": 35,
+      "lines": 8,
+      "description": "Load a postup chat only for members while the chat is still readable."
+    },
+    {
+      "id": "src/lib/server/chat.ts:members:38",
+      "name": "members",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 38,
+      "endLine": 41,
+      "lines": 4,
+      "description": "List the poster plus approved joiners for a chat header."
+    },
+    {
+      "id": "src/lib/server/chat.ts:listMessages:43",
+      "name": "listMessages",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 43,
+      "endLine": 62,
+      "lines": 20,
+      "description": "Return readable chat messages after an id, hide blocked authors, and record the last read id."
+    },
+    {
+      "id": "src/lib/server/chat.ts:sendMessage:64",
+      "name": "sendMessage",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 64,
+      "endLine": 71,
+      "lines": 8,
+      "description": "Store a trimmed chat message when the postup is still live."
+    },
+    {
+      "id": "src/lib/server/chat.ts:inbox:74",
+      "name": "inbox",
+      "file": "src/lib/server/chat.ts",
+      "startLine": 74,
+      "endLine": 106,
+      "lines": 33,
+      "description": "List readable chats the user owns or joined, with last message and unread counts."
+    },
+    {
+      "id": "src/lib/server/db/atomic.ts:atomic:18",
+      "name": "atomic",
+      "file": "src/lib/server/db/atomic.ts",
+      "startLine": 18,
+      "endLine": 28,
+      "lines": 11,
+      "description": "Run several writes as one unit, using a Neon batch or a Postgres transaction."
+    },
+    {
+      "id": "src/lib/server/db/index.ts:isNeonUrl:13",
+      "name": "isNeonUrl",
+      "file": "src/lib/server/db/index.ts",
+      "startLine": 13,
+      "endLine": 15,
+      "lines": 3,
+      "description": "Return whether a database URL points at Neon HTTP rather than local Postgres."
+    },
+    {
+      "id": "src/lib/server/db/index.ts:localNeonEndpoint:22",
+      "name": "localNeonEndpoint",
+      "file": "src/lib/server/db/index.ts",
+      "startLine": 22,
+      "endLine": 29,
+      "lines": 8,
+      "description": "Return a loopback Neon HTTP proxy URL when tests force the hosted driver."
+    },
+    {
+      "id": "src/lib/server/db/index.ts:fetchEndpoint:32",
+      "name": "fetchEndpoint",
+      "file": "src/lib/server/db/index.ts",
+      "startLine": 32,
+      "endLine": 32,
+      "lines": 1,
+      "description": "Return the configured local Neon fetch endpoint."
+    },
+    {
+      "id": "src/lib/server/db/rows.ts:rowsOf:9",
+      "name": "rowsOf",
+      "file": "src/lib/server/db/rows.ts",
+      "startLine": 9,
+      "endLine": 15,
+      "lines": 7,
+      "description": "Normalize a raw execute result to a row array for both Postgres drivers."
+    },
+    {
+      "id": "src/lib/server/db/rows.ts:query:18",
+      "name": "query",
+      "file": "src/lib/server/db/rows.ts",
+      "startLine": 18,
+      "endLine": 20,
+      "lines": 3,
+      "description": "Run raw SQL and return rows on either database driver."
+    },
+    {
+      "id": "src/lib/server/deploy-guard.ts:mockAllowed:3",
+      "name": "mockAllowed",
+      "file": "src/lib/server/deploy-guard.ts",
+      "startLine": 3,
+      "endLine": 5,
+      "lines": 3,
+      "description": "Allow the mock OAuth provider only when the mock flag is on and the runtime is not Vercel."
+    },
+    {
+      "id": "src/lib/server/deploy-guard.ts:passwordAllowed:8",
+      "name": "passwordAllowed",
+      "file": "src/lib/server/deploy-guard.ts",
+      "startLine": 8,
+      "endLine": 12,
+      "lines": 5,
+      "description": "Allow password auth in production only when the flag is exactly 1; elsewhere default on."
+    },
+    {
+      "id": "src/lib/server/deploy-guard.ts:adminNames:15",
+      "name": "adminNames",
+      "file": "src/lib/server/deploy-guard.ts",
+      "startLine": 15,
+      "endLine": 22,
+      "lines": 8,
+      "description": "Parse admin usernames and drop the hub fixture name on hosted runtimes."
+    },
+    {
+      "id": "src/lib/server/deploy-guard.ts:agentTokenTtlAllowed:28",
+      "name": "agentTokenTtlAllowed",
+      "file": "src/lib/server/deploy-guard.ts",
+      "startLine": 28,
+      "endLine": 31,
+      "lines": 4,
+      "description": "Ignore a multi-day agent token setting on hosted runtimes."
+    },
+    {
+      "id": "src/lib/server/feed.ts:getNearbyFeed:14",
+      "name": "getNearbyFeed",
+      "file": "src/lib/server/feed.ts",
+      "startLine": 14,
+      "endLine": 99,
+      "lines": 86,
+      "description": "Load recent nearby postups and project updates, hide blocked authors, and hide ask-mode cafes."
+    },
+    {
+      "id": "src/lib/server/feed.ts:hide:74",
+      "name": "hide",
+      "file": "src/lib/server/feed.ts",
+      "startLine": 74,
+      "endLine": 74,
+      "lines": 1,
+      "description": "Return whether an ask-to-join postup should hide its cafe, honoring the hide-cafe flag."
+    },
+    {
+      "id": "src/lib/server/feed.ts:relTime:101",
+      "name": "relTime",
+      "file": "src/lib/server/feed.ts",
+      "startLine": 101,
+      "endLine": 108,
+      "lines": 8,
+      "description": "Turn a timestamp into a short relative label: minutes ago, hours ago, earlier today, yesterday, or N days ago."
+    },
+    {
+      "id": "src/lib/server/geocode.ts:readReverseGeocode:13",
+      "name": "readReverseGeocode",
+      "file": "src/lib/server/geocode.ts",
+      "startLine": 13,
+      "endLine": 41,
+      "lines": 29,
+      "description": "Read neighborhood, locality, and district from Mapbox v5 or v6 reverse-geocode features."
+    },
+    {
+      "id": "src/lib/server/geocode.ts:take:15",
+      "name": "take",
+      "file": "src/lib/server/geocode.ts",
+      "startLine": 15,
+      "endLine": 17,
+      "lines": 3,
+      "description": "Store the first non-empty string for a geocode field."
+    },
+    {
+      "id": "src/lib/server/guess-location.ts:guessLocation:16",
+      "name": "guessLocation",
+      "file": "src/lib/server/guess-location.ts",
+      "startLine": 16,
+      "endLine": 31,
+      "lines": 16,
+      "description": "Guess a visitor location from Vercel edge headers, otherwise the launch area."
+    },
+    {
+      "id": "src/lib/server/join.ts:constructor:9",
+      "name": "constructor",
+      "file": "src/lib/server/join.ts",
+      "startLine": 9,
+      "endLine": 11,
+      "lines": 3,
+      "description": "Build an error that carries an HTTP status and message."
+    },
+    {
+      "id": "src/lib/server/join.ts:myRequest:16",
+      "name": "myRequest",
+      "file": "src/lib/server/join.ts",
+      "startLine": 16,
+      "endLine": 24,
+      "lines": 9,
+      "description": "Load the latest join request for a user on a postup."
+    },
+    {
+      "id": "src/lib/server/join.ts:approvedCount:26",
+      "name": "approvedCount",
+      "file": "src/lib/server/join.ts",
+      "startLine": 26,
+      "endLine": 29,
+      "lines": 4,
+      "description": "Count approved joiners on a postup."
+    },
+    {
+      "id": "src/lib/server/join.ts:listRequests:31",
+      "name": "listRequests",
+      "file": "src/lib/server/join.ts",
+      "startLine": 31,
+      "endLine": 38,
+      "lines": 8,
+      "description": "List active join requests for a postup with names."
+    },
+    {
+      "id": "src/lib/server/join.ts:nameOf:40",
+      "name": "nameOf",
+      "file": "src/lib/server/join.ts",
+      "startLine": 40,
+      "endLine": 43,
+      "lines": 4,
+      "description": "Return a person's display name or username, or Someone."
+    },
+    {
+      "id": "src/lib/server/join.ts:requestJoin:46",
+      "name": "requestJoin",
+      "file": "src/lib/server/join.ts",
+      "startLine": 46,
+      "endLine": 69,
+      "lines": 24,
+      "description": "Join an open postup or create a pending ask, after live, block, capacity, and self checks."
+    },
+    {
+      "id": "src/lib/server/join.ts:decide:72",
+      "name": "decide",
+      "file": "src/lib/server/join.ts",
+      "startLine": 72,
+      "endLine": 90,
+      "lines": 19,
+      "description": "Let the poster approve, decline, or remove a join request and notify the other person."
+    },
+    {
+      "id": "src/lib/server/join.ts:leave:92",
+      "name": "leave",
+      "file": "src/lib/server/join.ts",
+      "startLine": 92,
+      "endLine": 98,
+      "lines": 7,
+      "description": "Mark the caller's join as left and notify the poster."
+    },
+    {
+      "id": "src/lib/server/location.ts:getClientIP:19",
+      "name": "getClientIP",
+      "file": "src/lib/server/location.ts",
+      "startLine": 19,
+      "endLine": 21,
+      "lines": 3,
+      "description": "Return the request client address."
+    },
+    {
+      "id": "src/lib/server/location.ts:isLocalhost:23",
+      "name": "isLocalhost",
+      "file": "src/lib/server/location.ts",
+      "startLine": 23,
+      "endLine": 26,
+      "lines": 4,
+      "description": "Return whether an IP address is a loopback or localhost value."
+    },
+    {
+      "id": "src/lib/server/location.ts:haversineDistance:28",
+      "name": "haversineDistance",
+      "file": "src/lib/server/location.ts",
+      "startLine": 28,
+      "endLine": 36,
+      "lines": 9,
+      "description": "Return miles between two latitude/longitude points using the haversine formula and a 3959-mile Earth radius."
+    },
+    {
+      "id": "src/lib/server/location.ts:reverseGeocode:38",
+      "name": "reverseGeocode",
+      "file": "src/lib/server/location.ts",
+      "startLine": 38,
+      "endLine": 62,
+      "lines": 25,
+      "description": "Reverse-geocode a point through the paid Mapbox cache and return neighborhood fields."
+    },
+    {
+      "id": "src/lib/server/location.ts:log:47",
+      "name": "log",
+      "file": "src/lib/server/location.ts",
+      "startLine": 47,
+      "endLine": 47,
+      "lines": 1,
+      "description": "Log that a paid Mapbox geocode call was skipped."
+    },
+    {
+      "id": "src/lib/server/location.ts:fetchFresh:48",
+      "name": "fetchFresh",
+      "file": "src/lib/server/location.ts",
+      "startLine": 48,
+      "endLine": 59,
+      "lines": 12,
+      "description": "Call Mapbox reverse geocode and parse neighborhood, locality, and district."
+    },
+    {
+      "id": "src/lib/server/location.ts:getStoredLocation:64",
+      "name": "getStoredLocation",
+      "file": "src/lib/server/location.ts",
+      "startLine": 64,
+      "endLine": 74,
+      "lines": 11,
+      "description": "Read a saved latitude and longitude from the location cookie."
+    },
+    {
+      "id": "src/lib/server/location.ts:getUserLocation:76",
+      "name": "getUserLocation",
+      "file": "src/lib/server/location.ts",
+      "startLine": 76,
+      "endLine": 90,
+      "lines": 15,
+      "description": "Prefer a saved precise location, otherwise an IP or default guess, and flag when they diverge."
+    },
+    {
+      "id": "src/lib/server/mapbox.ts:mapboxToken:8",
+      "name": "mapboxToken",
+      "file": "src/lib/server/mapbox.ts",
+      "startLine": 8,
+      "endLine": 10,
+      "lines": 3,
+      "description": "Return the server Mapbox token, or null when unset."
+    },
+    {
+      "id": "src/lib/server/native-auth.ts:audiences:10",
+      "name": "audiences",
+      "file": "src/lib/server/native-auth.ts",
+      "startLine": 10,
+      "endLine": 13,
+      "lines": 4,
+      "description": "Collect configured Apple or Google client ids used as token audiences."
+    },
+    {
+      "id": "src/lib/server/native-auth.ts:verifyNativeIdToken:16",
+      "name": "verifyNativeIdToken",
+      "file": "src/lib/server/native-auth.ts",
+      "startLine": 16,
+      "endLine": 22,
+      "lines": 7,
+      "description": "Verify a native Apple or Google ID token and return subject, email, name, and picture."
+    },
+    {
+      "id": "src/lib/server/notify.ts:prefsOf:18",
+      "name": "prefsOf",
+      "file": "src/lib/server/notify.ts",
+      "startLine": 18,
+      "endLine": 20,
+      "lines": 3,
+      "description": "Merge stored notification preferences onto the defaults."
+    },
+    {
+      "id": "src/lib/server/notify.ts:notify:22",
+      "name": "notify",
+      "file": "src/lib/server/notify.ts",
+      "startLine": 22,
+      "endLine": 40,
+      "lines": 19,
+      "description": "Insert an activity row, then send push and optional email unless the matching toggle is off."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:redirectUri:19",
+      "name": "redirectUri",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 19,
+      "endLine": 21,
+      "lines": 3,
+      "description": "Build the OAuth callback URL for a provider."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:google:23",
+      "name": "google",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 23,
+      "endLine": 26,
+      "lines": 4,
+      "description": "Create a Google OAuth client when credentials are configured."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:apple:28",
+      "name": "apple",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 28,
+      "endLine": 35,
+      "lines": 8,
+      "description": "Create an Apple OAuth client from the configured private key."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:mockEnabled:38",
+      "name": "mockEnabled",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 38,
+      "endLine": 40,
+      "lines": 3,
+      "description": "Return whether the mock OAuth provider is allowed in this runtime."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:hasSsoAccount:43",
+      "name": "hasSsoAccount",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 43,
+      "endLine": 49,
+      "lines": 7,
+      "description": "Return whether a user has a Google, Apple, or enabled mock sign-in linked."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:availableProviders:51",
+      "name": "availableProviders",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 51,
+      "endLine": 57,
+      "lines": 7,
+      "description": "List sign-in providers that are configured for this origin."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:slug:61",
+      "name": "slug",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 61,
+      "endLine": 63,
+      "lines": 3,
+      "description": "Turn a string into a short lowercase username slug."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:uniqueUsername:65",
+      "name": "uniqueUsername",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 65,
+      "endLine": 73,
+      "lines": 9,
+      "description": "Find an unused username from a base slug."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:findOrCreateUser:81",
+      "name": "findOrCreateUser",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 81,
+      "endLine": 115,
+      "lines": 35,
+      "description": "Find a user for an OAuth identity, link it to the current user, or create a new account."
+    },
+    {
+      "id": "src/lib/server/oauth.ts:claimAnonymous:118",
+      "name": "claimAnonymous",
+      "file": "src/lib/server/oauth.ts",
+      "startLine": 118,
+      "endLine": 128,
+      "lines": 11,
+      "description": "Give a newly signed-in user ownership of anonymous posts and projects from this browser."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:pgCode:8",
+      "name": "pgCode",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 8,
+      "endLine": 18,
+      "lines": 11,
+      "description": "Walk an error cause chain and return a five-character Postgres code."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:isClosed:20",
+      "name": "isClosed",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 20,
+      "endLine": 23,
+      "lines": 4,
+      "description": "Return whether a database error means the paid cache tables are missing."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:warnClosed:25",
+      "name": "warnClosed",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 25,
+      "endLine": 29,
+      "lines": 5,
+      "description": "Log that a paid-store operation failed closed."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:paidDbStore:31",
+      "name": "paidDbStore",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 31,
+      "endLine": 103,
+      "lines": 73,
+      "description": "Build a Postgres-backed paid cache, spend, and refresh-slot store."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:get:33",
+      "name": "get",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 33,
+      "endLine": 46,
+      "lines": 14,
+      "description": "Read a paid cache row if it is still within TTL, or fail closed on store errors."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:put:47",
+      "name": "put",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 47,
+      "endLine": 59,
+      "lines": 13,
+      "description": "Upsert a paid cache row, logging and ignoring store errors."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:take:60",
+      "name": "take",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 60,
+      "endLine": 77,
+      "lines": 18,
+      "description": "Increment a daily paid-provider counter if under the cap, otherwise return cap or closed."
+    },
+    {
+      "id": "src/lib/server/paid-db.ts:claimRefresh:78",
+      "name": "claimRefresh",
+      "file": "src/lib/server/paid-db.ts",
+      "startLine": 78,
+      "endLine": 101,
+      "lines": 24,
+      "description": "Claim a global refresh slot if the gap has passed, otherwise return busy or closed."
+    },
+    {
+      "id": "src/lib/server/paid.ts:readCap:29",
+      "name": "readCap",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 29,
+      "endLine": 34,
+      "lines": 6,
+      "description": "Parse a daily cap from env, using the fallback when blank and zero when invalid."
+    },
+    {
+      "id": "src/lib/server/paid.ts:utcDay:36",
+      "name": "utcDay",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 36,
+      "endLine": 38,
+      "lines": 3,
+      "description": "Format a timestamp as a UTC calendar day."
+    },
+    {
+      "id": "src/lib/server/paid.ts:roundCoord:40",
+      "name": "roundCoord",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 40,
+      "endLine": 43,
+      "lines": 4,
+      "description": "Round a coordinate to a fixed number of decimals."
+    },
+    {
+      "id": "src/lib/server/paid.ts:geocodeCacheKey:45",
+      "name": "geocodeCacheKey",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 45,
+      "endLine": 47,
+      "lines": 3,
+      "description": "Build a geocode cache key from coordinates rounded to three decimals."
+    },
+    {
+      "id": "src/lib/server/paid.ts:placesCacheKey:49",
+      "name": "placesCacheKey",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 49,
+      "endLine": 57,
+      "lines": 9,
+      "description": "Build a places cache key from a bounding box or a lat/lng pair rounded to two decimals."
+    },
+    {
+      "id": "src/lib/server/paid.ts:memoryPaidStore:59",
+      "name": "memoryPaidStore",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 59,
+      "endLine": 86,
+      "lines": 28,
+      "description": "Build an in-memory paid cache, spend, and refresh-slot store."
+    },
+    {
+      "id": "src/lib/server/paid.ts:get:64",
+      "name": "get",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 64,
+      "endLine": 68,
+      "lines": 5,
+      "description": "Read an in-memory cache value if it is still within TTL."
+    },
+    {
+      "id": "src/lib/server/paid.ts:put:69",
+      "name": "put",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 69,
+      "endLine": 71,
+      "lines": 3,
+      "description": "Write an in-memory cache value with the current timestamp."
+    },
+    {
+      "id": "src/lib/server/paid.ts:take:72",
+      "name": "take",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 72,
+      "endLine": 79,
+      "lines": 8,
+      "description": "Increment an in-memory daily counter if under the cap, otherwise return cap."
+    },
+    {
+      "id": "src/lib/server/paid.ts:claimRefresh:80",
+      "name": "claimRefresh",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 80,
+      "endLine": 84,
+      "lines": 5,
+      "description": "Claim the in-memory refresh slot if the gap has passed, otherwise return busy."
+    },
+    {
+      "id": "src/lib/server/paid.ts:serveNearby:88",
+      "name": "serveNearby",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 88,
+      "endLine": 125,
+      "lines": 38,
+      "description": "Serve nearby cafes from cache or a paid upstream call, then always return database rows."
+    },
+    {
+      "id": "src/lib/server/paid.ts:serveGeocode:127",
+      "name": "serveGeocode",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 127,
+      "endLine": 159,
+      "lines": 33,
+      "description": "Return a cached geocode, or fetch and store a fresh one under the daily cap."
+    },
+    {
+      "id": "src/lib/server/paid.ts:performRefresh:161",
+      "name": "performRefresh",
+      "file": "src/lib/server/paid.ts",
+      "startLine": 161,
+      "endLine": 215,
+      "lines": 55,
+      "description": "Refresh one cafe from Mapbox and Google under TTL, slot, and daily caps."
+    },
+    {
+      "id": "src/lib/server/password-auth.ts:passwordAuthEnabled:6",
+      "name": "passwordAuthEnabled",
+      "file": "src/lib/server/password-auth.ts",
+      "startLine": 6,
+      "endLine": 8,
+      "lines": 3,
+      "description": "Return whether username and password sign-in is allowed in this runtime."
+    },
+    {
+      "id": "src/lib/server/place-history.ts:hadPostup:8",
+      "name": "hadPostup",
+      "file": "src/lib/server/place-history.ts",
+      "startLine": 8,
+      "endLine": 10,
+      "lines": 3,
+      "description": "Build SQL that is true when a cafe has had a live, ended, or cancelled postup."
+    },
+    {
+      "id": "src/lib/server/places.ts:parseMinutes:6",
+      "name": "parseMinutes",
+      "file": "src/lib/server/places.ts",
+      "startLine": 6,
+      "endLine": 8,
+      "lines": 3,
+      "description": "Convert an HHMM time string to minutes after midnight."
+    },
+    {
+      "id": "src/lib/server/places.ts:isCurrentlyOpen:10",
+      "name": "isCurrentlyOpen",
+      "file": "src/lib/server/places.ts",
+      "startLine": 10,
+      "endLine": 112,
+      "lines": 103,
+      "description": "Decide whether a cafe is open now from weekly periods, including overnight and 24-hour cases."
+    },
+    {
+      "id": "src/lib/server/places.ts:formatTime:114",
+      "name": "formatTime",
+      "file": "src/lib/server/places.ts",
+      "startLine": 114,
+      "endLine": 120,
+      "lines": 7,
+      "description": "Format an HHMM time as a 12-hour clock with AM or PM."
+    },
+    {
+      "id": "src/lib/server/places.ts:dayName:122",
+      "name": "dayName",
+      "file": "src/lib/server/places.ts",
+      "startLine": 122,
+      "endLine": 124,
+      "lines": 3,
+      "description": "Return a short weekday name for a day index."
+    },
+    {
+      "id": "src/lib/server/postup-manage.ts:getPostup:7",
+      "name": "getPostup",
+      "file": "src/lib/server/postup-manage.ts",
+      "startLine": 7,
+      "endLine": 45,
+      "lines": 39,
+      "description": "Load a postup with host, cafe, and project, filling a missing end time from start plus hours."
+    },
+    {
+      "id": "src/lib/server/postup-manage.ts:constructor:54",
+      "name": "constructor",
+      "file": "src/lib/server/postup-manage.ts",
+      "startLine": 54,
+      "endLine": 56,
+      "lines": 3,
+      "description": "Build an error that carries an HTTP status and message."
+    },
+    {
+      "id": "src/lib/server/postup-manage.ts:managePostup:62",
+      "name": "managePostup",
+      "file": "src/lib/server/postup-manage.ts",
+      "startLine": 62,
+      "endLine": 111,
+      "lines": 50,
+      "description": "Let the poster extend, end, cancel, or edit a live postup."
+    },
+    {
+      "id": "src/lib/server/postup-manage.ts:minutesLeft:113",
+      "name": "minutesLeft",
+      "file": "src/lib/server/postup-manage.ts",
+      "startLine": 113,
+      "endLine": 115,
+      "lines": 3,
+      "description": "Return whole minutes remaining until an end time, never negative."
+    },
+    {
+      "id": "src/lib/server/postup-page.ts:constructor:12",
+      "name": "constructor",
+      "file": "src/lib/server/postup-page.ts",
+      "startLine": 12,
+      "endLine": 18,
+      "lines": 7,
+      "description": "Build an error that carries an HTTP status and message."
+    },
+    {
+      "id": "src/lib/server/postup-page.ts:loadPostupPage:22",
+      "name": "loadPostupPage",
+      "file": "src/lib/server/postup-page.ts",
+      "startLine": 22,
+      "endLine": 91,
+      "lines": 70,
+      "description": "Build the postup page payload, hiding ask-mode cafes from outsiders and computing miles with the spherical law of cosines."
+    },
+    {
+      "id": "src/lib/server/postups.ts:computeEndsAt:8",
+      "name": "computeEndsAt",
+      "file": "src/lib/server/postups.ts",
+      "startLine": 8,
+      "endLine": 10,
+      "lines": 3,
+      "description": "Add a number of hours to a start time and return the resulting end time."
+    },
+    {
+      "id": "src/lib/server/postups.ts:upsertGooglePlace:13",
+      "name": "upsertGooglePlace",
+      "file": "src/lib/server/postups.ts",
+      "startLine": 13,
+      "endLine": 24,
+      "lines": 12,
+      "description": "Find a cafe by Google place id, or insert one and return its id."
+    },
+    {
+      "id": "src/lib/server/privacy.ts:fuzz:7",
+      "name": "fuzz",
+      "file": "src/lib/server/privacy.ts",
+      "startLine": 7,
+      "endLine": 10,
+      "lines": 4,
+      "description": "Snap a latitude and longitude to the center of a coarse grid cell."
+    },
+    {
+      "id": "src/lib/server/privacy.ts:snap:8",
+      "name": "snap",
+      "file": "src/lib/server/privacy.ts",
+      "startLine": 8,
+      "endLine": 8,
+      "lines": 1,
+      "description": "Snap one coordinate to the center of a grid cell."
+    },
+    {
+      "id": "src/lib/server/privacy.ts:sanitizePosts:16",
+      "name": "sanitizePosts",
+      "file": "src/lib/server/privacy.ts",
+      "startLine": 16,
+      "endLine": 32,
+      "lines": 17,
+      "description": "Hide cafe name and exact coordinates of ask-to-join postups from outsiders."
+    },
+    {
+      "id": "src/lib/server/profile.ts:getProfile:6",
+      "name": "getProfile",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 6,
+      "endLine": 45,
+      "lines": 40,
+      "description": "Load a public profile with projects, past postups, follower counts, and regular cafes."
+    },
+    {
+      "id": "src/lib/server/profile.ts:end:22",
+      "name": "end",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 22,
+      "endLine": 22,
+      "lines": 1,
+      "description": "Return a postup end time, or start plus hours when the stored end is missing."
+    },
+    {
+      "id": "src/lib/server/profile.ts:hide:23",
+      "name": "hide",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 23,
+      "endLine": 23,
+      "lines": 1,
+      "description": "Return whether a postup is ask-to-join, without checking the hide-cafe flag."
+    },
+    {
+      "id": "src/lib/server/profile.ts:isFollowing:47",
+      "name": "isFollowing",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 47,
+      "endLine": 50,
+      "lines": 4,
+      "description": "Return whether one user follows a person or project."
+    },
+    {
+      "id": "src/lib/server/profile.ts:setFollow:52",
+      "name": "setFollow",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 52,
+      "endLine": 64,
+      "lines": 13,
+      "description": "Follow or unfollow a person or project, and notify a newly followed person."
+    },
+    {
+      "id": "src/lib/server/profile.ts:updateSettings:66",
+      "name": "updateSettings",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 66,
+      "endLine": 75,
+      "lines": 10,
+      "description": "Save a display name and bio after length checks."
+    },
+    {
+      "id": "src/lib/server/profile.ts:deleteAccount:83",
+      "name": "deleteAccount",
+      "file": "src/lib/server/profile.ts",
+      "startLine": 83,
+      "endLine": 104,
+      "lines": 22,
+      "description": "Delete an account's content and sign-ins in one atomic unit, leaving a tombstone user row."
+    },
+    {
+      "id": "src/lib/server/project-page.ts:listProjectUpdates:29",
+      "name": "listProjectUpdates",
+      "file": "src/lib/server/project-page.ts",
+      "startLine": 29,
+      "endLine": 67,
+      "lines": 39,
+      "description": "Load recent project updates and rank them by recency and engagement."
+    },
+    {
+      "id": "src/lib/server/project-page.ts:getProjectList:69",
+      "name": "getProjectList",
+      "file": "src/lib/server/project-page.ts",
+      "startLine": 69,
+      "endLine": 83,
+      "lines": 15,
+      "description": "Build the projects list payload with cards, ranked updates, and pending change count."
+    },
+    {
+      "id": "src/lib/server/project-page.ts:getProjectPage:85",
+      "name": "getProjectPage",
+      "file": "src/lib/server/project-page.ts",
+      "startLine": 85,
+      "endLine": 170,
+      "lines": 86,
+      "description": "Build one project page: owner, live postups, updates, and weekly stats."
+    },
+    {
+      "id": "src/lib/server/project-page.ts:end:139",
+      "name": "end",
+      "file": "src/lib/server/project-page.ts",
+      "startLine": 139,
+      "endLine": 139,
+      "lines": 1,
+      "description": "Return a postup end time, or start plus hours when the stored end is missing."
+    },
+    {
+      "id": "src/lib/server/project-page.ts:nearbyPlaces:172",
+      "name": "nearbyPlaces",
+      "file": "src/lib/server/project-page.ts",
+      "startLine": 172,
+      "endLine": 184,
+      "lines": 13,
+      "description": "List the eight nearest cafes that have had a postup."
+    },
+    {
+      "id": "src/lib/server/project-page.ts:getProjectBoard:187",
+      "name": "getProjectBoard",
+      "file": "src/lib/server/project-page.ts",
+      "startLine": 187,
+      "endLine": 227,
+      "lines": 41,
+      "description": "Load visible projects, their updates, and the viewer's pending agent changes."
+    },
+    {
+      "id": "src/lib/server/projects-view.ts:firstImage:5",
+      "name": "firstImage",
+      "file": "src/lib/server/projects-view.ts",
+      "startLine": 5,
+      "endLine": 8,
+      "lines": 4,
+      "description": "Return the first markdown image URL, ignoring a placeholder URL."
+    },
+    {
+      "id": "src/lib/server/projects-view.ts:stripImages:9",
+      "name": "stripImages",
+      "file": "src/lib/server/projects-view.ts",
+      "startLine": 9,
+      "endLine": 11,
+      "lines": 3,
+      "description": "Remove markdown images from text and trim it."
+    },
+    {
+      "id": "src/lib/server/projects-view.ts:listProjectCards:23",
+      "name": "listProjectCards",
+      "file": "src/lib/server/projects-view.ts",
+      "startLine": 23,
+      "endLine": 61,
+      "lines": 39,
+      "description": "List project cards for all, following, or mine, optionally sorted by distance."
+    },
+    {
+      "id": "src/lib/server/projects-view.ts:dayLabel:64",
+      "name": "dayLabel",
+      "file": "src/lib/server/projects-view.ts",
+      "startLine": 64,
+      "endLine": 72,
+      "lines": 9,
+      "description": "Turn a timestamp into Today, Yesterday, a weekday, or a short month and day."
+    },
+    {
+      "id": "src/lib/server/push.ts:accessToken:12",
+      "name": "accessToken",
+      "file": "src/lib/server/push.ts",
+      "startLine": 12,
+      "endLine": 27,
+      "lines": 16,
+      "description": "Return a cached Firebase access token, minting a new JWT assertion when needed."
+    },
+    {
+      "id": "src/lib/server/push.ts:sendPush:29",
+      "name": "sendPush",
+      "file": "src/lib/server/push.ts",
+      "startLine": 29,
+      "endLine": 45,
+      "lines": 17,
+      "description": "Send a push notification to a user's devices and drop invalid tokens."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:closed:39",
+      "name": "closed",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 39,
+      "endLine": 41,
+      "lines": 3,
+      "description": "Return a failed rate-limit decision with a retry delay."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:hit:43",
+      "name": "hit",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 43,
+      "endLine": 75,
+      "lines": 33,
+      "description": "Increment a fixed-window counter in Postgres and fail closed on store errors."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:clientAddress:77",
+      "name": "clientAddress",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 77,
+      "endLine": 84,
+      "lines": 8,
+      "description": "Return a truncated client address, or unknown."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:rateLimit:87",
+      "name": "rateLimit",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 87,
+      "endLine": 91,
+      "lines": 5,
+      "description": "Rate-limit a request by IP for a named bucket."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:rateLimitSubject:94",
+      "name": "rateLimitSubject",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 94,
+      "endLine": 99,
+      "lines": 6,
+      "description": "Rate-limit a named bucket by user id or other subject."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:reserveLlmCall:105",
+      "name": "reserveLlmCall",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 105,
+      "endLine": 107,
+      "lines": 3,
+      "description": "Reserve an LLM call slot; the cap is zero so this currently always fails closed."
+    },
+    {
+      "id": "src/lib/server/rate-limit.ts:tooMany:109",
+      "name": "tooMany",
+      "file": "src/lib/server/rate-limit.ts",
+      "startLine": 109,
+      "endLine": 111,
+      "lines": 3,
+      "description": "Build a 429 JSON response with a retry-after header."
+    },
+    {
+      "id": "src/lib/server/safety.ts:blockedSet:11",
+      "name": "blockedSet",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 11,
+      "endLine": 15,
+      "lines": 5,
+      "description": "Return everyone a user has blocked or been blocked by."
+    },
+    {
+      "id": "src/lib/server/safety.ts:isBlockedBetween:17",
+      "name": "isBlockedBetween",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 17,
+      "endLine": 19,
+      "lines": 3,
+      "description": "Return whether two users are blocked in either direction."
+    },
+    {
+      "id": "src/lib/server/safety.ts:blockUser:21",
+      "name": "blockUser",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 21,
+      "endLine": 24,
+      "lines": 4,
+      "description": "Insert a block unless the user is blocking themselves."
+    },
+    {
+      "id": "src/lib/server/safety.ts:unblockUser:25",
+      "name": "unblockUser",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 25,
+      "endLine": 27,
+      "lines": 3,
+      "description": "Delete a block the caller created."
+    },
+    {
+      "id": "src/lib/server/safety.ts:fileReport:29",
+      "name": "fileReport",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 29,
+      "endLine": 37,
+      "lines": 9,
+      "description": "Store a report after validating target type and reason."
+    },
+    {
+      "id": "src/lib/server/safety.ts:isAdmin:40",
+      "name": "isAdmin",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 40,
+      "endLine": 46,
+      "lines": 7,
+      "description": "Return whether a user is an admin from the configured username list."
+    },
+    {
+      "id": "src/lib/server/safety.ts:resolveReport:49",
+      "name": "resolveReport",
+      "file": "src/lib/server/safety.ts",
+      "startLine": 49,
+      "endLine": 59,
+      "lines": 11,
+      "description": "Hide the reported post, message, or project, or dismiss the report."
+    },
+    {
+      "id": "src/lib/server/sso.ts:requireSso:5",
+      "name": "requireSso",
+      "file": "src/lib/server/sso.ts",
+      "startLine": 5,
+      "endLine": 9,
+      "lines": 5,
+      "description": "Return a 401 or 403 response unless the user is signed in with Google, Apple, or mock."
+    },
+    {
+      "id": "src/lib/server/uploads.ts:uploadsOpen:19",
+      "name": "uploadsOpen",
+      "file": "src/lib/server/uploads.ts",
+      "startLine": 19,
+      "endLine": 22,
+      "lines": 4,
+      "description": "Return whether image uploads are allowed on this runtime."
+    },
+    {
+      "id": "src/lib/server/uploads.ts:uploadUnavailable:24",
+      "name": "uploadUnavailable",
+      "file": "src/lib/server/uploads.ts",
+      "startLine": 24,
+      "endLine": 27,
+      "lines": 4,
+      "description": "Return a 503 response when uploads are closed, otherwise null."
+    },
+    {
+      "id": "src/lib/server/uploads.ts:saveImage:30",
+      "name": "saveImage",
+      "file": "src/lib/server/uploads.ts",
+      "startLine": 30,
+      "endLine": 41,
+      "lines": 12,
+      "description": "Save an uploaded image under static uploads and return its public URL."
+    },
+    {
+      "id": "src/lib/server/uploads.ts:guardUpload:44",
+      "name": "guardUpload",
+      "file": "src/lib/server/uploads.ts",
+      "startLine": 44,
+      "endLine": 51,
+      "lines": 8,
+      "description": "Stop an upload unless the user has SSO, uploads are open, and the daily cap allows it."
+    },
+    {
+      "id": "src/lib/share.ts:shareLink:2",
+      "name": "shareLink",
+      "file": "src/lib/share.ts",
+      "startLine": 2,
+      "endLine": 14,
+      "lines": 13,
+      "description": "Open the native share sheet for a link, or copy the absolute URL and briefly show that it was copied."
+    },
+    {
+      "id": "src/lib/signin.svelte.ts:askSignIn:4",
+      "name": "askSignIn",
+      "file": "src/lib/signin.svelte.ts",
+      "startLine": 4,
+      "endLine": 9,
+      "lines": 6,
+      "description": "Open the global sign-in sheet with a title, subtitle, and return path."
+    },
+    {
+      "id": "src/lib/theme.ts:resolveTheme:7",
+      "name": "resolveTheme",
+      "file": "src/lib/theme.ts",
+      "startLine": 7,
+      "endLine": 15,
+      "lines": 9,
+      "description": "Choose a theme from the query string, saved choice, OS dark mode, or the default."
+    },
+    {
+      "id": "src/lib/theme.ts:saveTheme:17",
+      "name": "saveTheme",
+      "file": "src/lib/theme.ts",
+      "startLine": 17,
+      "endLine": 22,
+      "lines": 6,
+      "description": "Save or clear the chosen theme and notify listeners."
+    },
+    {
+      "id": "src/lib/time.ts:clock:2",
+      "name": "clock",
+      "file": "src/lib/time.ts",
+      "startLine": 2,
+      "endLine": 5,
+      "lines": 4,
+      "description": "Format a time as a lowercase clock such as 4pm or 3:45pm in the viewer's zone."
+    },
+    {
+      "id": "src/routes/+layout.svelte:interceptLogin:51",
+      "name": "interceptLogin",
+      "file": "src/routes/+layout.svelte",
+      "startLine": 51,
+      "endLine": 60,
+      "lines": 10,
+      "description": "Turn a same-origin login link into the sign-in sheet over the current screen."
+    },
+    {
+      "id": "src/routes/+layout.svelte:onTheme:68",
+      "name": "onTheme",
+      "file": "src/routes/+layout.svelte",
+      "startLine": 68,
+      "endLine": 68,
+      "lines": 1,
+      "description": "Bump a counter so the layout reacts to a theme change."
+    },
+    {
+      "id": "src/routes/+layout.ts:load:5",
+      "name": "load",
+      "file": "src/routes/+layout.ts",
+      "startLine": 5,
+      "endLine": 5,
+      "lines": 1,
+      "description": "Load the shell session for every screen."
+    },
+    {
+      "id": "src/routes/+page.svelte:till:44",
+      "name": "till",
+      "file": "src/routes/+page.svelte",
+      "startLine": 44,
+      "endLine": 47,
+      "lines": 4,
+      "description": "Format a timestamp as a lowercase clock time in the local locale, omitting minutes on the hour."
+    },
+    {
+      "id": "src/routes/+page.svelte:firstName:48",
+      "name": "firstName",
+      "file": "src/routes/+page.svelte",
+      "startLine": 48,
+      "endLine": 50,
+      "lines": 3,
+      "description": "Return the first word of a name, or the original name."
+    },
+    {
+      "id": "src/routes/+page.svelte:setMode:51",
+      "name": "setMode",
+      "file": "src/routes/+page.svelte",
+      "startLine": 51,
+      "endLine": 57,
+      "lines": 7,
+      "description": "Switch the home screen between live and building and write the mode into the URL."
+    },
+    {
+      "id": "src/routes/+page.svelte:milesApart:58",
+      "name": "milesApart",
+      "file": "src/routes/+page.svelte",
+      "startLine": 58,
+      "endLine": 66,
+      "lines": 9,
+      "description": "Return miles between two latitude/longitude points using the haversine formula and a 3959-mile Earth radius."
+    },
+    {
+      "id": "src/routes/+page.ts:load:9",
+      "name": "load",
+      "file": "src/routes/+page.ts",
+      "startLine": 9,
+      "endLine": 29,
+      "lines": 21,
+      "description": "Load the home payload, optionally overriding coordinates, and fall back to a cached copy when offline."
+    },
+    {
+      "id": "src/routes/+page.ts:fetchHome:12",
+      "name": "fetchHome",
+      "file": "src/routes/+page.ts",
+      "startLine": 12,
+      "endLine": 18,
+      "lines": 7,
+      "description": "Forward a home fetch, adding lat and lng query values when the page URL has them."
+    },
+    {
+      "id": "src/routes/.well-known/apple-app-site-association/+server.ts:GET:5",
+      "name": "GET",
+      "file": "src/routes/.well-known/apple-app-site-association/+server.ts",
+      "startLine": 5,
+      "endLine": 8,
+      "lines": 4,
+      "description": "Return the iOS universal-link association for invite, project, and postup paths."
+    },
+    {
+      "id": "src/routes/.well-known/assetlinks.json/+server.ts:GET:5",
+      "name": "GET",
+      "file": "src/routes/.well-known/assetlinks.json/+server.ts",
+      "startLine": 5,
+      "endLine": 8,
+      "lines": 4,
+      "description": "Return Android app-link fingerprints for the native package."
+    },
+    {
+      "id": "src/routes/activity/+page.svelte:href:25",
+      "name": "href",
+      "file": "src/routes/activity/+page.svelte",
+      "startLine": 25,
+      "endLine": 25,
+      "lines": 1,
+      "description": "Choose the screen an activity row should open."
+    },
+    {
+      "id": "src/routes/activity/+page.svelte:ago:26",
+      "name": "ago",
+      "file": "src/routes/activity/+page.svelte",
+      "startLine": 26,
+      "endLine": 33,
+      "lines": 8,
+      "description": "Turn a timestamp into Just now, minutes ago, hours ago, Yesterday, or a weekday."
+    },
+    {
+      "id": "src/routes/activity/+page.ts:load:8",
+      "name": "load",
+      "file": "src/routes/activity/+page.ts",
+      "startLine": 8,
+      "endLine": 18,
+      "lines": 11,
+      "description": "Load activity items for a signed-in user, or an empty signed-out payload."
+    },
+    {
+      "id": "src/routes/admin/reports/+page.svelte:act:8",
+      "name": "act",
+      "file": "src/routes/admin/reports/+page.svelte",
+      "startLine": 8,
+      "endLine": 17,
+      "lines": 10,
+      "description": "Hide or dismiss one report and reload the admin list."
+    },
+    {
+      "id": "src/routes/admin/reports/+page.ts:load:9",
+      "name": "load",
+      "file": "src/routes/admin/reports/+page.ts",
+      "startLine": 9,
+      "endLine": 17,
+      "lines": 9,
+      "description": "Load open reports, returning not found for non-admins."
+    },
+    {
+      "id": "src/routes/agent/handoff/[token]/+server.ts:GET:5",
+      "name": "GET",
+      "file": "src/routes/agent/handoff/[token]/+server.ts",
+      "startLine": 5,
+      "endLine": 29,
+      "lines": 25,
+      "description": "Validate an agent token and return JSON or markdown instructions for its scope."
+    },
+    {
+      "id": "src/routes/agent/handoff/[token]/+server.ts:projectsJson:31",
+      "name": "projectsJson",
+      "file": "src/routes/agent/handoff/[token]/+server.ts",
+      "startLine": 31,
+      "endLine": 71,
+      "lines": 41,
+      "description": "Build JSON handoff instructions for a projects-scoped agent token."
+    },
+    {
+      "id": "src/routes/agent/handoff/[token]/+server.ts:projectsMarkdown:73",
+      "name": "projectsMarkdown",
+      "file": "src/routes/agent/handoff/[token]/+server.ts",
+      "startLine": 73,
+      "endLine": 155,
+      "lines": 83,
+      "description": "Build markdown handoff instructions for a projects-scoped agent token."
+    },
+    {
+      "id": "src/routes/agent/handoff/[token]/+server.ts:statusJson:157",
+      "name": "statusJson",
+      "file": "src/routes/agent/handoff/[token]/+server.ts",
+      "startLine": 157,
+      "endLine": 197,
+      "lines": 41,
+      "description": "Build JSON handoff instructions for a status-scoped agent token."
+    },
+    {
+      "id": "src/routes/agent/handoff/[token]/+server.ts:statusMarkdown:199",
+      "name": "statusMarkdown",
+      "file": "src/routes/agent/handoff/[token]/+server.ts",
+      "startLine": 199,
+      "endLine": 299,
+      "lines": 101,
+      "description": "Build markdown handoff instructions for a status-scoped agent token."
+    },
+    {
+      "id": "src/routes/api/activity/+server.ts:GET:10",
+      "name": "GET",
+      "file": "src/routes/api/activity/+server.ts",
+      "startLine": 10,
+      "endLine": 42,
+      "lines": 33,
+      "description": "Return the signed-in user's recent activity notifications."
+    },
+    {
+      "id": "src/routes/api/agent/projects/+server.ts:GET:9",
+      "name": "GET",
+      "file": "src/routes/api/agent/projects/+server.ts",
+      "startLine": 9,
+      "endLine": 60,
+      "lines": 52,
+      "description": "List the token owner's projects and that agent's pending changes."
+    },
+    {
+      "id": "src/routes/api/agent/projects/+server.ts:POST:62",
+      "name": "POST",
+      "file": "src/routes/api/agent/projects/+server.ts",
+      "startLine": 62,
+      "endLine": 164,
+      "lines": 103,
+      "description": "Create a live project or stage a pending project create for an agent."
+    },
+    {
+      "id": "src/routes/api/agent/projects/[id]/+server.ts:PATCH:9",
+      "name": "PATCH",
+      "file": "src/routes/api/agent/projects/[id]/+server.ts",
+      "startLine": 9,
+      "endLine": 64,
+      "lines": 56,
+      "description": "Stage a pending update to a project owned by the agent token's user."
+    },
+    {
+      "id": "src/routes/api/agent/projects/[id]/cover/+server.ts:POST:6",
+      "name": "POST",
+      "file": "src/routes/api/agent/projects/[id]/cover/+server.ts",
+      "startLine": 6,
+      "endLine": 28,
+      "lines": 23,
+      "description": "Replace a project cover image for a projects-scoped agent."
+    },
+    {
+      "id": "src/routes/api/agent/projects/[id]/status/+server.ts:POST:8",
+      "name": "POST",
+      "file": "src/routes/api/agent/projects/[id]/status/+server.ts",
+      "startLine": 8,
+      "endLine": 69,
+      "lines": 62,
+      "description": "Stage a pending status update for a status-scoped agent."
+    },
+    {
+      "id": "src/routes/api/agent/projects/[id]/updates/+server.ts:POST:6",
+      "name": "POST",
+      "file": "src/routes/api/agent/projects/[id]/updates/+server.ts",
+      "startLine": 6,
+      "endLine": 49,
+      "lines": 44,
+      "description": "Post a live project update from an agent token."
+    },
+    {
+      "id": "src/routes/api/agent/tokens/+server.ts:tokenRow:12",
+      "name": "tokenRow",
+      "file": "src/routes/api/agent/tokens/+server.ts",
+      "startLine": 12,
+      "endLine": 21,
+      "lines": 10,
+      "description": "Shape a stored agent token for the list response without the secret."
+    },
+    {
+      "id": "src/routes/api/agent/tokens/+server.ts:GET:24",
+      "name": "GET",
+      "file": "src/routes/api/agent/tokens/+server.ts",
+      "startLine": 24,
+      "endLine": 32,
+      "lines": 9,
+      "description": "List the signed-in user's agent tokens."
+    },
+    {
+      "id": "src/routes/api/agent/tokens/+server.ts:POST:34",
+      "name": "POST",
+      "file": "src/routes/api/agent/tokens/+server.ts",
+      "startLine": 34,
+      "endLine": 72,
+      "lines": 39,
+      "description": "Mint an agent token and handoff URL after SSO and rate-limit checks."
+    },
+    {
+      "id": "src/routes/api/agent/tokens/+server.ts:DELETE:74",
+      "name": "DELETE",
+      "file": "src/routes/api/agent/tokens/+server.ts",
+      "startLine": 74,
+      "endLine": 105,
+      "lines": 32,
+      "description": "Revoke one agent token or every active token for the signed-in user."
+    },
+    {
+      "id": "src/routes/api/auth/native/+server.ts:POST:9",
+      "name": "POST",
+      "file": "src/routes/api/auth/native/+server.ts",
+      "startLine": 9,
+      "endLine": 27,
+      "lines": 19,
+      "description": "Verify a native ID token, find or create the user, and start a session."
+    },
+    {
+      "id": "src/routes/api/auth/password/+server.ts:POST:17",
+      "name": "POST",
+      "file": "src/routes/api/auth/password/+server.ts",
+      "startLine": 17,
+      "endLine": 60,
+      "lines": 44,
+      "description": "Log in or register with a username and password when that path is enabled."
+    },
+    {
+      "id": "src/routes/api/auth/password/+server.ts:startSession:62",
+      "name": "startSession",
+      "file": "src/routes/api/auth/password/+server.ts",
+      "startLine": 62,
+      "endLine": 66,
+      "lines": 5,
+      "description": "Mint a session token, store the session, and set the session cookie."
+    },
+    {
+      "id": "src/routes/api/auth/password/+server.ts:validateUsername:68",
+      "name": "validateUsername",
+      "file": "src/routes/api/auth/password/+server.ts",
+      "startLine": 68,
+      "endLine": 70,
+      "lines": 3,
+      "description": "Return whether a username is 3 to 31 characters of letters, numbers, underscore, or hyphen."
+    },
+    {
+      "id": "src/routes/api/auth/password/+server.ts:validatePassword:72",
+      "name": "validatePassword",
+      "file": "src/routes/api/auth/password/+server.ts",
+      "startLine": 72,
+      "endLine": 74,
+      "lines": 3,
+      "description": "Return whether a password is a string of 6 to 255 characters."
+    },
+    {
+      "id": "src/routes/api/auth/signout/+server.ts:POST:6",
+      "name": "POST",
+      "file": "src/routes/api/auth/signout/+server.ts",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": 5,
+      "description": "Invalidate the current session and clear the session cookie."
+    },
+    {
+      "id": "src/routes/api/blocks/+server.ts:GET:9",
+      "name": "GET",
+      "file": "src/routes/api/blocks/+server.ts",
+      "startLine": 9,
+      "endLine": 19,
+      "lines": 11,
+      "description": "List people the signed-in user has blocked."
+    },
+    {
+      "id": "src/routes/api/blocks/+server.ts:POST:21",
+      "name": "POST",
+      "file": "src/routes/api/blocks/+server.ts",
+      "startLine": 21,
+      "endLine": 30,
+      "lines": 10,
+      "description": "Block a person for the signed-in user."
+    },
+    {
+      "id": "src/routes/api/blocks/+server.ts:DELETE:32",
+      "name": "DELETE",
+      "file": "src/routes/api/blocks/+server.ts",
+      "startLine": 32,
+      "endLine": 37,
+      "lines": 6,
+      "description": "Unblock a person for the signed-in user."
+    },
+    {
+      "id": "src/routes/api/devices/+server.ts:POST:6",
+      "name": "POST",
+      "file": "src/routes/api/devices/+server.ts",
+      "startLine": 6,
+      "endLine": 15,
+      "lines": 10,
+      "description": "Store or refresh a native push device token for the signed-in user."
+    },
+    {
+      "id": "src/routes/api/feed/+server.ts:GET:6",
+      "name": "GET",
+      "file": "src/routes/api/feed/+server.ts",
+      "startLine": 6,
+      "endLine": 11,
+      "lines": 6,
+      "description": "Return the nearby feed for a latitude and longitude."
+    },
+    {
+      "id": "src/routes/api/follows/+server.ts:handle:5",
+      "name": "handle",
+      "file": "src/routes/api/follows/+server.ts",
+      "startLine": 5,
+      "endLine": 15,
+      "lines": 11,
+      "description": "Follow or unfollow a person or project for the signed-in user."
+    },
+    {
+      "id": "src/routes/api/follows/+server.ts:POST:16",
+      "name": "POST",
+      "file": "src/routes/api/follows/+server.ts",
+      "startLine": 16,
+      "endLine": 16,
+      "lines": 1,
+      "description": "Follow a person or project."
+    },
+    {
+      "id": "src/routes/api/follows/+server.ts:DELETE:17",
+      "name": "DELETE",
+      "file": "src/routes/api/follows/+server.ts",
+      "startLine": 17,
+      "endLine": 17,
+      "lines": 1,
+      "description": "Unfollow a person or project."
+    },
+    {
+      "id": "src/routes/api/home/+server.ts:GET:6",
+      "name": "GET",
+      "file": "src/routes/api/home/+server.ts",
+      "startLine": 6,
+      "endLine": 6,
+      "lines": 1,
+      "description": "Return the home screen payload."
+    },
+    {
+      "id": "src/routes/api/inbox/+server.ts:GET:8",
+      "name": "GET",
+      "file": "src/routes/api/inbox/+server.ts",
+      "startLine": 8,
+      "endLine": 14,
+      "lines": 7,
+      "description": "Return the signed-in user's chat list when chat is enabled."
+    },
+    {
+      "id": "src/routes/api/location/+server.ts:POST:8",
+      "name": "POST",
+      "file": "src/routes/api/location/+server.ts",
+      "startLine": 8,
+      "endLine": 25,
+      "lines": 18,
+      "description": "Save a precise location cookie after reverse-geocoding the city."
+    },
+    {
+      "id": "src/routes/api/me/+server.ts:loadMe:13",
+      "name": "loadMe",
+      "file": "src/routes/api/me/+server.ts",
+      "startLine": 13,
+      "endLine": 27,
+      "lines": 15,
+      "description": "Load the signed-in user's profile row."
+    },
+    {
+      "id": "src/routes/api/me/+server.ts:GET:30",
+      "name": "GET",
+      "file": "src/routes/api/me/+server.ts",
+      "startLine": 30,
+      "endLine": 35,
+      "lines": 6,
+      "description": "Return the signed-in user's profile."
+    },
+    {
+      "id": "src/routes/api/me/+server.ts:PATCH:38",
+      "name": "PATCH",
+      "file": "src/routes/api/me/+server.ts",
+      "startLine": 38,
+      "endLine": 62,
+      "lines": 25,
+      "description": "Update name, bio, and notification toggles for the signed-in user."
+    },
+    {
+      "id": "src/routes/api/me/+server.ts:DELETE:65",
+      "name": "DELETE",
+      "file": "src/routes/api/me/+server.ts",
+      "startLine": 65,
+      "endLine": 70,
+      "lines": 6,
+      "description": "Delete the signed-in account and clear the session cookie."
+    },
+    {
+      "id": "src/routes/api/nearby/+server.ts:GET:6",
+      "name": "GET",
+      "file": "src/routes/api/nearby/+server.ts",
+      "startLine": 6,
+      "endLine": 6,
+      "lines": 1,
+      "description": "Return the nearby tab payload."
+    },
+    {
+      "id": "src/routes/api/notifications/read/+server.ts:POST:7",
+      "name": "POST",
+      "file": "src/routes/api/notifications/read/+server.ts",
+      "startLine": 7,
+      "endLine": 11,
+      "lines": 5,
+      "description": "Mark the signed-in user's unread notifications as read."
+    },
+    {
+      "id": "src/routes/api/people/[id]/+server.ts:GET:8",
+      "name": "GET",
+      "file": "src/routes/api/people/[id]/+server.ts",
+      "startLine": 8,
+      "endLine": 15,
+      "lines": 8,
+      "description": "Return a living person's display name by id."
+    },
+    {
+      "id": "src/routes/api/places/+server.ts:GET:9",
+      "name": "GET",
+      "file": "src/routes/api/places/+server.ts",
+      "startLine": 9,
+      "endLine": 13,
+      "lines": 5,
+      "description": "Return nearby cafe picker rows."
+    },
+    {
+      "id": "src/routes/api/places/+server.ts:POST:15",
+      "name": "POST",
+      "file": "src/routes/api/places/+server.ts",
+      "startLine": 15,
+      "endLine": 22,
+      "lines": 8,
+      "description": "Create a cafe after SSO and rate-limit checks."
+    },
+    {
+      "id": "src/routes/api/places/[id]/+server.ts:GET:6",
+      "name": "GET",
+      "file": "src/routes/api/places/[id]/+server.ts",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": 5,
+      "description": "Return one cafe page payload."
+    },
+    {
+      "id": "src/routes/api/places/nearby/+server.ts:queryPlacesInBounds:30",
+      "name": "queryPlacesInBounds",
+      "file": "src/routes/api/places/nearby/+server.ts",
+      "startLine": 30,
+      "endLine": 43,
+      "lines": 14,
+      "description": "Load cafes inside a bounding box that have had a postup."
+    },
+    {
+      "id": "src/routes/api/places/nearby/+server.ts:queryPlacesNearby:46",
+      "name": "queryPlacesNearby",
+      "file": "src/routes/api/places/nearby/+server.ts",
+      "startLine": 46,
+      "endLine": 56,
+      "lines": 11,
+      "description": "Load cafes near a point by converting a mile radius into a bounding box."
+    },
+    {
+      "id": "src/routes/api/places/nearby/+server.ts:GET:58",
+      "name": "GET",
+      "file": "src/routes/api/places/nearby/+server.ts",
+      "startLine": 58,
+      "endLine": 126,
+      "lines": 69,
+      "description": "Return nearby cafes with open-hours status for the map."
+    },
+    {
+      "id": "src/routes/api/places/parking/+server.ts:POST:5",
+      "name": "POST",
+      "file": "src/routes/api/places/parking/+server.ts",
+      "startLine": 5,
+      "endLine": 10,
+      "lines": 6,
+      "description": "Return gone because parking scan is disabled."
+    },
+    {
+      "id": "src/routes/api/places/parking/+server.ts:GET:12",
+      "name": "GET",
+      "file": "src/routes/api/places/parking/+server.ts",
+      "startLine": 12,
+      "endLine": 17,
+      "lines": 6,
+      "description": "Return gone because parking scan is disabled."
+    },
+    {
+      "id": "src/routes/api/places/refresh/+server.ts:uniqueViolation:19",
+      "name": "uniqueViolation",
+      "file": "src/routes/api/places/refresh/+server.ts",
+      "startLine": 19,
+      "endLine": 30,
+      "lines": 12,
+      "description": "Return whether an error is a unique-constraint violation."
+    },
+    {
+      "id": "src/routes/api/places/refresh/+server.ts:fetchGooglePlaceId:33",
+      "name": "fetchGooglePlaceId",
+      "file": "src/routes/api/places/refresh/+server.ts",
+      "startLine": 33,
+      "endLine": 63,
+      "lines": 31,
+      "description": "Look up a Google place id by name near a point, requesting only the id field."
+    },
+    {
+      "id": "src/routes/api/places/refresh/+server.ts:GET:65",
+      "name": "GET",
+      "file": "src/routes/api/places/refresh/+server.ts",
+      "startLine": 65,
+      "endLine": 187,
+      "lines": 123,
+      "description": "Refresh one cafe from paid providers when allowed and return the latest row."
+    },
+    {
+      "id": "src/routes/api/places/refresh/+server.ts:log:98",
+      "name": "log",
+      "file": "src/routes/api/places/refresh/+server.ts",
+      "startLine": 98,
+      "endLine": 98,
+      "lines": 1,
+      "description": "Log that a paid cafe refresh was skipped."
+    },
+    {
+      "id": "src/routes/api/places/refresh/+server.ts:fetchMapbox:99",
+      "name": "fetchMapbox",
+      "file": "src/routes/api/places/refresh/+server.ts",
+      "startLine": 99,
+      "endLine": 133,
+      "lines": 35,
+      "description": "Fetch Mapbox cafe metadata near the stored cafe and update the row."
+    },
+    {
+      "id": "src/routes/api/places/refresh/+server.ts:fetchGoogle:134",
+      "name": "fetchGoogle",
+      "file": "src/routes/api/places/refresh/+server.ts",
+      "startLine": 134,
+      "endLine": 144,
+      "lines": 11,
+      "description": "Resolve and store a Google place id for the cafe."
+    },
+    {
+      "id": "src/routes/api/places/search/+server.ts:GET:12",
+      "name": "GET",
+      "file": "src/routes/api/places/search/+server.ts",
+      "startLine": 12,
+      "endLine": 23,
+      "lines": 12,
+      "description": "Search stored cafes by name or address near the device or visitor location."
+    },
+    {
+      "id": "src/routes/api/postups/+server.ts:GET:14",
+      "name": "GET",
+      "file": "src/routes/api/postups/+server.ts",
+      "startLine": 14,
+      "endLine": 48,
+      "lines": 35,
+      "description": "Return the signed-in poster's live postup and projects."
+    },
+    {
+      "id": "src/routes/api/postups/+server.ts:num:50",
+      "name": "num",
+      "file": "src/routes/api/postups/+server.ts",
+      "startLine": 50,
+      "endLine": 53,
+      "lines": 4,
+      "description": "Parse a finite number from a number or numeric string, otherwise null."
+    },
+    {
+      "id": "src/routes/api/postups/+server.ts:str:55",
+      "name": "str",
+      "file": "src/routes/api/postups/+server.ts",
+      "startLine": 55,
+      "endLine": 57,
+      "lines": 3,
+      "description": "Return a trimmed string, or empty when the value is not a string."
+    },
+    {
+      "id": "src/routes/api/postups/+server.ts:POST:60",
+      "name": "POST",
+      "file": "src/routes/api/postups/+server.ts",
+      "startLine": 60,
+      "endLine": 176,
+      "lines": 117,
+      "description": "Create a live postup after SSO, uniqueness, and location checks."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/+server.ts:GET:7",
+      "name": "GET",
+      "file": "src/routes/api/postups/[id]/+server.ts",
+      "startLine": 7,
+      "endLine": 14,
+      "lines": 8,
+      "description": "Return the postup page payload for the static shell."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/+server.ts:PATCH:17",
+      "name": "PATCH",
+      "file": "src/routes/api/postups/[id]/+server.ts",
+      "startLine": 17,
+      "endLine": 30,
+      "lines": 14,
+      "description": "Apply a host edit or end action to a postup."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/join/+server.ts:wrap:6",
+      "name": "wrap",
+      "file": "src/routes/api/postups/[id]/join/+server.ts",
+      "startLine": 6,
+      "endLine": 11,
+      "lines": 6,
+      "description": "Run a join handler and turn join errors into JSON status responses."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/join/+server.ts:POST:13",
+      "name": "POST",
+      "file": "src/routes/api/postups/[id]/join/+server.ts",
+      "startLine": 13,
+      "endLine": 20,
+      "lines": 8,
+      "description": "Join or ask to join a postup when join is enabled."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/join/+server.ts:DELETE:22",
+      "name": "DELETE",
+      "file": "src/routes/api/postups/[id]/join/+server.ts",
+      "startLine": 22,
+      "endLine": 28,
+      "lines": 7,
+      "description": "Leave a postup when join is enabled."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/messages/+server.ts:guard:8",
+      "name": "guard",
+      "file": "src/routes/api/postups/[id]/messages/+server.ts",
+      "startLine": 8,
+      "endLine": 17,
+      "lines": 10,
+      "description": "Require chat to be enabled and the user signed in, then map chat errors to JSON."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/messages/+server.ts:GET:20",
+      "name": "GET",
+      "file": "src/routes/api/postups/[id]/messages/+server.ts",
+      "startLine": 20,
+      "endLine": 31,
+      "lines": 12,
+      "description": "Return chat messages after an id for a member."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/messages/+server.ts:POST:33",
+      "name": "POST",
+      "file": "src/routes/api/postups/[id]/messages/+server.ts",
+      "startLine": 33,
+      "endLine": 66,
+      "lines": 34,
+      "description": "Send a chat message and notify the other members."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/photo/+server.ts:POST:10",
+      "name": "POST",
+      "file": "src/routes/api/postups/[id]/photo/+server.ts",
+      "startLine": 10,
+      "endLine": 30,
+      "lines": 21,
+      "description": "Let the poster upload a spot photo on a live postup."
+    },
+    {
+      "id": "src/routes/api/postups/[id]/requests/[rid]/+server.ts:PATCH:6",
+      "name": "PATCH",
+      "file": "src/routes/api/postups/[id]/requests/[rid]/+server.ts",
+      "startLine": 6,
+      "endLine": 17,
+      "lines": 12,
+      "description": "Approve, decline, or remove a join request."
+    },
+    {
+      "id": "src/routes/api/profiles/[username]/+server.ts:GET:9",
+      "name": "GET",
+      "file": "src/routes/api/profiles/[username]/+server.ts",
+      "startLine": 9,
+      "endLine": 29,
+      "lines": 21,
+      "description": "Return a public profile, hiding blocked people and adding owner request counts."
+    },
+    {
+      "id": "src/routes/api/projects/+server.ts:GET:12",
+      "name": "GET",
+      "file": "src/routes/api/projects/+server.ts",
+      "startLine": 12,
+      "endLine": 21,
+      "lines": 10,
+      "description": "Return the projects list near the visitor."
+    },
+    {
+      "id": "src/routes/api/projects/+server.ts:POST:23",
+      "name": "POST",
+      "file": "src/routes/api/projects/+server.ts",
+      "startLine": 23,
+      "endLine": 77,
+      "lines": 55,
+      "description": "Create a project for the signed-in owner, optionally with a cover image."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/+server.ts:GET:5",
+      "name": "GET",
+      "file": "src/routes/api/projects/[id]/+server.ts",
+      "startLine": 5,
+      "endLine": 11,
+      "lines": 7,
+      "description": "Return one project page payload."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/images/+server.ts:replaceNthPlaceholder:23",
+      "name": "replaceNthPlaceholder",
+      "file": "src/routes/api/projects/[id]/images/+server.ts",
+      "startLine": 23,
+      "endLine": 36,
+      "lines": 14,
+      "description": "Replace the nth markdown placeholder image with a real URL."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/images/+server.ts:POST:38",
+      "name": "POST",
+      "file": "src/routes/api/projects/[id]/images/+server.ts",
+      "startLine": 38,
+      "endLine": 108,
+      "lines": 71,
+      "description": "Upload an image into a project description placeholder."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/postup/+server.ts:loadProject:11",
+      "name": "loadProject",
+      "file": "src/routes/api/projects/[id]/postup/+server.ts",
+      "startLine": 11,
+      "endLine": 19,
+      "lines": 9,
+      "description": "Load a visible project by id, or null."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/postup/+server.ts:GET:21",
+      "name": "GET",
+      "file": "src/routes/api/projects/[id]/postup/+server.ts",
+      "startLine": 21,
+      "endLine": 26,
+      "lines": 6,
+      "description": "Return a project and nearby cafes for the attach form."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/postup/+server.ts:POST:29",
+      "name": "POST",
+      "file": "src/routes/api/projects/[id]/postup/+server.ts",
+      "startLine": 29,
+      "endLine": 85,
+      "lines": 57,
+      "description": "Create a postup tied to a project, recording earlier visits as already ended."
+    },
+    {
+      "id": "src/routes/api/projects/[id]/updates/+server.ts:POST:9",
+      "name": "POST",
+      "file": "src/routes/api/projects/[id]/updates/+server.ts",
+      "startLine": 9,
+      "endLine": 76,
+      "lines": 68,
+      "description": "Let the project owner post an update. Join trimmed notes with an optional markdown image, separated by a blank line."
+    },
+    {
+      "id": "src/routes/api/projects/agent/+server.ts:GET:6",
+      "name": "GET",
+      "file": "src/routes/api/projects/agent/+server.ts",
+      "startLine": 6,
+      "endLine": 8,
+      "lines": 3,
+      "description": "Return the agent review board."
+    },
+    {
+      "id": "src/routes/api/projects/changes/[id]/+server.ts:loadChange:7",
+      "name": "loadChange",
+      "file": "src/routes/api/projects/changes/[id]/+server.ts",
+      "startLine": 7,
+      "endLine": 13,
+      "lines": 7,
+      "description": "Load a pending change owned by the signed-in user."
+    },
+    {
+      "id": "src/routes/api/projects/changes/[id]/+server.ts:POST:15",
+      "name": "POST",
+      "file": "src/routes/api/projects/changes/[id]/+server.ts",
+      "startLine": 15,
+      "endLine": 149,
+      "lines": 135,
+      "description": "Accept or reject a staged agent change and apply it when accepted."
+    },
+    {
+      "id": "src/routes/api/reports/+server.ts:GET:9",
+      "name": "GET",
+      "file": "src/routes/api/reports/+server.ts",
+      "startLine": 9,
+      "endLine": 22,
+      "lines": 14,
+      "description": "Return open reports to an admin."
+    },
+    {
+      "id": "src/routes/api/reports/+server.ts:POST:24",
+      "name": "POST",
+      "file": "src/routes/api/reports/+server.ts",
+      "startLine": 24,
+      "endLine": 33,
+      "lines": 10,
+      "description": "File a report as the signed-in user."
+    },
+    {
+      "id": "src/routes/api/reports/[id]/+server.ts:POST:6",
+      "name": "POST",
+      "file": "src/routes/api/reports/[id]/+server.ts",
+      "startLine": 6,
+      "endLine": 16,
+      "lines": 11,
+      "description": "Hide or dismiss one report as an admin."
+    },
+    {
+      "id": "src/routes/api/session/+server.ts:GET:13",
+      "name": "GET",
+      "file": "src/routes/api/session/+server.ts",
+      "startLine": 13,
+      "endLine": 38,
+      "lines": 26,
+      "description": "Return the shell session: user, unread count, providers, password flag, and uploads."
+    },
+    {
+      "id": "src/routes/auth/[provider]/+server.ts:oauthCookie:7",
+      "name": "oauthCookie",
+      "file": "src/routes/auth/[provider]/+server.ts",
+      "startLine": 7,
+      "endLine": 9,
+      "lines": 3,
+      "description": "Build short-lived httpOnly cookie options for the OAuth handshake."
+    },
+    {
+      "id": "src/routes/auth/[provider]/+server.ts:GET:11",
+      "name": "GET",
+      "file": "src/routes/auth/[provider]/+server.ts",
+      "startLine": 11,
+      "endLine": 46,
+      "lines": 36,
+      "description": "Start Google, Apple, or mock sign-in and redirect to the provider."
+    },
+    {
+      "id": "src/routes/auth/[provider]/callback/+server.ts:finish:5",
+      "name": "finish",
+      "file": "src/routes/auth/[provider]/callback/+server.ts",
+      "startLine": 5,
+      "endLine": 14,
+      "lines": 10,
+      "description": "Find or create the user, claim anonymous posts, start a session, and redirect onward."
+    },
+    {
+      "id": "src/routes/auth/[provider]/callback/+server.ts:checkState:16",
+      "name": "checkState",
+      "file": "src/routes/auth/[provider]/callback/+server.ts",
+      "startLine": 16,
+      "endLine": 19,
+      "lines": 4,
+      "description": "Reject an OAuth callback whose state does not match the cookie."
+    },
+    {
+      "id": "src/routes/auth/[provider]/callback/+server.ts:GET:21",
+      "name": "GET",
+      "file": "src/routes/auth/[provider]/callback/+server.ts",
+      "startLine": 21,
+      "endLine": 43,
+      "lines": 23,
+      "description": "Finish Google or mock OAuth after validating state and the authorization code."
+    },
+    {
+      "id": "src/routes/auth/[provider]/callback/+server.ts:POST:46",
+      "name": "POST",
+      "file": "src/routes/auth/[provider]/callback/+server.ts",
+      "startLine": 46,
+      "endLine": 63,
+      "lines": 18,
+      "description": "Finish Apple OAuth from a form post, including the name sent on first sign-in."
+    },
+    {
+      "id": "src/routes/inbox/+page.svelte:when:12",
+      "name": "when",
+      "file": "src/routes/inbox/+page.svelte",
+      "startLine": 12,
+      "endLine": 16,
+      "lines": 5,
+      "description": "Show a clock time for recent chats, otherwise a weekday."
+    },
+    {
+      "id": "src/routes/inbox/+page.ts:load:9",
+      "name": "load",
+      "file": "src/routes/inbox/+page.ts",
+      "startLine": 9,
+      "endLine": 20,
+      "lines": 12,
+      "description": "Load the inbox chats for a signed-in user when chat is enabled."
+    },
+    {
+      "id": "src/routes/login/+page.svelte:submit:12",
+      "name": "submit",
+      "file": "src/routes/login/+page.svelte",
+      "startLine": 12,
+      "endLine": 31,
+      "lines": 20,
+      "description": "Submit username and password, then go to the next path."
+    },
+    {
+      "id": "src/routes/login/+page.svelte:native:33",
+      "name": "native",
+      "file": "src/routes/login/+page.svelte",
+      "startLine": 33,
+      "endLine": 60,
+      "lines": 28,
+      "description": "Try native Apple or Google sign-in, otherwise redirect to the web OAuth start."
+    },
+    {
+      "id": "src/routes/login/+page.ts:load:7",
+      "name": "load",
+      "file": "src/routes/login/+page.ts",
+      "startLine": 7,
+      "endLine": 13,
+      "lines": 7,
+      "description": "Load sign-in options, or redirect home when already signed in."
+    },
+    {
+      "id": "src/routes/me/+page.ts:load:12",
+      "name": "load",
+      "file": "src/routes/me/+page.ts",
+      "startLine": 12,
+      "endLine": 27,
+      "lines": 16,
+      "description": "Load the signed-in person's own profile page."
+    },
+    {
+      "id": "src/routes/nearby/+page.svelte:set:29",
+      "name": "set",
+      "file": "src/routes/nearby/+page.svelte",
+      "startLine": 29,
+      "endLine": 29,
+      "lines": 1,
+      "description": "Set an offline flag from whether the browser currently reports a network."
+    },
+    {
+      "id": "src/routes/nearby/+page.svelte:retry:38",
+      "name": "retry",
+      "file": "src/routes/nearby/+page.svelte",
+      "startLine": 38,
+      "endLine": 41,
+      "lines": 4,
+      "description": "Reload nearby data when the browser is back online."
+    },
+    {
+      "id": "src/routes/nearby/+page.ts:load:8",
+      "name": "load",
+      "file": "src/routes/nearby/+page.ts",
+      "startLine": 8,
+      "endLine": 19,
+      "lines": 12,
+      "description": "Load the nearby payload and fall back to a cached copy when offline."
+    },
+    {
+      "id": "src/routes/p/[id]/+page.svelte:join:13",
+      "name": "join",
+      "file": "src/routes/p/[id]/+page.svelte",
+      "startLine": 13,
+      "endLine": 21,
+      "lines": 9,
+      "description": "Ask a signed-out visitor to sign in before joining or asking to join."
+    },
+    {
+      "id": "src/routes/p/[id]/+page.svelte:follow:23",
+      "name": "follow",
+      "file": "src/routes/p/[id]/+page.svelte",
+      "startLine": 23,
+      "endLine": 37,
+      "lines": 15,
+      "description": "Ask a signed-out visitor to sign in, otherwise follow the postup host."
+    },
+    {
+      "id": "src/routes/p/[id]/+page.ts:load:14",
+      "name": "load",
+      "file": "src/routes/p/[id]/+page.ts",
+      "startLine": 14,
+      "endLine": 39,
+      "lines": 26,
+      "description": "Load a public invite page and optionally follow the host after sign-in."
+    },
+    {
+      "id": "src/routes/places/+page.svelte:miles:8",
+      "name": "miles",
+      "file": "src/routes/places/+page.svelte",
+      "startLine": 8,
+      "endLine": 11,
+      "lines": 4,
+      "description": "Format a distance as Here under 0.1 miles, one decimal under 10, otherwise a rounded mile count."
+    },
+    {
+      "id": "src/routes/places/+page.ts:load:6",
+      "name": "load",
+      "file": "src/routes/places/+page.ts",
+      "startLine": 6,
+      "endLine": 6,
+      "lines": 1,
+      "description": "Load nearby cafe picker rows."
+    },
+    {
+      "id": "src/routes/places/[id]/+page.svelte:milesTo:22",
+      "name": "milesTo",
+      "file": "src/routes/places/[id]/+page.svelte",
+      "startLine": 22,
+      "endLine": 26,
+      "lines": 5,
+      "description": "Return miles between two points using the spherical law of cosines and a 3959-mile Earth radius."
+    },
+    {
+      "id": "src/routes/places/[id]/+page.ts:load:6",
+      "name": "load",
+      "file": "src/routes/places/[id]/+page.ts",
+      "startLine": 6,
+      "endLine": 15,
+      "lines": 10,
+      "description": "Load one cafe page."
+    },
+    {
+      "id": "src/routes/places/add/+page.svelte:miles:16",
+      "name": "miles",
+      "file": "src/routes/places/add/+page.svelte",
+      "startLine": 16,
+      "endLine": 19,
+      "lines": 4,
+      "description": "Format a distance as Here under 0.1 miles, one decimal under 10, otherwise a rounded mile count."
+    },
+    {
+      "id": "src/routes/places/add/+page.svelte:applySearch:20",
+      "name": "applySearch",
+      "file": "src/routes/places/add/+page.svelte",
+      "startLine": 20,
+      "endLine": 27,
+      "lines": 8,
+      "description": "Write the cafe search query into the URL without scrolling."
+    },
+    {
+      "id": "src/routes/places/add/+page.svelte:onType:28",
+      "name": "onType",
+      "file": "src/routes/places/add/+page.svelte",
+      "startLine": 28,
+      "endLine": 33,
+      "lines": 6,
+      "description": "Debounce cafe search typing and then update the URL."
+    },
+    {
+      "id": "src/routes/places/add/+page.svelte:search:34",
+      "name": "search",
+      "file": "src/routes/places/add/+page.svelte",
+      "startLine": 34,
+      "endLine": 38,
+      "lines": 5,
+      "description": "Submit the cafe search immediately."
+    },
+    {
+      "id": "src/routes/places/add/+page.svelte:usePlace:39",
+      "name": "usePlace",
+      "file": "src/routes/places/add/+page.svelte",
+      "startLine": 39,
+      "endLine": 47,
+      "lines": 9,
+      "description": "Create a cafe from a search result and continue to the post screen."
+    },
+    {
+      "id": "src/routes/places/add/+page.ts:coord:5",
+      "name": "coord",
+      "file": "src/routes/places/add/+page.ts",
+      "startLine": 5,
+      "endLine": 8,
+      "lines": 4,
+      "description": "Parse a query-string coordinate, returning NaN when the value is missing or blank so zero is not invented."
+    },
+    {
+      "id": "src/routes/places/add/+page.ts:load:11",
+      "name": "load",
+      "file": "src/routes/places/add/+page.ts",
+      "startLine": 11,
+      "endLine": 25,
+      "lines": 15,
+      "description": "Load cafe picker rows plus any map-link prefill."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:focusSearch:71",
+      "name": "focusSearch",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 71,
+      "endLine": 73,
+      "lines": 3,
+      "description": "Focus the cafe search field when it mounts."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:scheduleSearch:83",
+      "name": "scheduleSearch",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 83,
+      "endLine": 103,
+      "lines": 21,
+      "description": "Debounce cafe search and attach miles from the current location."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:milesBetween:112",
+      "name": "milesBetween",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 112,
+      "endLine": 120,
+      "lines": 9,
+      "description": "Return miles between two latitude/longitude points using the haversine formula and a 3959-mile Earth radius."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:miLabel:121",
+      "name": "miLabel",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 121,
+      "endLine": 123,
+      "lines": 3,
+      "description": "Format a distance as Here under 0.1 miles, otherwise always one decimal mile."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:spotFrom:124",
+      "name": "spotFrom",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 124,
+      "endLine": 133,
+      "lines": 10,
+      "description": "Build a chosen cafe spot with a nearest or distance note."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:locate:134",
+      "name": "locate",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 134,
+      "endLine": 146,
+      "lines": 13,
+      "description": "Read a high-accuracy browser position or reject."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:saveDraft:147",
+      "name": "saveDraft",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 147,
+      "endLine": 150,
+      "lines": 4,
+      "description": "Save the in-progress post form to session storage."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:restoreDraft:151",
+      "name": "restoreDraft",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 151,
+      "endLine": 172,
+      "lines": 22,
+      "description": "Restore a saved post draft from session storage."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:choose:173",
+      "name": "choose",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 173,
+      "endLine": 180,
+      "lines": 8,
+      "description": "Select a cafe and return to the post form."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:saveEdit:271",
+      "name": "saveEdit",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 271,
+      "endLine": 294,
+      "lines": 24,
+      "description": "Save edits to a live postup and optional photo, then open the postup page."
+    },
+    {
+      "id": "src/routes/post/+page.svelte:submit:296",
+      "name": "submit",
+      "file": "src/routes/post/+page.svelte",
+      "startLine": 296,
+      "endLine": 368,
+      "lines": 73,
+      "description": "Validate the post form, require sign-in and proximity, then create or edit the postup."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:ago:57",
+      "name": "ago",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 57,
+      "endLine": 57,
+      "lines": 1,
+      "description": "Turn a timestamp into just now, minutes ago, or hours ago."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:openMap:66",
+      "name": "openMap",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 66,
+      "endLine": 69,
+      "lines": 4,
+      "description": "Close the sheet and open a maps URL in a new tab."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:run:71",
+      "name": "run",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 71,
+      "endLine": 85,
+      "lines": 15,
+      "description": "Run a postup action, show API errors, and reload the page on success."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:act:86",
+      "name": "act",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 86,
+      "endLine": 86,
+      "lines": 1,
+      "description": "Patch the current postup."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:join:87",
+      "name": "join",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 87,
+      "endLine": 87,
+      "lines": 1,
+      "description": "Join the current postup with an optional reason."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:leave:88",
+      "name": "leave",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 88,
+      "endLine": 90,
+      "lines": 3,
+      "description": "Leave the current postup and reload the page."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:decide:91",
+      "name": "decide",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 91,
+      "endLine": 91,
+      "lines": 1,
+      "description": "Approve, decline, or remove a join request on this postup."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:endNow:92",
+      "name": "endNow",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 92,
+      "endLine": 94,
+      "lines": 3,
+      "description": "End the current postup and go to the profile screen."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:onJoin:96",
+      "name": "onJoin",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 96,
+      "endLine": 104,
+      "lines": 9,
+      "description": "Ask a signed-out visitor to sign in, otherwise join or open the ask sheet."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:follow:105",
+      "name": "follow",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 105,
+      "endLine": 110,
+      "lines": 6,
+      "description": "Ask a signed-out visitor to sign in, otherwise follow or unfollow the host."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:block:111",
+      "name": "block",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 111,
+      "endLine": 124,
+      "lines": 14,
+      "description": "Ask a signed-out visitor to sign in, otherwise block the host and go home."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:uploadSpot:125",
+      "name": "uploadSpot",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 125,
+      "endLine": 132,
+      "lines": 8,
+      "description": "Upload a chosen spot photo for the current postup."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:share:134",
+      "name": "share",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 134,
+      "endLine": 134,
+      "lines": 1,
+      "description": "Close other sheets and open the share sheet."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:copy:136",
+      "name": "copy",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 136,
+      "endLine": 140,
+      "lines": 5,
+      "description": "Copy the postup share URL and briefly show that it was copied."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.svelte:setMode:141",
+      "name": "setMode",
+      "file": "src/routes/postups/[id]/+page.svelte",
+      "startLine": 141,
+      "endLine": 146,
+      "lines": 6,
+      "description": "Change the postup join mode between open and ask."
+    },
+    {
+      "id": "src/routes/postups/[id]/+page.ts:load:8",
+      "name": "load",
+      "file": "src/routes/postups/[id]/+page.ts",
+      "startLine": 8,
+      "endLine": 18,
+      "lines": 11,
+      "description": "Load a postup page payload."
+    },
+    {
+      "id": "src/routes/postups/[id]/chat/+page.svelte:lastId:30",
+      "name": "lastId",
+      "file": "src/routes/postups/[id]/chat/+page.svelte",
+      "startLine": 30,
+      "endLine": 30,
+      "lines": 1,
+      "description": "Return the id of the last loaded chat message, or zero."
+    },
+    {
+      "id": "src/routes/postups/[id]/chat/+page.svelte:poll:34",
+      "name": "poll",
+      "file": "src/routes/postups/[id]/chat/+page.svelte",
+      "startLine": 34,
+      "endLine": 47,
+      "lines": 14,
+      "description": "Fetch newer chat messages and scroll to the bottom."
+    },
+    {
+      "id": "src/routes/postups/[id]/chat/+page.svelte:send:48",
+      "name": "send",
+      "file": "src/routes/postups/[id]/chat/+page.svelte",
+      "startLine": 48,
+      "endLine": 60,
+      "lines": 13,
+      "description": "Send the typed chat message and poll for the new thread."
+    },
+    {
+      "id": "src/routes/postups/[id]/chat/+page.svelte:options:61",
+      "name": "options",
+      "file": "src/routes/postups/[id]/chat/+page.svelte",
+      "startLine": 61,
+      "endLine": 64,
+      "lines": 4,
+      "description": "Open the message options sheet for one chat message."
+    },
+    {
+      "id": "src/routes/postups/[id]/chat/+page.svelte:copyMsg:65",
+      "name": "copyMsg",
+      "file": "src/routes/postups/[id]/chat/+page.svelte",
+      "startLine": 65,
+      "endLine": 70,
+      "lines": 6,
+      "description": "Copy the selected chat message and briefly show that it was copied."
+    },
+    {
+      "id": "src/routes/postups/[id]/chat/+page.ts:load:9",
+      "name": "load",
+      "file": "src/routes/postups/[id]/chat/+page.ts",
+      "startLine": 9,
+      "endLine": 22,
+      "lines": 14,
+      "description": "Load a postup chat for a signed-in member when chat is enabled."
+    },
+    {
+      "id": "src/routes/privacy/+page.ts:load:4",
+      "name": "load",
+      "file": "src/routes/privacy/+page.ts",
+      "startLine": 4,
+      "endLine": 8,
+      "lines": 5,
+      "description": "Return static privacy page metadata."
+    },
+    {
+      "id": "src/routes/projects/+page.svelte:meta:17",
+      "name": "meta",
+      "file": "src/routes/projects/+page.svelte",
+      "startLine": 17,
+      "endLine": 19,
+      "lines": 3,
+      "description": "Join a project update's name, owner, day, and follower count."
+    },
+    {
+      "id": "src/routes/projects/+page.svelte:setTab:21",
+      "name": "setTab",
+      "file": "src/routes/projects/+page.svelte",
+      "startLine": 21,
+      "endLine": 30,
+      "lines": 10,
+      "description": "Switch the projects page between updates and browse."
+    },
+    {
+      "id": "src/routes/projects/+page.svelte:filterHref:32",
+      "name": "filterHref",
+      "file": "src/routes/projects/+page.svelte",
+      "startLine": 32,
+      "endLine": 36,
+      "lines": 5,
+      "description": "Build the browse URL for all, following, or mine."
+    },
+    {
+      "id": "src/routes/projects/+page.svelte:filterClick:38",
+      "name": "filterClick",
+      "file": "src/routes/projects/+page.svelte",
+      "startLine": 38,
+      "endLine": 43,
+      "lines": 6,
+      "description": "Ask a signed-out visitor to sign in before following or mine filters."
+    },
+    {
+      "id": "src/routes/projects/+page.ts:load:7",
+      "name": "load",
+      "file": "src/routes/projects/+page.ts",
+      "startLine": 7,
+      "endLine": 13,
+      "lines": 7,
+      "description": "Load the projects list, selected filter, and tab."
+    },
+    {
+      "id": "src/routes/projects/[id]/+page.svelte:toggleFollow:23",
+      "name": "toggleFollow",
+      "file": "src/routes/projects/[id]/+page.svelte",
+      "startLine": 23,
+      "endLine": 31,
+      "lines": 9,
+      "description": "Ask a signed-out visitor to sign in, otherwise follow or unfollow the project."
+    },
+    {
+      "id": "src/routes/projects/[id]/+page.ts:load:14",
+      "name": "load",
+      "file": "src/routes/projects/[id]/+page.ts",
+      "startLine": 14,
+      "endLine": 36,
+      "lines": 23,
+      "description": "Load a project page and optionally follow it after sign-in."
+    },
+    {
+      "id": "src/routes/projects/[id]/attach/+page.svelte:submit:21",
+      "name": "submit",
+      "file": "src/routes/projects/[id]/attach/+page.svelte",
+      "startLine": 21,
+      "endLine": 47,
+      "lines": 27,
+      "description": "Post up for a project at a chosen cafe, now or earlier."
+    },
+    {
+      "id": "src/routes/projects/[id]/attach/+page.ts:load:8",
+      "name": "load",
+      "file": "src/routes/projects/[id]/attach/+page.ts",
+      "startLine": 8,
+      "endLine": 18,
+      "lines": 11,
+      "description": "Load the attach form for a project."
+    },
+    {
+      "id": "src/routes/projects/[id]/update/+page.svelte:submit:16",
+      "name": "submit",
+      "file": "src/routes/projects/[id]/update/+page.svelte",
+      "startLine": 16,
+      "endLine": 38,
+      "lines": 23,
+      "description": "Post a project update with pitch, notes, and optional image."
+    },
+    {
+      "id": "src/routes/projects/[id]/update/+page.ts:load:8",
+      "name": "load",
+      "file": "src/routes/projects/[id]/update/+page.ts",
+      "startLine": 8,
+      "endLine": 23,
+      "lines": 16,
+      "description": "Load the update form for a project."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:parseDescription:42",
+      "name": "parseDescription",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 42,
+      "endLine": 64,
+      "lines": 23,
+      "description": "Split a project description into text, images, and upload placeholders."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:uploadPlaceholder:68",
+      "name": "uploadPlaceholder",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 68,
+      "endLine": 92,
+      "lines": 25,
+      "description": "Upload a file into one project description placeholder."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:handlePlaceholderFile:94",
+      "name": "handlePlaceholderFile",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 94,
+      "endLine": 103,
+      "lines": 10,
+      "description": "Read the chosen placeholder file and start the upload."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:toggleType:119",
+      "name": "toggleType",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 119,
+      "endLine": 125,
+      "lines": 7,
+      "description": "Add or remove a project type from the selected filter set."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:mintHandoff:127",
+      "name": "mintHandoff",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 127,
+      "endLine": 148,
+      "lines": 22,
+      "description": "Mint an agent token for a scope and store the handoff payload."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:copyHandoff:150",
+      "name": "copyHandoff",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 150,
+      "endLine": 159,
+      "lines": 10,
+      "description": "Copy the agent handoff URL and briefly show that it was copied."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:revokeHandoff:161",
+      "name": "revokeHandoff",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 161,
+      "endLine": 164,
+      "lines": 4,
+      "description": "Revoke agent tokens and clear the current handoff."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:reviewChange:166",
+      "name": "reviewChange",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 166,
+      "endLine": 183,
+      "lines": 18,
+      "description": "Accept or reject a pending agent change and reload."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:changeTitle:185",
+      "name": "changeTitle",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 185,
+      "endLine": 196,
+      "lines": 12,
+      "description": "Build a short title for a pending create, update, or status change."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.svelte:fmtScalar:198",
+      "name": "fmtScalar",
+      "file": "src/routes/projects/agent/+page.svelte",
+      "startLine": 198,
+      "endLine": 202,
+      "lines": 5,
+      "description": "Format a scalar change value for display, using a dash when empty."
+    },
+    {
+      "id": "src/routes/projects/agent/+page.ts:load:6",
+      "name": "load",
+      "file": "src/routes/projects/agent/+page.ts",
+      "startLine": 6,
+      "endLine": 19,
+      "lines": 14,
+      "description": "Load the agent review board and revive date fields."
+    },
+    {
+      "id": "src/routes/projects/new/+page.svelte:submit:18",
+      "name": "submit",
+      "file": "src/routes/projects/new/+page.svelte",
+      "startLine": 18,
+      "endLine": 44,
+      "lines": 27,
+      "description": "Create a project after sign-in and go to the project or back to post."
+    },
+    {
+      "id": "src/routes/projects/new/+page.ts:load:5",
+      "name": "load",
+      "file": "src/routes/projects/new/+page.ts",
+      "startLine": 5,
+      "endLine": 8,
+      "lines": 4,
+      "description": "Return whether the visitor is signed in for the new-project form."
+    },
+    {
+      "id": "src/routes/report/+page.svelte:send:31",
+      "name": "send",
+      "file": "src/routes/report/+page.svelte",
+      "startLine": 31,
+      "endLine": 45,
+      "lines": 15,
+      "description": "Submit a report after sign-in and show success or an error."
+    },
+    {
+      "id": "src/routes/report/+page.ts:load:11",
+      "name": "load",
+      "file": "src/routes/report/+page.ts",
+      "startLine": 11,
+      "endLine": 34,
+      "lines": 24,
+      "description": "Load the report form target, optional person name, and back path."
+    },
+    {
+      "id": "src/routes/s/[screen]/+page.ts:load:6",
+      "name": "load",
+      "file": "src/routes/s/[screen]/+page.ts",
+      "startLine": 6,
+      "endLine": 10,
+      "lines": 5,
+      "description": "Look up a placeholder model screen by id."
+    },
+    {
+      "id": "src/routes/settings/+page.svelte:setPref:30",
+      "name": "setPref",
+      "file": "src/routes/settings/+page.svelte",
+      "startLine": 30,
+      "endLine": 36,
+      "lines": 7,
+      "description": "Toggle a notification preference and save it."
+    },
+    {
+      "id": "src/routes/settings/+page.svelte:unblock:38",
+      "name": "unblock",
+      "file": "src/routes/settings/+page.svelte",
+      "startLine": 38,
+      "endLine": 41,
+      "lines": 4,
+      "description": "Unblock a person and reload settings."
+    },
+    {
+      "id": "src/routes/settings/+page.svelte:signOutNow:43",
+      "name": "signOutNow",
+      "file": "src/routes/settings/+page.svelte",
+      "startLine": 43,
+      "endLine": 46,
+      "lines": 4,
+      "description": "Sign out and go home."
+    },
+    {
+      "id": "src/routes/settings/+page.svelte:removeAccount:48",
+      "name": "removeAccount",
+      "file": "src/routes/settings/+page.svelte",
+      "startLine": 48,
+      "endLine": 54,
+      "lines": 7,
+      "description": "Delete the account and go home with a deleted flag."
+    },
+    {
+      "id": "src/routes/settings/+page.ts:load:11",
+      "name": "load",
+      "file": "src/routes/settings/+page.ts",
+      "startLine": 11,
+      "endLine": 26,
+      "lines": 16,
+      "description": "Load settings prefs and blocked people, or a signed-out shell."
+    },
+    {
+      "id": "src/routes/style/+page.svelte:pick:10",
+      "name": "pick",
+      "file": "src/routes/style/+page.svelte",
+      "startLine": 10,
+      "endLine": 10,
+      "lines": 1,
+      "description": "Save the chosen visual theme."
+    },
+    {
+      "id": "src/routes/terms/+page.ts:load:4",
+      "name": "load",
+      "file": "src/routes/terms/+page.ts",
+      "startLine": 4,
+      "endLine": 8,
+      "lines": 5,
+      "description": "Return static terms page metadata."
+    },
+    {
+      "id": "src/routes/u/[username]/+page.ts:load:8",
+      "name": "load",
+      "file": "src/routes/u/[username]/+page.ts",
+      "startLine": 8,
+      "endLine": 20,
+      "lines": 13,
+      "description": "Load a public profile page by username."
+    }
+  ]
+}

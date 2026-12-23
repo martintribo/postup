@@ -5,6 +5,9 @@ import { sql, and, eq, desc, gt, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { post, place, project, projectStatus, user, joinRequest } from '$lib/server/db/schema';
 import { firstImage, stripImages } from '$lib/server/projects-view';
+import { relTime } from '$lib/time';
+
+export { relTime };
 
 export type FeedItem =
 	| { kind: 'postup'; id: number; at: string; who: string; username: string | null; avatarUrl: string | null; activity: string; cafe: string; placeId: number | null; projectName: string | null; projectId: number | null; live: boolean; miles: number | null; photo: string | null; joined: string[] }
@@ -98,11 +101,3 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 	return { items: items.slice(0, limit), weekCount: posts.length };
 }
 
-export function relTime(iso: string, now = Date.now()): string {
-	const m = Math.round((now - new Date(iso).getTime()) / 60000);
-	if (m < 60) return `${Math.max(m, 1)}m ago`;
-	const h = Math.round(m / 60);
-	if (h < 24) return h < 6 ? `${h}h ago` : 'earlier today';
-	const d = Math.round(h / 24);
-	return d === 1 ? 'yesterday' : `${d} days ago`;
-}

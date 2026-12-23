@@ -1,13 +1,14 @@
 <script lang="ts">
 	/** "Continue with Apple / Google" sheet, shown at the moment someone acts (post, join, ask). */
 	import { resolve } from '$app/paths';
+	import { signInHref } from '$lib/signin.svelte';
 	let {
 		providers = [],
 		next = '/',
 		reason = 'Sign in to continue'
 	}: { providers?: string[]; next?: string; reason?: string } = $props();
 	const label: Record<string, string> = { apple: 'Continue with Apple', google: 'Continue with Google', mock: 'Continue (dev mock)' };
-	const href = (p: string) => `/auth/${p}?next=${encodeURIComponent(next)}`;
+	const href = (p: string) => signInHref(p, next);
 </script>
 
 {#if providers.length}

@@ -5,6 +5,7 @@
 	import type { Post } from '$lib/server/db/schema';
 	import PlaceDetailsCard from '$lib/components/PlaceDetailsCard.svelte';
 	import { googleMapsBrowserKey, loadGooglePlacesLibrary } from '$lib/google-maps';
+	import { computeEndsAt } from '$lib/time';
 
 	export interface NearbyPlace {
 		id?: number;
@@ -221,10 +222,6 @@
 		});
 	}
 
-	function getEndTime(startTime: Date, hours: number): Date {
-		return new Date(new Date(startTime).getTime() + hours * 60 * 60 * 1000);
-	}
-
 	function createUserLocationIcon(): L.DivIcon {
 		return L.divIcon({
 			className: 'custom-user-marker',
@@ -327,7 +324,7 @@
 				: L.marker([postItem.latitude, postItem.longitude], { icon: livePinIcon(postItem.name, perSpot.get(spot) ?? 1), zIndexOffset: 1000 })
 			).addTo(currentMap);
 
-			const endTime = getEndTime(postItem.startTime, postItem.hours);
+			const endTime = computeEndsAt(new Date(postItem.startTime), postItem.hours);
 			marker.bindPopup(`
 				<div style="min-width: 200px;">
 					<div style="font-weight: 600; margin-bottom: 4px;">${postItem.name}</div>

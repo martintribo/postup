@@ -10,6 +10,7 @@ import { hadPostup } from '$lib/server/place-history';
 import { isFollowing } from '$lib/server/profile';
 import { liveCondition } from '$lib/server/postups';
 import { dayLabel, firstImage, listProjectCards, stripImages } from '$lib/server/projects-view';
+import { postupEndsAt } from '$lib/time';
 
 type FeedRow = {
 	id: number;
@@ -136,7 +137,7 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 			(array_agg(distinct coalesce(u.display_name, u.username, po.name)) filter (where po.start_time > now() - interval '7 days'))[1:3] as who,
 			(select coalesce(pl.name, p2.location) from post p2 left join place pl on pl.id = p2.place_id where p2.project_id = ${id} and p2.start_time > now() - interval '7 days' group by 1 order by count(*) desc limit 1) as "weekCafe"
 		from post po left join "user" u on u.id = po.user_id where po.project_id = ${id}`);
-	const end = (r: (typeof live)[number]) => r.endsAt ?? new Date(r.startTime.getTime() + r.hours * 3600e3);
+	const end = (r: (typeof live)[number]) => postupEndsAt(r.endsAt, r.startTime, r.hours);
 	return {
 		project: {
 			id: p.id,

@@ -11,6 +11,7 @@
 	import UpdateRow from '$lib/components/ui/UpdateRow.svelte';
 	import { setLocation } from '$lib/api/client';
 	import { chooseHome } from '$lib/browse/choose';
+	import { haversineMiles as milesApart } from '$lib/geo';
 	import type { Post } from '$lib/server/db/schema';
 
 	let { data } = $props();
@@ -54,15 +55,6 @@
 		url.searchParams.set('mode', next);
 		url.searchParams.delete('view');
 		history.replaceState(history.state, '', `${url.pathname}${url.search}`);
-	}
-	function milesApart(aLat: number, aLng: number, bLat: number, bLng: number): number {
-		const R = 3959;
-		const dLat = ((bLat - aLat) * Math.PI) / 180;
-		const dLng = ((bLng - aLng) * Math.PI) / 180;
-		const la1 = (aLat * Math.PI) / 180;
-		const la2 = (bLat * Math.PI) / 180;
-		const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
-		return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 	}
 	onMount(() => {
 		// The map fetches nearby places once, on mount. A precise cookie can be another city.
