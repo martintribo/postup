@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Mockup feed_card (#quiet-feed / #quiet-feed-b): photo or tinted tile, who · when · distance, what, tags, joined, Post up here. */
 	import { resolve } from '$app/paths';
-	import type { FeedItem } from '$lib/server/feed';
+	import type { FeedItem } from '$lib/contracts';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
 	let { it }: { it: FeedItem & { when: string } } = $props();

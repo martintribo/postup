@@ -11,7 +11,6 @@
 	import UpdateRow from '$lib/components/ui/UpdateRow.svelte';
 	import { setLocation } from '$lib/api/client';
 	import { chooseHome } from '$lib/browse/choose';
-	import type { Post } from '$lib/server/db/schema';
 
 	let { data } = $props();
 	let mounted = $state(false);
@@ -154,7 +153,7 @@
 	<div class="home" data-testid="quiet-map">
 		<div class="map hmap">
 			{#if mounted && !locating}
-				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={[] as Post[]} chrome={false} showPlaces={false} />
+				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={[]} chrome={false} showPlaces={false} />
 			{/if}
 			<div class="mtop">
 				<a class="ib fl" href={resolve('/')} aria-label="Back"><Icon name="back" size={20} /></a>
@@ -172,7 +171,7 @@
 	<div class="home" data-testid="home-overlay-alt">
 		<div class="map hmap dim">
 			{#if mounted && !locating}
-				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins as unknown as Post[]} chrome={false} showPlaces={false} />
+				<Map latitude={home.location.latitude} longitude={home.location.longitude} city={home.location.city} country={home.location.country} posts={home.pins} chrome={false} showPlaces={false} />
 			{/if}
 		</div>
 		<section class="sheet-p livep">
@@ -257,7 +256,7 @@
 	<div class="home" data-testid="home">
 		<div class="map hmap">
 			{#if mounted && !locating}
-				<Map latitude={mapCenter.latitude} longitude={mapCenter.longitude} city={mapCenter.city} country={mapCenter.country} posts={home.pins as unknown as Post[]} chrome={false} />
+				<Map latitude={mapCenter.latitude} longitude={mapCenter.longitude} city={mapCenter.city} country={mapCenter.country} posts={home.pins} chrome={false} />
 			{/if}
 			<div class="mtop">
 				<span class="brand hbr"><Icon name="coffee" size={16} /> postup</span>

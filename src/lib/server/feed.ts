@@ -5,10 +5,9 @@ import { sql, and, eq, desc, gt, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { post, place, project, projectStatus, user, joinRequest } from '$lib/server/db/schema';
 import { firstImage, stripImages } from '$lib/server/projects-view';
+import type { FeedItem } from '$lib/contracts';
 
-export type FeedItem =
-	| { kind: 'postup'; id: number; at: string; who: string; username: string | null; avatarUrl: string | null; activity: string; cafe: string; placeId: number | null; projectName: string | null; projectId: number | null; live: boolean; miles: number | null; photo: string | null; joined: string[] }
-	| { kind: 'update'; id: number; at: string; projectId: number; projectName: string; pitch: string | null; title: string | null; body: string; who: string | null; username: string | null; avatarUrl: string | null; photo: string | null };
+export type { FeedItem };
 
 /** Recent nearby activity for the Nearby feed (shown when nobody nearby is live). */
 export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewerId?: string | null): Promise<{ items: FeedItem[]; weekCount: number }> {

@@ -3,8 +3,8 @@
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
-	import GCard from '$lib/components/ui/GCard.svelte';
-	import MapPanel from '$lib/components/ui/MapPanel.svelte';
+	import GCard from '$lib/components/GCard.svelte';
+	import MapPanel from '$lib/components/MapPanel.svelte';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import { clock } from '$lib/time';
 	import { positionIfAllowed } from '$lib/native';

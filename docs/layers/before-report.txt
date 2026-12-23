@@ -1,0 +1,83 @@
+PostUp package graph (before refactor, main)
+packages 30  files 229  edges 76
+cross-layer 75  same-layer 1  inversions 1  side 3  file-cycles 0  package-cycles 1
+
+Layer 7 — App shell
+  hooks              app    files= 1 in=0 out=2 blast=0 cone=4 -> foundation, server-auth
+  routes-api         app    files=44 in=0 out=13 blast=0 cone=19 -> contracts, db, foundation, server-agent, server-auth, server-content, server-location, server-media, server-people, server-platform, server-postups, server-safety, server-views
+  routes-auth        app    files= 2 in=0 out=2 blast=0 cone=5 -> server-auth, server-platform
+  routes-admin       app    files= 2 in=0 out=1 blast=0 cone=2 -> api-client
+  routes-agent       app    files= 1 in=0 out=1 blast=0 cone=3 -> server-auth
+  routes-pages       app    files=56 in=0 out=9 blast=0 cone=14 -> api-client, contracts, db, feature-ui, foundation, native, session-ui, theme, ui
+  stories            client files= 7 in=0 out=0 blast=0 cone=0 -> —
+Layer 6 — Composition
+  feature-ui         client files=18 in=3 out=8 blast=5 cone=12 -> api-client, contracts, db, foundation, maps-sdk, server-content, theme, ui
+  server-views       server files= 3 in=1 out=10 blast=1 cone=17 -> contracts, db, feature-ui, foundation, server-content, server-location, server-people, server-platform, server-postups, server-safety
+Layer 5 — Domain
+  server-agent       server files= 2 in=1 out=3 blast=1 cone=7 -> contracts, db, server-media
+  server-content     server files= 4 in=3 out=4 blast=5 cone=5 -> db, foundation, server-platform, server-safety
+  server-people      server files= 1 in=2 out=2 blast=2 cone=6 -> db, server-media
+  server-postups     server files= 7 in=2 out=4 blast=2 cone=7 -> db, foundation, server-media, server-safety
+Layer 4 — Capabilities & UI primitives
+  ui                 client files=20 in=2 out=2 blast=5 cone=12 -> feature-ui, maps-sdk
+  server-safety      server files= 3 in=4 out=3 blast=7 cone=3 -> db, deploy-guard, foundation
+  server-media       server files= 4 in=4 out=4 blast=5 cone=5 -> db, foundation, server-auth, server-platform
+  server-location    server files= 2 in=2 out=2 blast=2 cone=5 -> server-auth, server-platform
+Layer 3 — Runtime services
+  server-auth        server files= 8 in=6 out=2 blast=10 cone=2 -> db, deploy-guard
+  server-platform    server files=12 in=6 out=2 blast=12 cone=2 -> db, foundation
+  api-client         client files= 2 in=3 out=1 blast=6 cone=1 -> contracts
+  session-ui         client files= 2 in=1 out=0 blast=1 cone=0 -> —
+Layer 2 — Platform adapters
+  db                 server files= 5 in=12 out=0 blast=17 cone=0 -> —
+  deploy-guard       server files= 2 in=2 out=0 blast=16 cone=0 -> —
+  native             client files= 5 in=1 out=0 blast=1 cone=0 -> —
+  maps-sdk           client files= 1 in=2 out=0 blast=5 cone=0 -> —
+  theme              client files= 1 in=2 out=1 blast=5 cone=1 -> foundation
+Layer 1 — Shared contracts
+  contracts          shared files= 3 in=6 out=0 blast=8 cone=0 -> —
+Layer 0 — Foundations & vocabulary
+  foundation         shared files= 9 in=11 out=0 blast=16 cone=0 -> —
+  styles             shared files= 1 in=0 out=0 blast=0 cone=0 -> —
+  lib-index          shared files= 1 in=0 out=0 blast=0 cone=0 -> —
+
+Most depended upon (fan-in)
+  db 12
+  foundation 11
+  contracts 6
+  server-auth 6
+  server-platform 6
+  server-media 4
+  server-safety 4
+  api-client 3
+Widest blast radius
+  db 17
+  deploy-guard 16
+  foundation 16
+  server-platform 12
+  server-auth 10
+  contracts 8
+  server-safety 7
+  api-client 6
+Largest dependency cone
+  routes-api 19
+  server-views 17
+  routes-pages 14
+  feature-ui 12
+  ui 12
+  server-agent 7
+  server-postups 7
+  server-people 6
+
+VIOLATIONS
+  - Package cycle: feature-ui -> ui -> feature-ui
+  - Layer inversion: ui (L4) -> feature-ui (L6) via src/lib/components/ui/GCard.svelte -> src/lib/components/PlaceDetailsCard.svelte
+  - Side violation: feature-ui (client) -> db (server) via src/lib/components/Map.svelte -> src/lib/server/db/schema.ts
+  - Side violation: feature-ui (client) -> server-content (server) via src/lib/components/NearbyFeed.svelte -> src/lib/server/feed.ts
+  - Side violation: server-views (server) -> feature-ui (client) via src/lib/server/project-page.ts -> src/lib/components/projects/rank.ts
+
+Notes from the file-level scan that the package grouping also hides:
+  - src/routes/+page.svelte imports type Post from $lib/server/db/schema
+  - src/lib/components/feed/FeedCard.svelte imports type FeedItem from $lib/server/feed
+  - src/lib/components/ui/MapPanel.svelte dynamically imports $lib/components/Map.svelte
+  - src/lib/server is a flat grab-bag of 48 files; src/lib/components mixes primitives and feature screens

@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import L from 'leaflet';
 	import 'leaflet/dist/leaflet.css';
-	import type { Post } from '$lib/server/db/schema';
+	import type { MapPin } from '$lib/contracts';
 	import PlaceDetailsCard from '$lib/components/PlaceDetailsCard.svelte';
 	import { googleMapsBrowserKey, loadGooglePlacesLibrary } from '$lib/google-maps';
 
@@ -29,7 +29,7 @@
 		longitude: number;
 		city?: string;
 		country?: string;
-		posts?: Post[];
+		posts?: MapPin[];
 		showPlaces?: boolean;
 		/** false = bare map (no search, filters or places panel), for the home live-now layout. */
 		chrome?: boolean;
@@ -215,13 +215,13 @@
 		);
 	}
 
-	function formatDate(date: Date): string {
+	function formatDate(date: Date | string): string {
 		return new Date(date).toLocaleString(undefined, {
 			month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
 		});
 	}
 
-	function getEndTime(startTime: Date, hours: number): Date {
+	function getEndTime(startTime: Date | string, hours: number): Date {
 		return new Date(new Date(startTime).getTime() + hours * 60 * 60 * 1000);
 	}
 
@@ -321,7 +321,7 @@
 			if (drawn.has(spot)) return;
 			drawn.add(spot);
 			// Ask-to-join with hidden cafe: show an area, not a pin (D2).
-			const hidden = (postItem as Post & { cafeHidden?: boolean }).cafeHidden;
+			const hidden = postItem.cafeHidden;
 			const marker = (hidden
 				? L.circle([postItem.latitude, postItem.longitude], { radius: 700, color: '#1f7a4d', weight: 1, fillOpacity: 0.15, className: 'pu-area-marker' })
 				: L.marker([postItem.latitude, postItem.longitude], { icon: livePinIcon(postItem.name, perSpot.get(spot) ?? 1), zIndexOffset: 1000 })

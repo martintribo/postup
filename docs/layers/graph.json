@@ -1,0 +1,1669 @@
+{
+  "generatedAt": "2026-12-23T03:06:06.228Z",
+  "fileCount": 229,
+  "packageCount": 31,
+  "edgeCount": 72,
+  "crossLayerEdges": 72,
+  "sameLayerEdges": 0,
+  "fileCycles": 0,
+  "packageCycles": 0,
+  "inversions": 0,
+  "sideViolations": 0,
+  "unassigned": [],
+  "violations": [],
+  "metrics": [
+    {
+      "id": "hooks",
+      "layer": 7,
+      "side": "server",
+      "files": 1,
+      "fanIn": 0,
+      "fanOut": 2,
+      "blast": 0,
+      "cone": 4,
+      "deps": [
+        "foundation",
+        "server-auth"
+      ]
+    },
+    {
+      "id": "routes-api",
+      "layer": 7,
+      "side": "server",
+      "files": 44,
+      "fanIn": 0,
+      "fanOut": 13,
+      "blast": 0,
+      "cone": 15,
+      "deps": [
+        "contracts",
+        "db",
+        "foundation",
+        "server-agent",
+        "server-auth",
+        "server-content",
+        "server-location",
+        "server-media",
+        "server-people",
+        "server-platform",
+        "server-postups",
+        "server-safety",
+        "server-views"
+      ]
+    },
+    {
+      "id": "routes-auth",
+      "layer": 7,
+      "side": "server",
+      "files": 2,
+      "fanIn": 0,
+      "fanOut": 2,
+      "blast": 0,
+      "cone": 5,
+      "deps": [
+        "server-auth",
+        "server-platform"
+      ]
+    },
+    {
+      "id": "routes-admin",
+      "layer": 7,
+      "side": "client",
+      "files": 2,
+      "fanIn": 0,
+      "fanOut": 1,
+      "blast": 0,
+      "cone": 2,
+      "deps": [
+        "api-client"
+      ]
+    },
+    {
+      "id": "routes-agent",
+      "layer": 7,
+      "side": "server",
+      "files": 1,
+      "fanIn": 0,
+      "fanOut": 1,
+      "blast": 0,
+      "cone": 3,
+      "deps": [
+        "server-auth"
+      ]
+    },
+    {
+      "id": "routes-pages",
+      "layer": 7,
+      "side": "client",
+      "files": 56,
+      "fanIn": 0,
+      "fanOut": 8,
+      "blast": 0,
+      "cone": 9,
+      "deps": [
+        "api-client",
+        "contracts",
+        "feature-ui",
+        "foundation",
+        "native",
+        "session-ui",
+        "theme",
+        "ui"
+      ]
+    },
+    {
+      "id": "stories",
+      "layer": 7,
+      "side": "client",
+      "files": 7,
+      "fanIn": 0,
+      "fanOut": 0,
+      "blast": 0,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "feature-ui",
+      "layer": 6,
+      "side": "client",
+      "files": 18,
+      "fanIn": 1,
+      "fanOut": 6,
+      "blast": 1,
+      "cone": 6,
+      "deps": [
+        "api-client",
+        "contracts",
+        "foundation",
+        "maps-sdk",
+        "theme",
+        "ui"
+      ]
+    },
+    {
+      "id": "ui",
+      "layer": 4,
+      "side": "client",
+      "files": 18,
+      "fanIn": 2,
+      "fanOut": 0,
+      "blast": 2,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "server-views",
+      "layer": 6,
+      "side": "server",
+      "files": 3,
+      "fanIn": 1,
+      "fanOut": 10,
+      "blast": 1,
+      "cone": 13,
+      "deps": [
+        "contracts",
+        "db",
+        "foundation",
+        "projects-rank",
+        "server-content",
+        "server-location",
+        "server-people",
+        "server-platform",
+        "server-postups",
+        "server-safety"
+      ]
+    },
+    {
+      "id": "server-agent",
+      "layer": 5,
+      "side": "server",
+      "files": 2,
+      "fanIn": 1,
+      "fanOut": 3,
+      "blast": 1,
+      "cone": 7,
+      "deps": [
+        "contracts",
+        "db",
+        "server-media"
+      ]
+    },
+    {
+      "id": "server-content",
+      "layer": 5,
+      "side": "server",
+      "files": 4,
+      "fanIn": 2,
+      "fanOut": 5,
+      "blast": 2,
+      "cone": 6,
+      "deps": [
+        "contracts",
+        "db",
+        "foundation",
+        "server-platform",
+        "server-safety"
+      ]
+    },
+    {
+      "id": "server-people",
+      "layer": 5,
+      "side": "server",
+      "files": 1,
+      "fanIn": 2,
+      "fanOut": 2,
+      "blast": 2,
+      "cone": 6,
+      "deps": [
+        "db",
+        "server-media"
+      ]
+    },
+    {
+      "id": "server-postups",
+      "layer": 5,
+      "side": "server",
+      "files": 7,
+      "fanIn": 2,
+      "fanOut": 4,
+      "blast": 2,
+      "cone": 7,
+      "deps": [
+        "db",
+        "foundation",
+        "server-media",
+        "server-safety"
+      ]
+    },
+    {
+      "id": "server-safety",
+      "layer": 4,
+      "side": "server",
+      "files": 3,
+      "fanIn": 4,
+      "fanOut": 3,
+      "blast": 4,
+      "cone": 3,
+      "deps": [
+        "db",
+        "deploy-guard",
+        "foundation"
+      ]
+    },
+    {
+      "id": "server-media",
+      "layer": 4,
+      "side": "server",
+      "files": 4,
+      "fanIn": 4,
+      "fanOut": 4,
+      "blast": 5,
+      "cone": 5,
+      "deps": [
+        "db",
+        "foundation",
+        "server-auth",
+        "server-platform"
+      ]
+    },
+    {
+      "id": "server-location",
+      "layer": 4,
+      "side": "server",
+      "files": 2,
+      "fanIn": 2,
+      "fanOut": 2,
+      "blast": 2,
+      "cone": 5,
+      "deps": [
+        "server-auth",
+        "server-platform"
+      ]
+    },
+    {
+      "id": "server-auth",
+      "layer": 3,
+      "side": "server",
+      "files": 8,
+      "fanIn": 6,
+      "fanOut": 2,
+      "blast": 10,
+      "cone": 2,
+      "deps": [
+        "db",
+        "deploy-guard"
+      ]
+    },
+    {
+      "id": "server-platform",
+      "layer": 3,
+      "side": "server",
+      "files": 12,
+      "fanIn": 6,
+      "fanOut": 2,
+      "blast": 9,
+      "cone": 2,
+      "deps": [
+        "db",
+        "foundation"
+      ]
+    },
+    {
+      "id": "db",
+      "layer": 2,
+      "side": "server",
+      "files": 5,
+      "fanIn": 10,
+      "fanOut": 0,
+      "blast": 14,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "deploy-guard",
+      "layer": 2,
+      "side": "server",
+      "files": 2,
+      "fanIn": 2,
+      "fanOut": 0,
+      "blast": 13,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "api-client",
+      "layer": 3,
+      "side": "client",
+      "files": 2,
+      "fanIn": 3,
+      "fanOut": 1,
+      "blast": 3,
+      "cone": 1,
+      "deps": [
+        "contracts"
+      ]
+    },
+    {
+      "id": "session-ui",
+      "layer": 3,
+      "side": "client",
+      "files": 2,
+      "fanIn": 1,
+      "fanOut": 0,
+      "blast": 1,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "native",
+      "layer": 2,
+      "side": "client",
+      "files": 5,
+      "fanIn": 1,
+      "fanOut": 0,
+      "blast": 1,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "maps-sdk",
+      "layer": 2,
+      "side": "client",
+      "files": 1,
+      "fanIn": 1,
+      "fanOut": 0,
+      "blast": 2,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "theme",
+      "layer": 2,
+      "side": "client",
+      "files": 1,
+      "fanIn": 2,
+      "fanOut": 1,
+      "blast": 2,
+      "cone": 1,
+      "deps": [
+        "foundation"
+      ]
+    },
+    {
+      "id": "contracts",
+      "layer": 1,
+      "side": "shared",
+      "files": 3,
+      "fanIn": 7,
+      "fanOut": 0,
+      "blast": 8,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "projects-rank",
+      "layer": 1,
+      "side": "shared",
+      "files": 2,
+      "fanIn": 1,
+      "fanOut": 0,
+      "blast": 2,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "foundation",
+      "layer": 0,
+      "side": "shared",
+      "files": 9,
+      "fanIn": 11,
+      "fanOut": 0,
+      "blast": 15,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "styles",
+      "layer": 0,
+      "side": "shared",
+      "files": 1,
+      "fanIn": 0,
+      "fanOut": 0,
+      "blast": 0,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "lib-index",
+      "layer": 0,
+      "side": "shared",
+      "files": 1,
+      "fanIn": 0,
+      "fanOut": 0,
+      "blast": 0,
+      "cone": 0,
+      "deps": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "hooks",
+      "to": "server-auth",
+      "files": [
+        "src/hooks.server.ts -> src/lib/server/auth.ts"
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "foundation",
+      "files": [
+        "src/hooks.server.ts -> src/lib/flags.ts"
+      ]
+    },
+    {
+      "from": "api-client",
+      "to": "contracts",
+      "files": [
+        "src/lib/api/client.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "feature-ui",
+      "to": "ui",
+      "files": [
+        "src/lib/components/GCard.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/lib/components/feed/FeedCard.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/lib/components/feed/FeedCard.svelte -> src/lib/components/ui/Av.svelte",
+        "src/lib/components/feed/NearbySkeleton.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/lib/components/inbox/ProfileScreen.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/lib/components/inbox/ProfileScreen.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/lib/components/inbox/ProfileScreen.svelte -> src/lib/components/ui/Av.svelte",
+        "src/lib/components/sheets/ShareSheet.svelte -> src/lib/components/ui/Icon.svelte"
+      ]
+    },
+    {
+      "from": "feature-ui",
+      "to": "maps-sdk",
+      "files": [
+        "src/lib/components/GCard.svelte -> src/lib/google-maps.ts",
+        "src/lib/components/GooglePlaceSearch.svelte -> src/lib/google-maps.ts",
+        "src/lib/components/Map.svelte -> src/lib/google-maps.ts"
+      ]
+    },
+    {
+      "from": "feature-ui",
+      "to": "contracts",
+      "files": [
+        "src/lib/components/Map.svelte -> src/lib/contracts/index.ts",
+        "src/lib/components/NearbyFeed.svelte -> src/lib/contracts/index.ts",
+        "src/lib/components/feed/FeedCard.svelte -> src/lib/contracts/index.ts",
+        "src/lib/components/inbox/ProfileScreen.svelte -> src/lib/contracts/index.ts",
+        "src/lib/components/profile/invite-view.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "feature-ui",
+      "to": "foundation",
+      "files": [
+        "src/lib/components/StyleSwitcher.svelte -> src/lib/config.ts",
+        "src/lib/components/inbox/ProfileScreen.svelte -> src/lib/time.ts"
+      ]
+    },
+    {
+      "from": "feature-ui",
+      "to": "theme",
+      "files": [
+        "src/lib/components/StyleSwitcher.svelte -> src/lib/theme.ts"
+      ]
+    },
+    {
+      "from": "feature-ui",
+      "to": "api-client",
+      "files": [
+        "src/lib/components/inbox/ProfileScreen.svelte -> src/lib/api/client.ts",
+        "src/lib/components/sheets/BlockSheet.svelte -> src/lib/api/client.ts"
+      ]
+    },
+    {
+      "from": "server-agent",
+      "to": "contracts",
+      "files": [
+        "src/lib/server/agent-live.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "server-agent",
+      "to": "db",
+      "files": [
+        "src/lib/server/agent-live.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/agent-live.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-agent",
+      "to": "server-media",
+      "files": [
+        "src/lib/server/agent-live.ts -> src/lib/server/uploads.ts",
+        "src/lib/server/agent-live.ts -> src/lib/server/uploads.ts"
+      ]
+    },
+    {
+      "from": "server-auth",
+      "to": "db",
+      "files": [
+        "src/lib/server/auth.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/auth.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/oauth.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/oauth.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "foundation",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/config.ts",
+        "src/lib/server/postup-page.ts -> src/lib/config.ts",
+        "src/lib/server/postup-page.ts -> src/lib/flags.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "db",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/browse-view.ts -> src/lib/server/db/rows.ts",
+        "src/lib/server/browse-view.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/db/rows.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "server-content",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/server/feed.ts",
+        "src/lib/server/browse-view.ts -> src/lib/server/projects-view.ts",
+        "src/lib/server/browse-view.ts -> src/lib/server/place-history.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/place-history.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/projects-view.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "server-location",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/server/location.ts",
+        "src/lib/server/postup-page.ts -> src/lib/server/location.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/location.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "server-postups",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/server/postups.ts",
+        "src/lib/server/postup-page.ts -> src/lib/server/join.ts",
+        "src/lib/server/postup-page.ts -> src/lib/server/postup-manage.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/postups.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "server-safety",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/server/privacy.ts",
+        "src/lib/server/browse-view.ts -> src/lib/server/safety.ts",
+        "src/lib/server/postup-page.ts -> src/lib/server/safety.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "server-platform",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/server/recent.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "contracts",
+      "files": [
+        "src/lib/server/browse-view.ts -> src/lib/contracts/index.ts",
+        "src/lib/server/postup-page.ts -> src/lib/contracts/index.ts",
+        "src/lib/server/project-page.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "server-postups",
+      "to": "db",
+      "files": [
+        "src/lib/server/chat.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/chat.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/join.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/join.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/postup-manage.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/postup-manage.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/postups.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/postups.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-postups",
+      "to": "foundation",
+      "files": [
+        "src/lib/server/chat.ts -> src/lib/config.ts"
+      ]
+    },
+    {
+      "from": "server-postups",
+      "to": "server-safety",
+      "files": [
+        "src/lib/server/chat.ts -> src/lib/server/safety.ts",
+        "src/lib/server/join.ts -> src/lib/server/safety.ts"
+      ]
+    },
+    {
+      "from": "server-content",
+      "to": "foundation",
+      "files": [
+        "src/lib/server/feed.ts -> src/lib/config.ts"
+      ]
+    },
+    {
+      "from": "server-content",
+      "to": "server-safety",
+      "files": [
+        "src/lib/server/feed.ts -> src/lib/server/safety.ts"
+      ]
+    },
+    {
+      "from": "server-content",
+      "to": "server-platform",
+      "files": [
+        "src/lib/server/feed.ts -> src/lib/server/recent.ts"
+      ]
+    },
+    {
+      "from": "server-content",
+      "to": "db",
+      "files": [
+        "src/lib/server/feed.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/feed.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/place-history.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/projects-view.ts -> src/lib/server/db/rows.ts"
+      ]
+    },
+    {
+      "from": "server-content",
+      "to": "contracts",
+      "files": [
+        "src/lib/server/feed.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "server-platform",
+      "to": "foundation",
+      "files": [
+        "src/lib/server/guess-location.ts -> src/lib/config.ts"
+      ]
+    },
+    {
+      "from": "server-postups",
+      "to": "server-media",
+      "files": [
+        "src/lib/server/join.ts -> src/lib/server/notify.ts"
+      ]
+    },
+    {
+      "from": "server-location",
+      "to": "server-platform",
+      "files": [
+        "src/lib/server/location.spec.ts -> src/lib/server/guess-location.ts",
+        "src/lib/server/location.ts -> src/lib/server/guess-location.ts",
+        "src/lib/server/location.ts -> src/lib/server/mapbox.ts",
+        "src/lib/server/location.ts -> src/lib/server/geocode.ts",
+        "src/lib/server/location.ts -> src/lib/server/paid-db.ts",
+        "src/lib/server/location.ts -> src/lib/server/paid.ts"
+      ]
+    },
+    {
+      "from": "server-location",
+      "to": "server-auth",
+      "files": [
+        "src/lib/server/location.ts -> src/lib/server/auth.ts"
+      ]
+    },
+    {
+      "from": "server-media",
+      "to": "db",
+      "files": [
+        "src/lib/server/notify.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/notify.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/push.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/push.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-media",
+      "to": "foundation",
+      "files": [
+        "src/lib/server/notify.ts -> src/lib/flags.ts"
+      ]
+    },
+    {
+      "from": "server-auth",
+      "to": "deploy-guard",
+      "files": [
+        "src/lib/server/oauth.ts -> src/lib/server/deploy-guard.ts",
+        "src/lib/server/password-auth.ts -> src/lib/server/deploy-guard.ts"
+      ]
+    },
+    {
+      "from": "server-platform",
+      "to": "db",
+      "files": [
+        "src/lib/server/paid-db.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/paid-db.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/rate-limit.ts -> src/lib/server/db/rows.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "server-people",
+      "files": [
+        "src/lib/server/postup-page.ts -> src/lib/server/profile.ts",
+        "src/lib/server/project-page.ts -> src/lib/server/profile.ts"
+      ]
+    },
+    {
+      "from": "server-safety",
+      "to": "db",
+      "files": [
+        "src/lib/server/privacy.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/privacy.ts -> src/lib/server/db/schema.ts",
+        "src/lib/server/safety.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/safety.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-safety",
+      "to": "foundation",
+      "files": [
+        "src/lib/server/privacy.ts -> src/lib/config.ts"
+      ]
+    },
+    {
+      "from": "server-people",
+      "to": "db",
+      "files": [
+        "src/lib/server/profile.ts -> src/lib/server/db/index.ts",
+        "src/lib/server/profile.ts -> src/lib/server/db/atomic.ts",
+        "src/lib/server/profile.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "server-people",
+      "to": "server-media",
+      "files": [
+        "src/lib/server/profile.ts -> src/lib/server/notify.ts"
+      ]
+    },
+    {
+      "from": "server-views",
+      "to": "projects-rank",
+      "files": [
+        "src/lib/server/project-page.ts -> src/lib/projects/rank.ts"
+      ]
+    },
+    {
+      "from": "server-media",
+      "to": "server-platform",
+      "files": [
+        "src/lib/server/push.ts -> src/lib/server/rate-limit.ts",
+        "src/lib/server/uploads.ts -> src/lib/server/rate-limit.ts"
+      ]
+    },
+    {
+      "from": "server-safety",
+      "to": "deploy-guard",
+      "files": [
+        "src/lib/server/safety.ts -> src/lib/server/deploy-guard.ts"
+      ]
+    },
+    {
+      "from": "server-media",
+      "to": "server-auth",
+      "files": [
+        "src/lib/server/uploads.ts -> src/lib/server/oauth.ts"
+      ]
+    },
+    {
+      "from": "theme",
+      "to": "foundation",
+      "files": [
+        "src/lib/theme.ts -> src/lib/config.ts"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "feature-ui",
+      "files": [
+        "src/routes/+layout.svelte -> src/lib/components/feed/NearbySkeleton.svelte",
+        "src/routes/+layout.svelte -> src/lib/components/StyleSwitcher.svelte",
+        "src/routes/+layout.svelte -> src/lib/components/OfflineBanner.svelte",
+        "src/routes/+page.svelte -> src/lib/components/Map.svelte",
+        "src/routes/login/+page.svelte -> src/lib/components/auth/SignInSheet.svelte",
+        "src/routes/me/+page.svelte -> src/lib/components/inbox/ProfileScreen.svelte",
+        "src/routes/nearby/+page.svelte -> src/lib/components/feed/FeedCard.svelte",
+        "src/routes/p/[id]/+page.ts -> src/lib/components/profile/invite-view.ts",
+        "src/routes/places/[id]/+page.svelte -> src/lib/components/GCard.svelte",
+        "src/routes/places/[id]/+page.svelte -> src/lib/components/MapPanel.svelte",
+        "src/routes/places/[id]/+page.svelte -> src/lib/components/sheets/ShareSheet.svelte",
+        "src/routes/places/add/+page.svelte -> src/lib/components/GooglePlaceSearch.svelte",
+        "src/routes/post/+page.svelte -> src/lib/components/GooglePlaceSearch.svelte",
+        "src/routes/post/+page.svelte -> src/lib/components/post-host/nav.ts",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/MapPanel.svelte",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/sheets/ShareSheet.svelte",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/components/sheets/Sheet.svelte",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/components/sheets/BlockSheet.svelte",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/components/sheets/ShareSheet.svelte",
+        "src/routes/projects/[id]/+page.svelte -> src/lib/components/sheets/ShareSheet.svelte",
+        "src/routes/report/+page.svelte -> src/lib/components/sheets/BlockSheet.svelte",
+        "src/routes/settings/+page.svelte -> src/lib/components/sheets/Sheet.svelte",
+        "src/routes/style/+page.svelte -> src/lib/components/NearbyFeed.svelte",
+        "src/routes/u/[username]/+page.svelte -> src/lib/components/inbox/ProfileScreen.svelte"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "foundation",
+      "files": [
+        "src/routes/+layout.svelte -> src/lib/config.ts",
+        "src/routes/+page.svelte -> src/lib/browse/choose.ts",
+        "src/routes/inbox/+page.svelte -> src/lib/time.ts",
+        "src/routes/inbox/+page.ts -> src/lib/flags.ts",
+        "src/routes/places/[id]/+page.svelte -> src/lib/time.ts",
+        "src/routes/post/+page.svelte -> src/lib/config.ts",
+        "src/routes/post/+page.svelte -> src/lib/time.ts",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/time.ts",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/time.ts",
+        "src/routes/postups/[id]/chat/+page.ts -> src/lib/flags.ts",
+        "src/routes/projects/[id]/+page.svelte -> src/lib/time.ts",
+        "src/routes/s/[screen]/+page.ts -> src/lib/screens.ts",
+        "src/routes/style/+page.svelte -> src/lib/config.ts"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "theme",
+      "files": [
+        "src/routes/+layout.svelte -> src/lib/theme.ts",
+        "src/routes/style/+page.svelte -> src/lib/theme.ts"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "native",
+      "files": [
+        "src/routes/+layout.svelte -> src/lib/native.ts",
+        "src/routes/login/+page.svelte -> src/lib/native.ts",
+        "src/routes/places/[id]/+page.svelte -> src/lib/native.ts"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "ui",
+      "files": [
+        "src/routes/+layout.svelte -> src/lib/components/ui/AppNav.svelte",
+        "src/routes/+layout.svelte -> src/lib/components/ui/SignInSheet.svelte",
+        "src/routes/+layout.svelte -> src/lib/components/ui/LegalLinks.svelte",
+        "src/routes/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/+page.svelte -> src/lib/components/ui/Welcome.svelte",
+        "src/routes/+page.svelte -> src/lib/components/ui/UpdateRow.svelte",
+        "src/routes/activity/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/activity/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/activity/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/activity/+page.svelte -> src/lib/components/ui/InboxTabs.svelte",
+        "src/routes/inbox/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/inbox/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/inbox/+page.svelte -> src/lib/components/ui/InboxTabs.svelte",
+        "src/routes/login/+page.svelte -> src/lib/components/ui/LegalLinks.svelte",
+        "src/routes/me/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/me/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/nearby/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/nearby/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/nearby/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/nearby/+page.svelte -> src/lib/components/ui/Welcome.svelte",
+        "src/routes/nearby/+page.svelte -> src/lib/components/ui/UpdateRow.svelte",
+        "src/routes/p/[id]/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/p/[id]/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/page.svelte.spec.ts -> src/lib/components/ui/ProjectCard.svelte",
+        "src/routes/places/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/places/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/places/[id]/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/places/[id]/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/places/[id]/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/places/add/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/places/add/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/post/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/post/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/post/+page.svelte -> src/lib/components/ui/Seg.svelte",
+        "src/routes/post/+page.svelte -> src/lib/components/ui/PhotoPick.svelte",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/ui/Seg.svelte",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/components/ui/PhotoPick.svelte",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/privacy/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/projects/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/projects/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/projects/+page.svelte -> src/lib/components/ui/Welcome.svelte",
+        "src/routes/projects/+page.svelte -> src/lib/components/ui/ProjectCard.svelte",
+        "src/routes/projects/+page.svelte -> src/lib/components/ui/EmptyState.svelte",
+        "src/routes/projects/[id]/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/projects/[id]/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/projects/[id]/+page.svelte -> src/lib/components/ui/Av.svelte",
+        "src/routes/projects/[id]/attach/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/projects/[id]/attach/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/projects/[id]/attach/+page.svelte -> src/lib/components/ui/Seg.svelte",
+        "src/routes/projects/[id]/update/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/projects/[id]/update/+page.svelte -> src/lib/components/ui/PhotoPick.svelte",
+        "src/routes/projects/[id]/update/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/projects/new/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/projects/new/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/projects/new/+page.svelte -> src/lib/components/ui/Seg.svelte",
+        "src/routes/projects/new/+page.svelte -> src/lib/components/ui/PhotoPick.svelte",
+        "src/routes/report/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/report/+page.svelte -> src/lib/components/ui/Icon.svelte",
+        "src/routes/s/[screen]/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/settings/+page.svelte -> src/lib/components/ui/TopBar.svelte",
+        "src/routes/terms/+page.svelte -> src/lib/components/ui/TopBar.svelte"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "api-client",
+      "files": [
+        "src/routes/+layout.ts -> src/lib/api/client.ts",
+        "src/routes/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/+page.ts -> src/lib/api/client.ts",
+        "src/routes/activity/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/activity/+page.ts -> src/lib/api/client.ts",
+        "src/routes/inbox/+page.ts -> src/lib/api/client.ts",
+        "src/routes/login/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/me/+page.ts -> src/lib/api/client.ts",
+        "src/routes/nearby/+page.ts -> src/lib/api/client.ts",
+        "src/routes/p/[id]/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/p/[id]/+page.ts -> src/lib/api/client.ts",
+        "src/routes/places/+page.ts -> src/lib/api/client.ts",
+        "src/routes/places/[id]/+page.ts -> src/lib/api/client.ts",
+        "src/routes/places/add/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/places/add/+page.ts -> src/lib/api/client.ts",
+        "src/routes/post/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/postups/[id]/+page.ts -> src/lib/api/client.ts",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/postups/[id]/chat/+page.ts -> src/lib/api/client.ts",
+        "src/routes/projects/+page.ts -> src/lib/projects/api.ts",
+        "src/routes/projects/[id]/+page.svelte -> src/lib/projects/api.ts",
+        "src/routes/projects/[id]/+page.ts -> src/lib/api/client.ts",
+        "src/routes/projects/[id]/+page.ts -> src/lib/projects/api.ts",
+        "src/routes/projects/[id]/attach/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/projects/[id]/attach/+page.svelte -> src/lib/projects/api.ts",
+        "src/routes/projects/[id]/attach/+page.ts -> src/lib/api/client.ts",
+        "src/routes/projects/[id]/attach/+page.ts -> src/lib/projects/api.ts",
+        "src/routes/projects/[id]/update/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/projects/[id]/update/+page.svelte -> src/lib/projects/api.ts",
+        "src/routes/projects/[id]/update/+page.ts -> src/lib/api/client.ts",
+        "src/routes/projects/[id]/update/+page.ts -> src/lib/projects/api.ts",
+        "src/routes/projects/agent/+page.ts -> src/lib/projects/api.ts",
+        "src/routes/projects/new/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/projects/new/+page.svelte -> src/lib/projects/api.ts",
+        "src/routes/report/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/report/+page.ts -> src/lib/api/client.ts",
+        "src/routes/settings/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/settings/+page.ts -> src/lib/api/client.ts",
+        "src/routes/u/[username]/+page.ts -> src/lib/api/client.ts"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "contracts",
+      "files": [
+        "src/routes/+page.ts -> src/lib/contracts/index.ts",
+        "src/routes/nearby/+page.ts -> src/lib/contracts/index.ts",
+        "src/routes/post/+page.svelte -> src/lib/contracts/index.ts",
+        "src/routes/postups/[id]/+page.svelte -> src/lib/contracts/index.ts",
+        "src/routes/projects/+page.svelte -> src/lib/projects/types.ts",
+        "src/routes/settings/+page.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "routes-pages",
+      "to": "session-ui",
+      "files": [
+        "src/routes/activity/+page.svelte -> src/lib/gate.ts",
+        "src/routes/inbox/+page.svelte -> src/lib/gate.ts",
+        "src/routes/me/+page.svelte -> src/lib/gate.ts",
+        "src/routes/postups/[id]/chat/+page.svelte -> src/lib/gate.ts",
+        "src/routes/report/+page.svelte -> src/lib/gate.ts",
+        "src/routes/settings/+page.svelte -> src/lib/gate.ts"
+      ]
+    },
+    {
+      "from": "routes-admin",
+      "to": "api-client",
+      "files": [
+        "src/routes/admin/reports/+page.svelte -> src/lib/api/client.ts",
+        "src/routes/admin/reports/+page.ts -> src/lib/api/client.ts"
+      ]
+    },
+    {
+      "from": "routes-agent",
+      "to": "server-auth",
+      "files": [
+        "src/routes/agent/handoff/[token]/+server.ts -> src/lib/server/auth.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "contracts",
+      "files": [
+        "src/routes/api/activity/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/agent/projects/[id]/status/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/inbox/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/me/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/places/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/profiles/[username]/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/projects/[id]/updates/+server.ts -> src/lib/contracts/index.ts",
+        "src/routes/api/session/+server.ts -> src/lib/contracts/index.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "db",
+      "files": [
+        "src/routes/api/activity/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/activity/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/agent/projects/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/agent/projects/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/agent/projects/[id]/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/agent/projects/[id]/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/agent/projects/[id]/status/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/agent/projects/[id]/status/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/agent/tokens/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/agent/tokens/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/auth/password/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/auth/password/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/blocks/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/blocks/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/devices/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/devices/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/me/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/me/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/notifications/read/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/notifications/read/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/people/[id]/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/people/[id]/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/places/nearby/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/places/nearby/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/postups/[id]/photo/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/postups/[id]/photo/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/projects/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/projects/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/projects/[id]/images/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/projects/[id]/images/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/projects/[id]/updates/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/projects/[id]/updates/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/projects/changes/[id]/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/projects/changes/[id]/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/reports/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/reports/+server.ts -> src/lib/server/db/schema.ts",
+        "src/routes/api/session/+server.ts -> src/lib/server/db/index.ts",
+        "src/routes/api/session/+server.ts -> src/lib/server/db/schema.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-agent",
+      "files": [
+        "src/routes/api/agent/projects/+server.ts -> src/lib/server/agent-live.ts",
+        "src/routes/api/agent/projects/+server.ts -> src/lib/server/agent-live.ts",
+        "src/routes/api/agent/projects/[id]/cover/+server.ts -> src/lib/server/agent-live.ts",
+        "src/routes/api/agent/projects/[id]/updates/+server.ts -> src/lib/server/agent-live.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-auth",
+      "files": [
+        "src/routes/api/agent/tokens/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/api/agent/tokens/+server.ts -> src/lib/server/agent-token-ttl.ts",
+        "src/routes/api/agent/tokens/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/auth/native/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/api/auth/native/+server.ts -> src/lib/server/oauth.ts",
+        "src/routes/api/auth/native/+server.ts -> src/lib/server/native-auth.ts",
+        "src/routes/api/auth/password/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/api/auth/password/+server.ts -> src/lib/server/password-auth.ts",
+        "src/routes/api/auth/signout/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/api/location/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/api/me/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/api/places/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/postups/[id]/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/postups/[id]/messages/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/projects/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/projects/[id]/updates/+server.ts -> src/lib/server/sso.ts",
+        "src/routes/api/session/+server.ts -> src/lib/server/oauth.ts",
+        "src/routes/api/session/+server.ts -> src/lib/server/password-auth.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-platform",
+      "files": [
+        "src/routes/api/agent/tokens/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/auth/native/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/auth/password/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/location/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/places/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/places/nearby/+server.ts -> src/lib/server/places.ts",
+        "src/routes/api/places/nearby/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/mapbox.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/places.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/paid-db.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/paid.ts",
+        "src/routes/api/places/refresh/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/places/search/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/postups/[id]/messages/+server.ts -> src/lib/server/rate-limit.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/rate-limit.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-safety",
+      "files": [
+        "src/routes/api/blocks/+server.ts -> src/lib/server/safety.ts",
+        "src/routes/api/profiles/[username]/+server.ts -> src/lib/server/safety.ts",
+        "src/routes/api/reports/+server.ts -> src/lib/server/safety.ts",
+        "src/routes/api/reports/[id]/+server.ts -> src/lib/server/safety.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-content",
+      "files": [
+        "src/routes/api/feed/+server.ts -> src/lib/server/feed.ts",
+        "src/routes/api/places/nearby/+server.ts -> src/lib/server/place-history.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-people",
+      "files": [
+        "src/routes/api/follows/+server.ts -> src/lib/server/profile.ts",
+        "src/routes/api/me/+server.ts -> src/lib/server/profile.ts",
+        "src/routes/api/profiles/[username]/+server.ts -> src/lib/server/profile.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-views",
+      "files": [
+        "src/routes/api/home/+server.ts -> src/lib/server/browse-view.ts",
+        "src/routes/api/nearby/+server.ts -> src/lib/server/browse-view.ts",
+        "src/routes/api/places/+server.ts -> src/lib/server/browse-view.ts",
+        "src/routes/api/places/[id]/+server.ts -> src/lib/server/browse-view.ts",
+        "src/routes/api/places/search/+server.ts -> src/lib/server/browse-view.ts",
+        "src/routes/api/postups/[id]/+server.ts -> src/lib/server/postup-page.ts",
+        "src/routes/api/projects/+server.ts -> src/lib/server/project-page.ts",
+        "src/routes/api/projects/[id]/+server.ts -> src/lib/server/project-page.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/project-page.ts",
+        "src/routes/api/projects/agent/+server.ts -> src/lib/server/project-page.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "foundation",
+      "files": [
+        "src/routes/api/inbox/+server.ts -> src/lib/flags.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/config.ts",
+        "src/routes/api/postups/[id]/join/+server.ts -> src/lib/flags.ts",
+        "src/routes/api/postups/[id]/messages/+server.ts -> src/lib/flags.ts",
+        "src/routes/api/postups/[id]/requests/[rid]/+server.ts -> src/lib/flags.ts",
+        "src/routes/api/session/+server.ts -> src/lib/flags.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-postups",
+      "files": [
+        "src/routes/api/inbox/+server.ts -> src/lib/server/chat.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/postups.ts",
+        "src/routes/api/postups/[id]/+server.ts -> src/lib/server/postup-manage.ts",
+        "src/routes/api/postups/[id]/join/+server.ts -> src/lib/server/join.ts",
+        "src/routes/api/postups/[id]/messages/+server.ts -> src/lib/server/chat.ts",
+        "src/routes/api/postups/[id]/photo/+server.ts -> src/lib/server/postup-manage.ts",
+        "src/routes/api/postups/[id]/requests/[rid]/+server.ts -> src/lib/server/join.ts",
+        "src/routes/api/profiles/[username]/+server.ts -> src/lib/server/join.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/postups.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-location",
+      "files": [
+        "src/routes/api/location/+server.ts -> src/lib/server/location.ts",
+        "src/routes/api/places/search/+server.ts -> src/lib/server/location.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/location.ts",
+        "src/routes/api/projects/+server.ts -> src/lib/server/location.ts",
+        "src/routes/api/projects/[id]/postup/+server.ts -> src/lib/server/location.ts"
+      ]
+    },
+    {
+      "from": "routes-api",
+      "to": "server-media",
+      "files": [
+        "src/routes/api/me/+server.ts -> src/lib/server/notify.ts",
+        "src/routes/api/postups/+server.ts -> src/lib/server/uploads.ts",
+        "src/routes/api/postups/[id]/messages/+server.ts -> src/lib/server/notify.ts",
+        "src/routes/api/postups/[id]/photo/+server.ts -> src/lib/server/uploads.ts",
+        "src/routes/api/projects/+server.ts -> src/lib/server/uploads.ts",
+        "src/routes/api/projects/[id]/images/+server.ts -> src/lib/server/uploads.ts",
+        "src/routes/api/projects/[id]/updates/+server.ts -> src/lib/server/uploads.ts",
+        "src/routes/api/session/+server.ts -> src/lib/server/uploads.ts"
+      ]
+    },
+    {
+      "from": "routes-auth",
+      "to": "server-auth",
+      "files": [
+        "src/routes/auth/[provider]/+server.ts -> src/lib/server/oauth.ts",
+        "src/routes/auth/[provider]/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/auth/[provider]/callback/+server.ts -> src/lib/server/auth.ts",
+        "src/routes/auth/[provider]/callback/+server.ts -> src/lib/server/oauth.ts"
+      ]
+    },
+    {
+      "from": "routes-auth",
+      "to": "server-platform",
+      "files": [
+        "src/routes/auth/[provider]/+server.ts -> src/lib/server/rate-limit.ts"
+      ]
+    }
+  ],
+  "topFanIn": [
+    {
+      "id": "foundation",
+      "layer": 0,
+      "side": "shared",
+      "files": 9,
+      "fanIn": 11,
+      "fanOut": 0,
+      "blast": 15,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "db",
+      "layer": 2,
+      "side": "server",
+      "files": 5,
+      "fanIn": 10,
+      "fanOut": 0,
+      "blast": 14,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "contracts",
+      "layer": 1,
+      "side": "shared",
+      "files": 3,
+      "fanIn": 7,
+      "fanOut": 0,
+      "blast": 8,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "server-auth",
+      "layer": 3,
+      "side": "server",
+      "files": 8,
+      "fanIn": 6,
+      "fanOut": 2,
+      "blast": 10,
+      "cone": 2,
+      "deps": [
+        "db",
+        "deploy-guard"
+      ]
+    },
+    {
+      "id": "server-platform",
+      "layer": 3,
+      "side": "server",
+      "files": 12,
+      "fanIn": 6,
+      "fanOut": 2,
+      "blast": 9,
+      "cone": 2,
+      "deps": [
+        "db",
+        "foundation"
+      ]
+    },
+    {
+      "id": "server-media",
+      "layer": 4,
+      "side": "server",
+      "files": 4,
+      "fanIn": 4,
+      "fanOut": 4,
+      "blast": 5,
+      "cone": 5,
+      "deps": [
+        "db",
+        "foundation",
+        "server-auth",
+        "server-platform"
+      ]
+    },
+    {
+      "id": "server-safety",
+      "layer": 4,
+      "side": "server",
+      "files": 3,
+      "fanIn": 4,
+      "fanOut": 3,
+      "blast": 4,
+      "cone": 3,
+      "deps": [
+        "db",
+        "deploy-guard",
+        "foundation"
+      ]
+    },
+    {
+      "id": "api-client",
+      "layer": 3,
+      "side": "client",
+      "files": 2,
+      "fanIn": 3,
+      "fanOut": 1,
+      "blast": 3,
+      "cone": 1,
+      "deps": [
+        "contracts"
+      ]
+    }
+  ],
+  "topBlast": [
+    {
+      "id": "foundation",
+      "layer": 0,
+      "side": "shared",
+      "files": 9,
+      "fanIn": 11,
+      "fanOut": 0,
+      "blast": 15,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "db",
+      "layer": 2,
+      "side": "server",
+      "files": 5,
+      "fanIn": 10,
+      "fanOut": 0,
+      "blast": 14,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "deploy-guard",
+      "layer": 2,
+      "side": "server",
+      "files": 2,
+      "fanIn": 2,
+      "fanOut": 0,
+      "blast": 13,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "server-auth",
+      "layer": 3,
+      "side": "server",
+      "files": 8,
+      "fanIn": 6,
+      "fanOut": 2,
+      "blast": 10,
+      "cone": 2,
+      "deps": [
+        "db",
+        "deploy-guard"
+      ]
+    },
+    {
+      "id": "server-platform",
+      "layer": 3,
+      "side": "server",
+      "files": 12,
+      "fanIn": 6,
+      "fanOut": 2,
+      "blast": 9,
+      "cone": 2,
+      "deps": [
+        "db",
+        "foundation"
+      ]
+    },
+    {
+      "id": "contracts",
+      "layer": 1,
+      "side": "shared",
+      "files": 3,
+      "fanIn": 7,
+      "fanOut": 0,
+      "blast": 8,
+      "cone": 0,
+      "deps": []
+    },
+    {
+      "id": "server-media",
+      "layer": 4,
+      "side": "server",
+      "files": 4,
+      "fanIn": 4,
+      "fanOut": 4,
+      "blast": 5,
+      "cone": 5,
+      "deps": [
+        "db",
+        "foundation",
+        "server-auth",
+        "server-platform"
+      ]
+    },
+    {
+      "id": "server-safety",
+      "layer": 4,
+      "side": "server",
+      "files": 3,
+      "fanIn": 4,
+      "fanOut": 3,
+      "blast": 4,
+      "cone": 3,
+      "deps": [
+        "db",
+        "deploy-guard",
+        "foundation"
+      ]
+    }
+  ],
+  "topCone": [
+    {
+      "id": "routes-api",
+      "layer": 7,
+      "side": "server",
+      "files": 44,
+      "fanIn": 0,
+      "fanOut": 13,
+      "blast": 0,
+      "cone": 15,
+      "deps": [
+        "contracts",
+        "db",
+        "foundation",
+        "server-agent",
+        "server-auth",
+        "server-content",
+        "server-location",
+        "server-media",
+        "server-people",
+        "server-platform",
+        "server-postups",
+        "server-safety",
+        "server-views"
+      ]
+    },
+    {
+      "id": "server-views",
+      "layer": 6,
+      "side": "server",
+      "files": 3,
+      "fanIn": 1,
+      "fanOut": 10,
+      "blast": 1,
+      "cone": 13,
+      "deps": [
+        "contracts",
+        "db",
+        "foundation",
+        "projects-rank",
+        "server-content",
+        "server-location",
+        "server-people",
+        "server-platform",
+        "server-postups",
+        "server-safety"
+      ]
+    },
+    {
+      "id": "routes-pages",
+      "layer": 7,
+      "side": "client",
+      "files": 56,
+      "fanIn": 0,
+      "fanOut": 8,
+      "blast": 0,
+      "cone": 9,
+      "deps": [
+        "api-client",
+        "contracts",
+        "feature-ui",
+        "foundation",
+        "native",
+        "session-ui",
+        "theme",
+        "ui"
+      ]
+    },
+    {
+      "id": "server-agent",
+      "layer": 5,
+      "side": "server",
+      "files": 2,
+      "fanIn": 1,
+      "fanOut": 3,
+      "blast": 1,
+      "cone": 7,
+      "deps": [
+        "contracts",
+        "db",
+        "server-media"
+      ]
+    },
+    {
+      "id": "server-postups",
+      "layer": 5,
+      "side": "server",
+      "files": 7,
+      "fanIn": 2,
+      "fanOut": 4,
+      "blast": 2,
+      "cone": 7,
+      "deps": [
+        "db",
+        "foundation",
+        "server-media",
+        "server-safety"
+      ]
+    },
+    {
+      "id": "feature-ui",
+      "layer": 6,
+      "side": "client",
+      "files": 18,
+      "fanIn": 1,
+      "fanOut": 6,
+      "blast": 1,
+      "cone": 6,
+      "deps": [
+        "api-client",
+        "contracts",
+        "foundation",
+        "maps-sdk",
+        "theme",
+        "ui"
+      ]
+    },
+    {
+      "id": "server-content",
+      "layer": 5,
+      "side": "server",
+      "files": 4,
+      "fanIn": 2,
+      "fanOut": 5,
+      "blast": 2,
+      "cone": 6,
+      "deps": [
+        "contracts",
+        "db",
+        "foundation",
+        "server-platform",
+        "server-safety"
+      ]
+    },
+    {
+      "id": "server-people",
+      "layer": 5,
+      "side": "server",
+      "files": 1,
+      "fanIn": 2,
+      "fanOut": 2,
+      "blast": 2,
+      "cone": 6,
+      "deps": [
+        "db",
+        "server-media"
+      ]
+    }
+  ]
+}

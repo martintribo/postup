@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PostUp package graph</title>
+<style>
+	:root { color-scheme: light; --bg: #f4f1ea; --ink: #1f2933; --muted: #667085; --panel: #fffdf8; --line: #d9d3c5; }
+	* { box-sizing: border-box; }
+	body { margin: 0; font: 14px/1.4 ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+	header { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 16px 20px 8px; }
+	h1 { font-size: 18px; margin: 0; }
+	.meta { color: var(--muted); }
+	.layout { display: grid; grid-template-columns: 1fr 280px; min-height: calc(100vh - 56px); }
+	.stage { position: relative; overflow: auto; padding: 8px 12px 24px; }
+	aside { border-left: 1px solid var(--line); background: var(--panel); padding: 16px; overflow: auto; }
+	aside h2 { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; }
+	aside ol { margin: 0; padding-left: 18px; }
+	.layer { margin: 10px 0 18px; }
+	.layer h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+	.row { display: flex; flex-wrap: wrap; gap: 8px; }
+	.pkg { border: 2px solid; border-radius: 10px; background: white; padding: 8px 10px; min-width: 120px; cursor: pointer; }
+	.pkg small { display: block; color: var(--muted); }
+	.pkg.dim { opacity: .22; }
+	.pkg.hot { outline: 2px solid #111; }
+	svg.edges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+	.ok { color: #17663a; }
+	.bad { color: #9b1c1c; }
+	.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 0 20px 8px; color: var(--muted); }
+	.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 99px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header>
+	<div>
+		<h1>PostUp package graph</h1>
+		<div class="meta">Generated from source imports. Edges run from consumer to dependency. Click a package to trace its cone.</div>
+	</div>
+	<div class="meta" id="status"></div>
+</header>
+<div class="legend" id="legend"></div>
+<div class="layout">
+	<div class="stage" id="stage">
+		<svg class="edges" id="edges"></svg>
+		<div id="layers"></div>
+	</div>
+	<aside id="aside"></aside>
+</div>
+<script>
+const DATA = {"layers":[{"id":0,"name":"Foundations & vocabulary","color":"#3b82c4"},{"id":1,"name":"Shared contracts","color":"#d97757"},{"id":2,"name":"Platform adapters","color":"#3d9a6a"},{"id":3,"name":"Runtime services","color":"#c9a227"},{"id":4,"name":"Capabilities & UI primitives","color":"#c45b8c"},{"id":5,"name":"Domain","color":"#2f8f6b"},{"id":6,"name":"Composition","color":"#6b5ea8"},{"id":7,"name":"App shell","color":"#3f6f4a"}],"packages":[{"id":"hooks","layer":7,"side":"server","files":1,"fanIn":0,"fanOut":2,"blast":0,"cone":4,"deps":["foundation","server-auth"]},{"id":"routes-api","layer":7,"side":"server","files":44,"fanIn":0,"fanOut":13,"blast":0,"cone":15,"deps":["contracts","db","foundation","server-agent","server-auth","server-content","server-location","server-media","server-people","server-platform","server-postups","server-safety","server-views"]},{"id":"routes-auth","layer":7,"side":"server","files":2,"fanIn":0,"fanOut":2,"blast":0,"cone":5,"deps":["server-auth","server-platform"]},{"id":"routes-admin","layer":7,"side":"client","files":2,"fanIn":0,"fanOut":1,"blast":0,"cone":2,"deps":["api-client"]},{"id":"routes-agent","layer":7,"side":"server","files":1,"fanIn":0,"fanOut":1,"blast":0,"cone":3,"deps":["server-auth"]},{"id":"routes-pages","layer":7,"side":"client","files":56,"fanIn":0,"fanOut":8,"blast":0,"cone":9,"deps":["api-client","contracts","feature-ui","foundation","native","session-ui","theme","ui"]},{"id":"stories","layer":7,"side":"client","files":7,"fanIn":0,"fanOut":0,"blast":0,"cone":0,"deps":[]},{"id":"feature-ui","layer":6,"side":"client","files":18,"fanIn":1,"fanOut":6,"blast":1,"cone":6,"deps":["api-client","contracts","foundation","maps-sdk","theme","ui"]},{"id":"ui","layer":4,"side":"client","files":18,"fanIn":2,"fanOut":0,"blast":2,"cone":0,"deps":[]},{"id":"server-views","layer":6,"side":"server","files":3,"fanIn":1,"fanOut":10,"blast":1,"cone":13,"deps":["contracts","db","foundation","projects-rank","server-content","server-location","server-people","server-platform","server-postups","server-safety"]},{"id":"server-agent","layer":5,"side":"server","files":2,"fanIn":1,"fanOut":3,"blast":1,"cone":7,"deps":["contracts","db","server-media"]},{"id":"server-content","layer":5,"side":"server","files":4,"fanIn":2,"fanOut":5,"blast":2,"cone":6,"deps":["contracts","db","foundation","server-platform","server-safety"]},{"id":"server-people","layer":5,"side":"server","files":1,"fanIn":2,"fanOut":2,"blast":2,"cone":6,"deps":["db","server-media"]},{"id":"server-postups","layer":5,"side":"server","files":7,"fanIn":2,"fanOut":4,"blast":2,"cone":7,"deps":["db","foundation","server-media","server-safety"]},{"id":"server-safety","layer":4,"side":"server","files":3,"fanIn":4,"fanOut":3,"blast":4,"cone":3,"deps":["db","deploy-guard","foundation"]},{"id":"server-media","layer":4,"side":"server","files":4,"fanIn":4,"fanOut":4,"blast":5,"cone":5,"deps":["db","foundation","server-auth","server-platform"]},{"id":"server-location","layer":4,"side":"server","files":2,"fanIn":2,"fanOut":2,"blast":2,"cone":5,"deps":["server-auth","server-platform"]},{"id":"server-auth","layer":3,"side":"server","files":8,"fanIn":6,"fanOut":2,"blast":10,"cone":2,"deps":["db","deploy-guard"]},{"id":"server-platform","layer":3,"side":"server","files":12,"fanIn":6,"fanOut":2,"blast":9,"cone":2,"deps":["db","foundation"]},{"id":"db","layer":2,"side":"server","files":5,"fanIn":10,"fanOut":0,"blast":14,"cone":0,"deps":[]},{"id":"deploy-guard","layer":2,"side":"server","files":2,"fanIn":2,"fanOut":0,"blast":13,"cone":0,"deps":[]},{"id":"api-client","layer":3,"side":"client","files":2,"fanIn":3,"fanOut":1,"blast":3,"cone":1,"deps":["contracts"]},{"id":"session-ui","layer":3,"side":"client","files":2,"fanIn":1,"fanOut":0,"blast":1,"cone":0,"deps":[]},{"id":"native","layer":2,"side":"client","files":5,"fanIn":1,"fanOut":0,"blast":1,"cone":0,"deps":[]},{"id":"maps-sdk","layer":2,"side":"client","files":1,"fanIn":1,"fanOut":0,"blast":2,"cone":0,"deps":[]},{"id":"theme","layer":2,"side":"client","files":1,"fanIn":2,"fanOut":1,"blast":2,"cone":1,"deps":["foundation"]},{"id":"contracts","layer":1,"side":"shared","files":3,"fanIn":7,"fanOut":0,"blast":8,"cone":0,"deps":[]},{"id":"projects-rank","layer":1,"side":"shared","files":2,"fanIn":1,"fanOut":0,"blast":2,"cone":0,"deps":[]},{"id":"foundation","layer":0,"side":"shared","files":9,"fanIn":11,"fanOut":0,"blast":15,"cone":0,"deps":[]},{"id":"styles","layer":0,"side":"shared","files":1,"fanIn":0,"fanOut":0,"blast":0,"cone":0,"deps":[]},{"id":"lib-index","layer":0,"side":"shared","files":1,"fanIn":0,"fanOut":0,"blast":0,"cone":0,"deps":[]}],"edges":[{"from":"hooks","to":"server-auth","count":1},{"from":"hooks","to":"foundation","count":1},{"from":"api-client","to":"contracts","count":1},{"from":"feature-ui","to":"ui","count":8},{"from":"feature-ui","to":"maps-sdk","count":3},{"from":"feature-ui","to":"contracts","count":5},{"from":"feature-ui","to":"foundation","count":2},{"from":"feature-ui","to":"theme","count":1},{"from":"feature-ui","to":"api-client","count":2},{"from":"server-agent","to":"contracts","count":1},{"from":"server-agent","to":"db","count":2},{"from":"server-agent","to":"server-media","count":2},{"from":"server-auth","to":"db","count":4},{"from":"server-views","to":"foundation","count":3},{"from":"server-views","to":"db","count":6},{"from":"server-views","to":"server-content","count":5},{"from":"server-views","to":"server-location","count":3},{"from":"server-views","to":"server-postups","count":4},{"from":"server-views","to":"server-safety","count":3},{"from":"server-views","to":"server-platform","count":1},{"from":"server-views","to":"contracts","count":3},{"from":"server-postups","to":"db","count":8},{"from":"server-postups","to":"foundation","count":1},{"from":"server-postups","to":"server-safety","count":2},{"from":"server-content","to":"foundation","count":1},{"from":"server-content","to":"server-safety","count":1},{"from":"server-content","to":"server-platform","count":1},{"from":"server-content","to":"db","count":4},{"from":"server-content","to":"contracts","count":1},{"from":"server-platform","to":"foundation","count":1},{"from":"server-postups","to":"server-media","count":1},{"from":"server-location","to":"server-platform","count":6},{"from":"server-location","to":"server-auth","count":1},{"from":"server-media","to":"db","count":4},{"from":"server-media","to":"foundation","count":1},{"from":"server-auth","to":"deploy-guard","count":2},{"from":"server-platform","to":"db","count":3},{"from":"server-views","to":"server-people","count":2},{"from":"server-safety","to":"db","count":4},{"from":"server-safety","to":"foundation","count":1},{"from":"server-people","to":"db","count":3},{"from":"server-people","to":"server-media","count":1},{"from":"server-views","to":"projects-rank","count":1},{"from":"server-media","to":"server-platform","count":2},{"from":"server-safety","to":"deploy-guard","count":1},{"from":"server-media","to":"server-auth","count":1},{"from":"theme","to":"foundation","count":1},{"from":"routes-pages","to":"feature-ui","count":24},{"from":"routes-pages","to":"foundation","count":13},{"from":"routes-pages","to":"theme","count":2},{"from":"routes-pages","to":"native","count":3},{"from":"routes-pages","to":"ui","count":68},{"from":"routes-pages","to":"api-client","count":40},{"from":"routes-pages","to":"contracts","count":6},{"from":"routes-pages","to":"session-ui","count":6},{"from":"routes-admin","to":"api-client","count":2},{"from":"routes-agent","to":"server-auth","count":1},{"from":"routes-api","to":"contracts","count":8},{"from":"routes-api","to":"db","count":44},{"from":"routes-api","to":"server-agent","count":4},{"from":"routes-api","to":"server-auth","count":21},{"from":"routes-api","to":"server-platform","count":16},{"from":"routes-api","to":"server-safety","count":4},{"from":"routes-api","to":"server-content","count":2},{"from":"routes-api","to":"server-people","count":3},{"from":"routes-api","to":"server-views","count":10},{"from":"routes-api","to":"foundation","count":6},{"from":"routes-api","to":"server-postups","count":9},{"from":"routes-api","to":"server-location","count":5},{"from":"routes-api","to":"server-media","count":8},{"from":"routes-auth","to":"server-auth","count":4},{"from":"routes-auth","to":"server-platform","count":1}],"summary":{"packages":31,"files":229,"edges":72,"crossLayer":72,"inversions":0,"sideViolations":0,"fileCycles":0,"packageCycles":0},"topFanIn":[{"id":"foundation","layer":0,"side":"shared","files":9,"fanIn":11,"fanOut":0,"blast":15,"cone":0,"deps":[]},{"id":"db","layer":2,"side":"server","files":5,"fanIn":10,"fanOut":0,"blast":14,"cone":0,"deps":[]},{"id":"contracts","layer":1,"side":"shared","files":3,"fanIn":7,"fanOut":0,"blast":8,"cone":0,"deps":[]},{"id":"server-auth","layer":3,"side":"server","files":8,"fanIn":6,"fanOut":2,"blast":10,"cone":2,"deps":["db","deploy-guard"]},{"id":"server-platform","layer":3,"side":"server","files":12,"fanIn":6,"fanOut":2,"blast":9,"cone":2,"deps":["db","foundation"]},{"id":"server-media","layer":4,"side":"server","files":4,"fanIn":4,"fanOut":4,"blast":5,"cone":5,"deps":["db","foundation","server-auth","server-platform"]},{"id":"server-safety","layer":4,"side":"server","files":3,"fanIn":4,"fanOut":3,"blast":4,"cone":3,"deps":["db","deploy-guard","foundation"]},{"id":"api-client","layer":3,"side":"client","files":2,"fanIn":3,"fanOut":1,"blast":3,"cone":1,"deps":["contracts"]}],"topBlast":[{"id":"foundation","layer":0,"side":"shared","files":9,"fanIn":11,"fanOut":0,"blast":15,"cone":0,"deps":[]},{"id":"db","layer":2,"side":"server","files":5,"fanIn":10,"fanOut":0,"blast":14,"cone":0,"deps":[]},{"id":"deploy-guard","layer":2,"side":"server","files":2,"fanIn":2,"fanOut":0,"blast":13,"cone":0,"deps":[]},{"id":"server-auth","layer":3,"side":"server","files":8,"fanIn":6,"fanOut":2,"blast":10,"cone":2,"deps":["db","deploy-guard"]},{"id":"server-platform","layer":3,"side":"server","files":12,"fanIn":6,"fanOut":2,"blast":9,"cone":2,"deps":["db","foundation"]},{"id":"contracts","layer":1,"side":"shared","files":3,"fanIn":7,"fanOut":0,"blast":8,"cone":0,"deps":[]},{"id":"server-media","layer":4,"side":"server","files":4,"fanIn":4,"fanOut":4,"blast":5,"cone":5,"deps":["db","foundation","server-auth","server-platform"]},{"id":"server-safety","layer":4,"side":"server","files":3,"fanIn":4,"fanOut":3,"blast":4,"cone":3,"deps":["db","deploy-guard","foundation"]}],"topCone":[{"id":"routes-api","layer":7,"side":"server","files":44,"fanIn":0,"fanOut":13,"blast":0,"cone":15,"deps":["contracts","db","foundation","server-agent","server-auth","server-content","server-location","server-media","server-people","server-platform","server-postups","server-safety","server-views"]},{"id":"server-views","layer":6,"side":"server","files":3,"fanIn":1,"fanOut":10,"blast":1,"cone":13,"deps":["contracts","db","foundation","projects-rank","server-content","server-location","server-people","server-platform","server-postups","server-safety"]},{"id":"routes-pages","layer":7,"side":"client","files":56,"fanIn":0,"fanOut":8,"blast":0,"cone":9,"deps":["api-client","contracts","feature-ui","foundation","native","session-ui","theme","ui"]},{"id":"server-agent","layer":5,"side":"server","files":2,"fanIn":1,"fanOut":3,"blast":1,"cone":7,"deps":["contracts","db","server-media"]},{"id":"server-postups","layer":5,"side":"server","files":7,"fanIn":2,"fanOut":4,"blast":2,"cone":7,"deps":["db","foundation","server-media","server-safety"]},{"id":"feature-ui","layer":6,"side":"client","files":18,"fanIn":1,"fanOut":6,"blast":1,"cone":6,"deps":["api-client","contracts","foundation","maps-sdk","theme","ui"]},{"id":"server-content","layer":5,"side":"server","files":4,"fanIn":2,"fanOut":5,"blast":2,"cone":6,"deps":["contracts","db","foundation","server-platform","server-safety"]},{"id":"server-people","layer":5,"side":"server","files":1,"fanIn":2,"fanOut":2,"blast":2,"cone":6,"deps":["db","server-media"]}],"violations":[]};
+const stage = document.getElementById('stage');
+const layersEl = document.getElementById('layers');
+const svg = document.getElementById('edges');
+const aside = document.getElementById('aside');
+const status = document.getElementById('status');
+const byId = Object.fromEntries(DATA.packages.map(p => [p.id, p]));
+let selected = null;
+
+status.innerHTML = DATA.violations.length
+	? '<span class="bad">' + DATA.violations.length + ' violations</span>'
+	: '<span class="ok">0 inversions · 0 cycles</span>';
+status.innerHTML += ' · ' + DATA.summary.packages + ' packages · ' + DATA.summary.edges + ' edges';
+
+document.getElementById('legend').innerHTML = DATA.layers.map(l =>
+	'<span><i class="swatch" style="background:' + l.color + '"></i>L' + l.id + ' ' + l.name + '</span>'
+).join('');
+
+const layersHighToLow = [...DATA.layers].sort((a,b) => b.id - a.id);
+for (const layer of layersHighToLow) {
+	const members = DATA.packages.filter(p => p.layer === layer.id);
+	if (!members.length) continue;
+	const wrap = document.createElement('section');
+	wrap.className = 'layer';
+	wrap.innerHTML = '<h2>Layer ' + layer.id + ' — ' + layer.name + ' · ' + members.length + '</h2>';
+	const row = document.createElement('div');
+	row.className = 'row';
+	for (const p of members) {
+		const btn = document.createElement('button');
+		btn.className = 'pkg';
+		btn.dataset.id = p.id;
+		btn.style.borderColor = layer.color;
+		btn.innerHTML = '<strong>' + p.id + '</strong><small>' + p.side + ' · in ' + p.fanIn + ' · cone ' + p.cone + '</small>';
+		btn.onclick = () => { selected = selected === p.id ? null : p.id; draw(); };
+		row.appendChild(btn);
+	}
+	wrap.appendChild(row);
+	layersEl.appendChild(wrap);
+}
+
+function coneOf(id) {
+	const seen = new Set([id]);
+	const q = [id];
+	while (q.length) {
+		const x = q.pop();
+		for (const e of DATA.edges) if (e.from === x && !seen.has(e.to)) { seen.add(e.to); q.push(e.to); }
+	}
+	return seen;
+}
+
+function dependentsOf(id) {
+	const seen = new Set([id]);
+	const q = [id];
+	while (q.length) {
+		const x = q.pop();
+		for (const e of DATA.edges) if (e.to === x && !seen.has(e.from)) { seen.add(e.from); q.push(e.from); }
+	}
+	return seen;
+}
+
+function draw() {
+	const focus = selected ? new Set([...coneOf(selected), ...dependentsOf(selected)]) : null;
+	for (const el of layersEl.querySelectorAll('.pkg')) {
+		el.classList.toggle('hot', el.dataset.id === selected);
+		el.classList.toggle('dim', !!(focus && !focus.has(el.dataset.id)));
+	}
+	const stageBox = stage.getBoundingClientRect();
+	svg.setAttribute('width', stage.scrollWidth);
+	svg.setAttribute('height', stage.scrollHeight);
+	svg.innerHTML = '';
+	for (const e of DATA.edges) {
+		const a = layersEl.querySelector('[data-id="' + e.from + '"]');
+		const b = layersEl.querySelector('[data-id="' + e.to + '"]');
+		if (!a || !b) continue;
+		const ar = a.getBoundingClientRect();
+		const br = b.getBoundingClientRect();
+		const x1 = ar.left + ar.width / 2 - stageBox.left + stage.scrollLeft;
+		const y1 = ar.bottom - stageBox.top + stage.scrollTop;
+		const x2 = br.left + br.width / 2 - stageBox.left + stage.scrollLeft;
+		const y2 = br.top - stageBox.top + stage.scrollTop;
+		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		const mid = (y1 + y2) / 2;
+		path.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + mid + ', ' + x2 + ' ' + mid + ', ' + x2 + ' ' + y2);
+		const active = !focus || (focus.has(e.from) && focus.has(e.to));
+		path.setAttribute('fill', 'none');
+		path.setAttribute('stroke', active ? '#8a8478' : '#ddd6c8');
+		path.setAttribute('stroke-width', active ? '1.2' : '0.6');
+		svg.appendChild(path);
+	}
+	renderAside();
+}
+
+function renderAside() {
+	const p = selected ? byId[selected] : null;
+	const list = (title, rows, key) => '<h2>' + title + '</h2><ol>' + rows.map(r => '<li><code>' + r.id + '</code> ' + r[key] + '</li>').join('') + '</ol>';
+	aside.innerHTML =
+		'<h2>Workspace overview</h2>' +
+		'<div>' + DATA.summary.packages + ' packages · ' + DATA.summary.edges + ' edges</div>' +
+		'<div>Cross-layer edges: ' + DATA.summary.crossLayer + '</div>' +
+		'<div>Inversions: ' + DATA.summary.inversions + '</div>' +
+		'<div>Side violations: ' + DATA.summary.sideViolations + '</div>' +
+		'<div>File cycles: ' + DATA.summary.fileCycles + '</div>' +
+		(p ? '<h2>Selected</h2><div><strong>' + p.id + '</strong></div><div>Layer ' + p.layer + ' · ' + p.side + '</div><div>Depends on: ' + (p.deps.join(', ') || '—') + '</div><div>Fan-in ' + p.fanIn + ' · blast ' + p.blast + ' · cone ' + p.cone + '</div>' : '<p class="meta">Click a package to trace its cones.</p>') +
+		list('Most depended upon', DATA.topFanIn, 'fanIn') +
+		list('Widest blast radius', DATA.topBlast, 'blast') +
+		list('Largest dependency cone', DATA.topCone, 'cone') +
+		(DATA.violations.length ? '<h2>Violations</h2><ol>' + DATA.violations.map(v => '<li>' + v + '</li>').join('') + '</ol>' : '');
+}
+
+window.addEventListener('resize', draw);
+stage.addEventListener('scroll', draw);
+draw();
+</script>
+</body>
+</html>

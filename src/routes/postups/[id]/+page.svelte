@@ -10,7 +10,7 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
 	import Seg from '$lib/components/ui/Seg.svelte';
-	import MapPanel from '$lib/components/ui/MapPanel.svelte';
+	import MapPanel from '$lib/components/MapPanel.svelte';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
 	import PhotoPick from '$lib/components/ui/PhotoPick.svelte';
 	import { askSignIn } from '$lib/signin.svelte';

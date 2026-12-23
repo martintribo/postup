@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Google place card slot (mockup .gcard). Shows the UI Kit card; on error/timeout the mockup failure st with Open in Maps + Retry. */
 	import { onMount } from 'svelte';
-	import Icon from './Icon.svelte';
+	import Icon from '$lib/components/ui/Icon.svelte';
 	import PlaceDetailsCard from '$lib/components/PlaceDetailsCard.svelte';
 	import { loadGooglePlacesLibrary } from '$lib/google-maps';
 	let { googlePlaceId, name, lat, lng }: { googlePlaceId: string | null; name: string; lat: number; lng: number } = $props();
