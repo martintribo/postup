@@ -21,3 +21,9 @@ You MUST use this tool whenever writing Svelte code before sending it to the use
 
 Generates a Svelte Playground link with the provided code.
 After completing the code, ask the user if they want a playground link. Only call this tool after user confirmation and NEVER if code was written to files in their project.
+
+## Browser checks
+
+Drive the app the way `skills/verify-postup/SKILL.md` describes.
+
+If you use agent-browser, give it a named `--session` and run `agent-browser --session <name> close` as soon as you finish checking; a headless Chrome left open keeps GBs of memory for weeks.
