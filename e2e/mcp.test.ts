@@ -69,8 +69,12 @@ async function authorize(
 	if (opts.autoPublish) await page.getByRole('checkbox').check();
 	// The approval redirects to the client's loopback callback; nothing listens there, so catch the request.
 	const sent = page.waitForRequest((r) => r.url().startsWith(REDIRECT));
+	// Nothing listens there, so the browser lands on its error page; let that finish before the next goto.
+	const failed = page.waitForEvent('requestfailed', (r) => r.url().startsWith(REDIRECT));
 	await page.getByRole('button', { name: opts.deny ? 'Deny' : 'Approve' }).click();
 	const back = new URL((await sent).url());
+	await failed;
+	await page.waitForURL((u) => u.protocol === 'chrome-error:', { waitUntil: 'commit' }).catch(() => {});
 	expect(back.searchParams.get('state')).toBe(`st-${t}`);
 	return back;
 }
@@ -401,6 +405,50 @@ test('refresh rotates tokens; revoking the grant ends access and refresh', async
 				await tokens({
 					grant_type: 'refresh_token',
 					refresh_token: next.refresh_token,
+					client_id: clientId
+				})
+			).json()
+		).error
+	).toBe('invalid_grant');
+});
+
+test('deleting the account ends its MCP access and refresh at once', async ({ browser }) => {
+	const page = await signedIn(browser, `mcp-leaver-${t}`, `Leaver ${t}`);
+	const p = pkce();
+	const code = (await authorize(page, clientId, p.challenge)).searchParams.get('code')!;
+	const g = await (
+		await tokens({
+			grant_type: 'authorization_code',
+			code,
+			code_verifier: p.verifier,
+			client_id: clientId
+		})
+	).json();
+	expect((await rpc(g.access_token, 'tools/list')).status()).toBe(200);
+	// A second code, approved but not exchanged yet, must not outlive the account either.
+	const p2 = pkce();
+	const pending = (await authorize(page, clientId, p2.challenge)).searchParams.get('code')!;
+
+	expect((await page.request.delete('/api/me')).ok()).toBe(true);
+	expect((await rpc(g.access_token, 'tools/list')).status()).toBe(401);
+	expect(
+		(
+			await (
+				await tokens({
+					grant_type: 'refresh_token',
+					refresh_token: g.refresh_token,
+					client_id: clientId
+				})
+			).json()
+		).error
+	).toBe('invalid_grant');
+	expect(
+		(
+			await (
+				await tokens({
+					grant_type: 'authorization_code',
+					code: pending,
+					code_verifier: p2.verifier,
 					client_id: clientId
 				})
 			).json()

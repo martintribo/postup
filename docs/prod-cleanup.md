@@ -6,7 +6,7 @@ Each block is one statement. Paste the whole block. Every block starts with the 
 
 ## How rows are classed
 
-- **test**: accounts whose username is an agent, smoke or e2e name (`agt` or `sb` followed by six or more digits, `agenttest…`/`agentest…`, `e2e…`) or a plain test name (`test`, `test2`, `testuser`, `curltest`, `curltest2`, `demouser`), and everything they own: sessions, sign-ins, agent tokens, projects and their updates, agent changes, posts, and social rows. Also ownerless projects with a test name ("E2E Project", "Blogpost Test", "Round-trip project") and ownerless posts that are for a test project or have a test-looking name or activity. A real account's post that points at a test project stays real; the delete only unlinks it (`test`, `testing`, `e2e`, `smoke`, `asdf`, `qwerty`, `lorem` as a word).
+- **test**: accounts whose username is an agent, smoke or e2e name (`agt` or `sb` followed by six or more digits, `agenttest…`/`agentest…`, `e2e…`) or a plain test name (`test`, `test2`, `testuser`, `curltest`, `curltest2`, `demouser`), and everything they own: sessions, sign-ins, agent tokens and their MCP codes, tokens and call counts, projects and their updates, agent changes, posts, and social rows. Also ownerless projects with a test name ("E2E Project", "Blogpost Test", "Round-trip project") and ownerless posts that are for a test project or have a test-looking name or activity. A real account's post that points at a test project stays real; the delete only unlinks it (`test`, `testing`, `e2e`, `smoke`, `asdf`, `qwerty`, `lorem` as a word).
 - **demo**: the five seeded, ownerless projects: Neighborhood Garden App, Open Mic Finder, Bike Co-op Toolkit, Sunset Timelapse Bot and Quiet Spaces Map (ids 6–10 on production), with any updates, agent changes and follows on them. They are matched by name and by having no owner and no session. Their seeding source is not in any PostUp branch's git history; they were most likely inserted directly into the database.
 - **real**: everything else, including `martintribo` and `martintest` and martintest's "Star Fox 64 mod" (project 12) with its 5 updates and 14 agent changes. Run `docs/data-fixes.md` first so project 12 belongs to martintribo. Accounts with no content and no Google sign-in that are not obviously test names (`fixeduser`, `fixeduser2`, `freshuser`, `newuser2`, `tailscaleuser`) stay **real** and are listed as `review`, so Martin can decide; nothing deletes them. `martintest` is listed as `review` too.
 - **place**: the 1059 cafes are reference data and are never deleted. They are counted as `reference`. A cafe with a test-looking name, or added by a test account, is listed as `flag`; the delete clears `created_by` for the latter and keeps the cafe.
@@ -385,6 +385,16 @@ WITH named AS (
   RETURNING 1
 ), d_project AS (
   DELETE FROM project WHERE id IN (SELECT id FROM test_project) RETURNING 1
+), d_oauth_code AS (
+  DELETE FROM oauth_code WHERE user_id IN (SELECT id FROM test_user) RETURNING 1
+), d_oauth_token AS (
+  DELETE FROM oauth_token
+  WHERE agent_session_id IN (SELECT agent_session_id FROM agent_token WHERE user_id IN (SELECT id FROM test_user))
+  RETURNING 1
+), d_mcp_call AS (
+  DELETE FROM mcp_call
+  WHERE agent_session_id IN (SELECT agent_session_id FROM agent_token WHERE user_id IN (SELECT id FROM test_user))
+  RETURNING 1
 ), d_agent_token AS (
   DELETE FROM agent_token WHERE user_id IN (SELECT id FROM test_user) RETURNING 1
 ), d_oauth_account AS (
@@ -399,6 +409,7 @@ SELECT
   (SELECT count(*) FROM d_session) AS sessions,
   (SELECT count(*) FROM d_oauth_account) AS sign_ins,
   (SELECT count(*) FROM d_agent_token) AS agent_tokens,
+  (SELECT count(*) FROM d_oauth_code) + (SELECT count(*) FROM d_oauth_token) + (SELECT count(*) FROM d_mcp_call) AS mcp_rows,
   (SELECT count(*) FROM d_project) AS projects,
   (SELECT count(*) FROM d_project_status) AS project_updates,
   (SELECT count(*) FROM d_project_change) AS project_changes,
