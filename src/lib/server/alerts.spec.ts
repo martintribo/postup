@@ -7,13 +7,19 @@ const queries: unknown[] = [];
 vi.mock('$lib/server/db/rows', () => ({
 	query: vi.fn(async (s: unknown) => {
 		queries.push(s);
-		return [{ username: 'sam', n: 0, key: 'k' }];
+		return [{ n: 3, key: 'k' }];
 	})
 }));
 
 const { alertActivity, alertReport, ntfy, sendDailySummary } = await import('./alerts');
 
-const push = { title: 'T', body: 'B', priority: 2, tags: [] };
+const push = {
+	title: 'T',
+	body: 'B',
+	priority: 2,
+	tags: [],
+	click: 'https://postup.now/admin/activity#recent'
+};
 
 describe('alerts without NTFY_TOPIC', () => {
 	beforeEach(() => {
@@ -25,9 +31,9 @@ describe('alerts without NTFY_TOPIC', () => {
 	it('send nothing and query nothing', async () => {
 		const fetch = vi.fn();
 		vi.stubGlobal('fetch', fetch);
-		alertActivity('signup', { userId: 'u1', username: 'sam', path: '/u/sam' });
-		alertActivity('postup', { userId: 'u1', text: 'hi', path: '/postups/1' });
-		alertReport({ reporterId: 'u1', targetType: 'post', reason: 'spam' });
+		alertActivity('signup', { userId: 'u1' });
+		alertActivity('postup', { userId: 'u1' });
+		alertReport();
 		expect(await ntfy(push)).toBe(false);
 		await new Promise((r) => setTimeout(r, 20));
 		expect(fetch).not.toHaveBeenCalled();
@@ -91,13 +97,14 @@ describe('alerts with NTFY_TOPIC', () => {
 			() => new Promise<Response>((res) => (release = () => res(new Response('ok'))))
 		);
 		vi.stubGlobal('fetch', fetch);
-		const returned = alertActivity('signup', { userId: 'u1', username: 'sam', path: '/u/sam' });
+		const returned = alertActivity('signup', { userId: 'u1' });
 		expect(returned).toBeUndefined();
 		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
 		release();
 		const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
 		expect(url.startsWith('http://127.0.0.1:9/secret-topic?')).toBe(true);
-		expect(init.body).toBe('@sam signed up');
+		expect(init.body).toBe('3 signups in the last 24 hours.');
+		expect(url).not.toContain('u1');
 	});
 
 	it('hands the work to Vercel waitUntil when the request context has one', async () => {
@@ -109,7 +116,7 @@ describe('alerts with NTFY_TOPIC', () => {
 		const key = Symbol.for('@vercel/request-context');
 		(globalThis as Record<symbol, unknown>)[key] = { get: () => ({ waitUntil }) };
 		try {
-			alertActivity('signup', { userId: 'u1', username: 'sam', path: '/u/sam' });
+			alertActivity('signup', { userId: 'u1' });
 			expect(waitUntil).toHaveBeenCalledTimes(1);
 			await waitUntil.mock.calls[0][0];
 		} finally {

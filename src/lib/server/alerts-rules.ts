@@ -1,21 +1,20 @@
 /**
  * Pure rules for the operator's ntfy alerts (docs/activity-alerts.md). No I/O here, so the
  * thresholds and message text are unit-tested; ./alerts.ts does the sending and the counting.
+ *
+ * A push says only what kind of thing happened and how many. No usernames, nothing a user wrote,
+ * no ids: ntfy.sh is a third party. The details are on the admin-only /admin/activity page,
+ * which every push links to.
  */
 
 export type ActivityKind = 'signup' | 'postup' | 'project' | 'update';
 export type SurgeKind = 'signups' | 'posts' | 'user-writes';
+export const SURGE_KINDS: SurgeKind[] = ['signups', 'posts', 'user-writes'];
 
 /** ntfy priorities: 2 is low (no sound), 4 is high, 5 is urgent (buzzes through Do Not Disturb). */
 export const PRIORITY = { quiet: 2, summary: 2, report: 4, urgent: 5 } as const;
 
-export type Push = {
-	title: string;
-	body: string;
-	priority: number;
-	tags: string[];
-	click?: string;
-};
+export type Push = { title: string; body: string; priority: number; tags: string[]; click: string };
 
 export type Thresholds = { signupsPerHour: number; postsPerHour: number; userWrites10Min: number };
 
@@ -49,114 +48,76 @@ export function surgeDue(kind: SurgeKind, count: number, t: Thresholds): boolean
 	return count >= t.userWrites10Min;
 }
 
-/** Collapse whitespace and cut to `max` characters (not UTF-16 units), ending in an ellipsis. */
-export function cut(text: string, max = 120): string {
-	const flat = text.replace(/\s+/g, ' ').trim();
-	const chars = [...flat];
-	return chars.length <= max
-		? flat
-		: chars
-				.slice(0, max - 1)
-				.join('')
-				.trimEnd() + '…';
+/** The admin page every push opens, at the section for that kind. */
+export const DASHBOARD = '/admin/activity';
+
+export function dashboardUrl(origin: string, section: string): string {
+	return `${origin.replace(/\/+$/, '')}${DASHBOARD}#${section}`;
 }
 
-/** Images are stored as markdown in descriptions and update notes; the push shows words only. */
-function words(text: string | null | undefined): string {
-	return (text ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
+function plural(n: number, one: string, many: string) {
+	return `${n} ${n === 1 ? one : many}`;
 }
 
-const LABEL: Record<ActivityKind, { title: string; tag: string }> = {
-	signup: { title: 'New signup', tag: 'wave' },
-	postup: { title: 'New postup', tag: 'coffee' },
-	project: { title: 'New project', tag: 'hammer_and_wrench' },
-	update: { title: 'Project update', tag: 'memo' }
+const QUIET: Record<ActivityKind, { title: string; tag: string; one: string; many: string }> = {
+	signup: { title: 'New signup', tag: 'wave', one: 'signup', many: 'signups' },
+	postup: { title: 'New postup', tag: 'coffee', one: 'postup', many: 'postups' },
+	project: { title: 'New project', tag: 'hammer_and_wrench', one: 'project', many: 'projects' },
+	update: { title: 'Project update', tag: 'memo', one: 'update', many: 'updates' }
 };
 
-export function siteUrl(origin: string, path: string): string {
-	return origin.replace(/\/+$/, '') + path;
-}
-
-/**
- * A quiet push. Only the username and what they posted: never an email, provider id, IP,
- * place, neighborhood or coordinates.
- */
-export function quietPush(
-	kind: ActivityKind,
-	a: { username: string; text?: string | null; path: string },
-	origin: string
-): Push {
-	const said = cut(words(a.text));
-	const body =
-		kind === 'signup'
-			? `@${a.username} signed up`
-			: said
-				? `@${a.username}: ${said}`
-				: `@${a.username}`;
+/** A quiet push: the kind, and how many of that kind in the last 24 hours. */
+export function quietPush(kind: ActivityKind, last24h: number, origin: string): Push {
+	const q = QUIET[kind];
 	return {
-		title: LABEL[kind].title,
-		body: cut(body),
+		title: q.title,
+		body: `${plural(last24h, q.one, q.many)} in the last 24 hours.`,
 		priority: PRIORITY.quiet,
-		tags: [LABEL[kind].tag],
-		click: siteUrl(origin, a.path)
+		tags: [q.tag],
+		click: dashboardUrl(origin, 'recent')
 	};
 }
 
-export function surgePush(
-	kind: SurgeKind,
-	count: number,
-	t: Thresholds,
-	origin: string,
-	username?: string
-): Push {
+export function surgePush(kind: SurgeKind, count: number, t: Thresholds, origin: string): Push {
 	const tags = ['rotating_light'];
 	if (kind === 'signups') {
 		return {
 			title: 'Signup surge',
-			body: `${count} signups in the last hour (alert above ${t.signupsPerHour}).`,
+			body: `Signup surge: ${count} in the last hour (alert above ${t.signupsPerHour}).`,
 			priority: PRIORITY.urgent,
 			tags,
-			click: siteUrl(origin, '/')
+			click: dashboardUrl(origin, 'counts')
 		};
 	}
 	if (kind === 'posts') {
 		return {
 			title: 'Posting surge',
-			body: `${count} postups, projects and updates in the last hour (alert above ${t.postsPerHour}).`,
+			body: `Posting surge: ${count} postups, projects and updates in the last hour (alert above ${t.postsPerHour}).`,
 			priority: PRIORITY.urgent,
 			tags,
-			click: siteUrl(origin, '/')
+			click: dashboardUrl(origin, 'counts')
 		};
 	}
 	return {
 		title: 'One account is writing fast',
-		body: `@${username} made ${count} postups, projects and updates in 10 minutes (alert at ${t.userWrites10Min}).`,
+		body: `One account made ${count} posts in 10 minutes (alert at ${t.userWrites10Min}).`,
 		priority: PRIORITY.urgent,
 		tags,
-		click: siteUrl(origin, `/u/${encodeURIComponent(username ?? '')}`)
+		click: dashboardUrl(origin, 'fast')
 	};
 }
 
-export function reportPush(
-	r: { reporter: string; targetType: string; reason: string; details?: string | null },
-	origin: string
-): Push {
-	const reason = r.reason.replace(/_/g, ' ');
-	const details = r.details ? `: ${cut(r.details, 80)}` : '';
+export function reportPush(open: number, origin: string): Push {
 	return {
 		title: 'New report',
-		body: cut(`@${r.reporter} reported a ${r.targetType} as ${reason}${details}`),
+		body: `${plural(open, 'open report', 'open reports')} to review.`,
 		priority: PRIORITY.report,
 		tags: ['triangular_flag_on_post'],
-		click: siteUrl(origin, '/admin/reports')
+		click: dashboardUrl(origin, 'reports')
 	};
 }
 
 export type DailyCounts = { signups: number; postups: number; projects: number; updates: number };
-
-function plural(n: number, one: string, many: string) {
-	return `${n} ${n === 1 ? one : many}`;
-}
 
 export function dailyPush(c: DailyCounts, origin: string): Push {
 	const total = c.signups + c.postups + c.projects + c.updates;
@@ -169,7 +130,7 @@ export function dailyPush(c: DailyCounts, origin: string): Push {
 		body,
 		priority: PRIORITY.summary,
 		tags: ['bar_chart'],
-		click: siteUrl(origin, '/')
+		click: dashboardUrl(origin, 'counts')
 	};
 }
 
@@ -182,27 +143,11 @@ export function ntfyRequest(
 ): { url: string; init: RequestInit } {
 	const q = new URLSearchParams({ title: p.title, priority: String(p.priority) });
 	if (p.tags.length) q.set('tags', p.tags.join(','));
-	if (p.click) q.set('click', p.click);
+	q.set('click', p.click);
 	const headers: Record<string, string> = { 'content-type': 'text/plain; charset=utf-8' };
 	if (token) headers.authorization = `Bearer ${token}`;
 	return {
 		url: `${base.replace(/\/+$/, '')}/${encodeURIComponent(topic)}?${q}`,
 		init: { method: 'POST', headers, body: p.body }
 	};
-}
-
-/** What a new project's push says: its name, and the one-line description when it adds something. */
-export function projectText(p: { name: string; shortDescription?: string | null }): string {
-	const short = (p.shortDescription ?? '').trim();
-	return short && short !== p.name ? `${p.name}: ${short}` : p.name;
-}
-
-/** What an update's push says: the title and pitch line, falling back to the notes. */
-export function updateText(u: {
-	pitch?: string | null;
-	title?: string | null;
-	body?: string | null;
-}): string {
-	const head = [u.title, u.pitch].map((s) => (s ?? '').trim()).filter(Boolean);
-	return head.length ? head.join(': ') : (u.body ?? '');
 }

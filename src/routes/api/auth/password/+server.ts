@@ -52,7 +52,7 @@ export const POST: RequestHandler = async (event) => {
 	const passwordHash = await hash(password, ARGON2_OPTIONS);
 	try {
 		await db.insert(table.user).values({ id: userId, username, passwordHash });
-		alertActivity('signup', { userId, username, path: `/u/${encodeURIComponent(username)}` });
+		alertActivity('signup', { userId });
 		await startSession(event, userId);
 	} catch (e: unknown) {
 		if (e instanceof Error && e.message.includes('unique')) return json({ error: 'Username is already taken' }, { status: 400 });

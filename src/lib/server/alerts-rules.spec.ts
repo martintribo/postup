@@ -1,22 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_THRESHOLDS,
-	cut,
 	dailyPush,
 	ntfyRequest,
-	projectText,
 	quietPush,
 	reportPush,
 	surgeDue,
 	surgePush,
 	thresholds,
-	updateText
+	type Push
 } from './alerts-rules';
 
 const origin = 'https://postup.now';
 
 describe('alert thresholds', () => {
-	it('defaults to 5 signups an hour, 20 posts an hour, 10 writes by one account in 10 minutes', () => {
+	it('defaults to 5 signups an hour, 20 posts an hour, 10 posts by one account in 10 minutes', () => {
 		expect(thresholds({})).toEqual({ signupsPerHour: 5, postsPerHour: 20, userWrites10Min: 10 });
 		expect(DEFAULT_THRESHOLDS).toEqual(thresholds({}));
 	});
@@ -56,104 +54,77 @@ describe('alert thresholds', () => {
 	});
 });
 
-describe('alert text', () => {
-	it('cuts to 120 characters, counting characters rather than UTF-16 units', () => {
-		expect(cut('a'.repeat(120))).toBe('a'.repeat(120));
-		const long = cut('☕'.repeat(200));
-		expect([...long]).toHaveLength(120);
-		expect(long.endsWith('…')).toBe(true);
-		expect(cut('  two\n\nlines  ')).toBe('two lines');
+describe('alert text has kinds and counts only', () => {
+	const t = thresholds({});
+	const all: Push[] = [
+		quietPush('signup', 4, origin),
+		quietPush('postup', 1, origin),
+		quietPush('project', 2, origin),
+		quietPush('update', 3, origin),
+		reportPush(2, origin),
+		surgePush('signups', 7, t, origin),
+		surgePush('posts', 23, t, origin),
+		surgePush('user-writes', 12, t, origin),
+		dailyPush({ signups: 1, postups: 3, projects: 0, updates: 2 }, origin),
+		dailyPush({ signups: 0, postups: 0, projects: 0, updates: 0 }, origin)
+	];
+
+	it('every push links to the admin activity page, never to a profile or post', () => {
+		for (const p of all)
+			expect(p.click).toMatch(
+				/^https:\/\/postup\.now\/admin\/activity#(recent|counts|fast|reports)$/
+			);
 	});
 
-	it('a quiet push is low priority, has the username and what was posted, and links to the page', () => {
-		const p = quietPush(
-			'postup',
-			{ username: 'sam', text: 'Writing the launch post', path: '/postups/7' },
-			origin
-		);
-		expect(p).toEqual({
-			title: 'New postup',
-			body: '@sam: Writing the launch post',
-			priority: 2,
-			tags: ['coffee'],
-			click: 'https://postup.now/postups/7'
-		});
-		expect(quietPush('signup', { username: 'sam', path: '/u/sam' }, origin).body).toBe(
-			'@sam signed up'
-		);
+	it('no push has an @name, a quote or a URL in its text', () => {
+		for (const p of all) {
+			expect(p.title + p.body).not.toMatch(/@|"|https?:/);
+		}
 	});
 
-	it('a quiet push body is at most 120 characters and drops image markdown', () => {
-		const p = quietPush(
-			'update',
-			{ username: 'sam', text: `![](/uploads/a.png) ${'word '.repeat(60)}`, path: '/projects/1' },
-			origin
-		);
-		expect([...p.body].length).toBeLessThanOrEqual(120);
-		expect(p.body).not.toContain('uploads');
+	it('the exact texts', () => {
+		expect(all.map((p) => [p.title, p.body, p.priority])).toEqual([
+			['New signup', '4 signups in the last 24 hours.', 2],
+			['New postup', '1 postup in the last 24 hours.', 2],
+			['New project', '2 projects in the last 24 hours.', 2],
+			['Project update', '3 updates in the last 24 hours.', 2],
+			['New report', '2 open reports to review.', 4],
+			['Signup surge', 'Signup surge: 7 in the last hour (alert above 5).', 5],
+			[
+				'Posting surge',
+				'Posting surge: 23 postups, projects and updates in the last hour (alert above 20).',
+				5
+			],
+			['One account is writing fast', 'One account made 12 posts in 10 minutes (alert at 10).', 5],
+			['PostUp daily summary', 'Last 24 hours: 1 signup, 3 postups, 0 projects, 2 updates.', 2],
+			[
+				'PostUp daily summary',
+				'Still quiet: no signups, postups, projects or updates in the last 24 hours.',
+				2
+			]
+		]);
 	});
 
-	it('surges are urgent and say the count and the limit', () => {
-		const t = thresholds({});
-		expect(surgePush('signups', 6, t, origin)).toMatchObject({
-			title: 'Signup surge',
-			priority: 5,
-			body: '6 signups in the last hour (alert above 5).'
-		});
-		expect(surgePush('posts', 25, t, origin).priority).toBe(5);
-		const one = surgePush('user-writes', 12, t, origin, 'spammy');
-		expect(one).toMatchObject({ priority: 5, click: 'https://postup.now/u/spammy' });
-		expect(one.body).toContain('@spammy made 12');
-	});
-
-	it('a report is high priority and links to the admin queue', () => {
-		const p = reportPush(
-			{ reporter: 'vic', targetType: 'post', reason: 'not_public', details: 'home address' },
-			origin
+	it('the one-account alert goes to the fast-writers section', () => {
+		expect(surgePush('user-writes', 12, t, origin).click).toBe(
+			'https://postup.now/admin/activity#fast'
 		);
-		expect(p).toMatchObject({
-			title: 'New report',
-			priority: 4,
-			click: 'https://postup.now/admin/reports'
-		});
-		expect(p.body).toBe('@vic reported a post as not public: home address');
-	});
-
-	it('the daily summary says "still quiet" when nothing happened', () => {
-		expect(dailyPush({ signups: 0, postups: 0, projects: 0, updates: 0 }, origin).body).toMatch(
-			/^Still quiet/
-		);
-		expect(dailyPush({ signups: 1, postups: 3, projects: 0, updates: 2 }, origin).body).toBe(
-			'Last 24 hours: 1 signup, 3 postups, 0 projects, 2 updates.'
-		);
-	});
-
-	it('project and update text', () => {
-		expect(projectText({ name: 'Kiln', shortDescription: 'A pottery timer' })).toBe(
-			'Kiln: A pottery timer'
-		);
-		expect(projectText({ name: 'Kiln', shortDescription: 'Kiln' })).toBe('Kiln');
-		expect(updateText({ pitch: 'Shipped v2', title: null, body: 'notes' })).toBe('Shipped v2');
-		expect(updateText({ pitch: null, title: null, body: 'only notes' })).toBe('only notes');
+		expect(reportPush(1, origin).body).toBe('1 open report to review.');
 	});
 });
 
 describe('ntfy request', () => {
-	it('posts the body to <url>/<topic> with UTF-8-safe query parameters and an optional bearer token', () => {
-		const p = quietPush(
-			'postup',
-			{ username: 'zoë', text: 'Café day', path: '/postups/1' },
-			origin
-		);
+	it('posts the body to <url>/<topic> with query parameters and an optional bearer token', () => {
+		const p = quietPush('postup', 3, origin);
 		const { url, init } = ntfyRequest('http://127.0.0.1:9/', 'my-topic', p, 'tk_1');
 		const u = new URL(url);
 		expect(`${u.origin}${u.pathname}`).toBe('http://127.0.0.1:9/my-topic');
 		expect(u.searchParams.get('title')).toBe('New postup');
 		expect(u.searchParams.get('priority')).toBe('2');
 		expect(u.searchParams.get('tags')).toBe('coffee');
-		expect(u.searchParams.get('click')).toBe('https://postup.now/postups/1');
+		expect(u.searchParams.get('click')).toBe('https://postup.now/admin/activity#recent');
 		expect(init.method).toBe('POST');
-		expect(init.body).toBe('@zoë: Café day');
+		expect(init.body).toBe('3 postups in the last 24 hours.');
 		expect((init.headers as Record<string, string>).authorization).toBe('Bearer tk_1');
 		expect(
 			(ntfyRequest('https://ntfy.sh', 't', p).init.headers as Record<string, string>).authorization

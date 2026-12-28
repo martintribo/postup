@@ -125,6 +125,22 @@ export type ReportRow = {
 	createdAt: string;
 };
 
+/** GET /api/admin/activity (admins only; 404 for everyone else). Usernames and text stay on this page. */
+export type AdminActivityKind = 'signup' | 'postup' | 'project' | 'update' | 'report';
+export type AdminActivityCounts = Record<'signups' | 'postups' | 'projects' | 'updates' | 'reports', number>;
+export type AdminActivity = {
+	counts: { hour: AdminActivityCounts; day: AdminActivityCounts; week: AdminActivityCounts };
+	/** Newest first, the last 7 days, at most 50. */
+	recent: { kind: AdminActivityKind; at: string; username: string | null; text: string; href: string | null }[];
+	/** Accounts that made at least `thresholds.userWrites10Min` posts within 10 minutes in the last 7 days. */
+	fast: { username: string; most: number; lastAt: string }[];
+	surges: { kind: 'signups' | 'posts' | 'user-writes'; lastSentAt: string | null }[];
+	thresholds: { signupsPerHour: number; postsPerHour: number; userWrites10Min: number };
+	openReports: number;
+	/** NTFY_TOPIC is set, so pushes go out. */
+	alertsOn: boolean;
+};
+
 export type ProjectUpdateInput = {
 	/** Required. One line, at most {@link PITCH_MAX} characters. */
 	pitch: string;

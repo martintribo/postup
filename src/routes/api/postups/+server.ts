@@ -173,6 +173,6 @@ export const POST: RequestHandler = async (event) => {
 		})
 		.returning();
 	if (projectId) await db.update(project).set({ lastPostUpAt: now }).where(eq(project.id, projectId));
-	alertActivity('postup', { userId: user.id, username: user.username, text: activity, path: `/postups/${row.id}` });
+	alertActivity('postup', { userId: user.id });
 	return json({ postup: { id: row.id } }, { status: 201 });
 };

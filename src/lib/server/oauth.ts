@@ -105,7 +105,7 @@ export async function findOrCreateUser(p: OAuthProfile, currentUserId?: string |
 			email: p.email ?? null,
 			avatarUrl: p.avatarUrl ?? null
 		});
-		alertActivity('signup', { userId, username, path: `/u/${encodeURIComponent(username)}` });
+		alertActivity('signup', { userId });
 	}
 	await db.insert(table.oauthAccount).values({
 		provider: p.provider,

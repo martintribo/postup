@@ -19,6 +19,7 @@ import {
 	type MePayload,
 	type NotifyPrefs,
 	type ReportRow,
+	type AdminActivity,
 	type NearbyPayload,
 	type NearbyPlace,
 	type PlaceInput,
@@ -124,6 +125,11 @@ export function fileReport(
 
 export function listReports(fetchFn: typeof fetch = fetch): Promise<{ reports: ReportRow[] }> {
 	return send(fetchFn, '/api/reports');
+}
+
+/** Admin dashboard data. 404 for anyone who is not an admin. */
+export function getAdminActivity(fetchFn: typeof fetch = fetch): Promise<AdminActivity> {
+	return send(fetchFn, '/api/admin/activity');
 }
 
 export function resolveReport(

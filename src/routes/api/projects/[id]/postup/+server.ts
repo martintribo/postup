@@ -82,6 +82,6 @@ export const POST: RequestHandler = async (event) => {
 		})
 		.returning();
 	await db.update(project).set({ lastPostUpAt: now }).where(eq(project.id, row.id));
-	alertActivity('postup', { userId: user.id, username: user.username, text: created.activity, path: `/postups/${created.id}` });
+	alertActivity('postup', { userId: user.id });
 	return json({ post: { id: created.id }, earlier }, { status: 201 });
 };

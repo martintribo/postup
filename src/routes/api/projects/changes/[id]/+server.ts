@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { project, projectChange, projectStatus } from '$lib/server/db/schema';
 import { and, eq } from 'drizzle-orm';
-import { alertActivity, projectText, updateText } from '$lib/server/alerts';
+import { alertActivity } from '$lib/server/alerts';
 
 async function loadChange(id: number, userId: string) {
 	const [row] = await db
@@ -74,7 +74,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			.update(projectChange)
 			.set({ status: 'applied', reviewedAt, targetProjectId: created.id })
 			.where(eq(projectChange.id, id));
-		alertActivity('project', { userId: locals.user.id, username: locals.user.username, text: projectText(created), path: `/projects/${created.id}` });
+		alertActivity('project', { userId: locals.user.id });
 		return json({ status: 'applied', project: created });
 	}
 
@@ -144,7 +144,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			.update(projectChange)
 			.set({ status: 'applied', reviewedAt })
 			.where(eq(projectChange.id, id));
-		alertActivity('update', { userId: locals.user.id, username: locals.user.username, text: updateText(inserted), path: `/projects/${change.targetProjectId}` });
+		alertActivity('update', { userId: locals.user.id });
 		return json({ status: 'applied', projectStatus: inserted });
 	}
 

@@ -34,7 +34,7 @@ export async function fileReport(r: { reporterId: string; targetType: string; ta
 		.insert(report)
 		.values({ reporterId: r.reporterId, targetType: r.targetType, targetId: String(r.targetId), reason: r.reason, details: r.details?.slice(0, 1000) || null })
 		.returning();
-	alertReport({ reporterId: r.reporterId, targetType: r.targetType, reason: r.reason, details: row.details });
+	alertReport();
 	return row;
 }
 

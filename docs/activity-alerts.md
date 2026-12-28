@@ -7,20 +7,31 @@ Code: `src/lib/server/alerts.ts` (sending, counting) and `src/lib/server/alerts-
 
 ## What arrives
 
-| Push                        | When                                                                    | ntfy priority | On the phone                                              |
-| --------------------------- | ----------------------------------------------------------------------- | ------------- | --------------------------------------------------------- |
-| New signup                  | every new account                                                       | 2, low        | silent; "@sam signed up"                                  |
-| New postup                  | every postup                                                            | 2, low        | silent; "@sam: Working on Kiln"                           |
-| New project                 | every project                                                           | 2, low        | silent; "@sam: Kiln: A pottery timer"                     |
-| Project update              | every update                                                            | 2, low        | silent; "@sam: Shipped v2"                                |
-| New report                  | a user files a report                                                   | 4, high       | sound; "@vic reported a post as spam: …"                  |
-| Signup surge                | more than 5 signups in the last hour                                    | 5, urgent     | buzzes; "7 signups in the last hour (alert above 5)."     |
-| Posting surge               | more than 20 postups, projects and updates in the last hour             | 5, urgent     | buzzes                                                    |
-| One account is writing fast | one account made 10 or more postups, projects and updates in 10 minutes | 5, urgent     | buzzes; names the account                                 |
-| PostUp daily summary        | once a day, about 15:00 UTC                                             | 2, low        | silent; counts for the last 24 hours, or "Still quiet: …" |
+A push says only what kind of thing happened and how many. It never has a username, anything a user wrote, an id, an email, a place or coordinates: ntfy.sh is a third party. Every push opens the admin-only page `/admin/activity`, which has the details.
 
-Each push links to the page on postup.now: the profile, postup or project, `/admin/reports`, or the home page.
-The text is the username plus what was posted, cut to 120 characters. It never includes an email, a Google or Apple id, an IP address, a place or coordinates.
+| Title                       | Text                                                                                 | ntfy priority     | Opens      |
+| --------------------------- | ------------------------------------------------------------------------------------ | ----------------- | ---------- |
+| New signup                  | "4 signups in the last 24 hours."                                                    | 2, low: silent    | `#recent`  |
+| New postup                  | "1 postup in the last 24 hours."                                                     | 2, low: silent    | `#recent`  |
+| New project                 | "2 projects in the last 24 hours."                                                   | 2, low: silent    | `#recent`  |
+| Project update              | "3 updates in the last 24 hours."                                                    | 2, low: silent    | `#recent`  |
+| New report                  | "2 open reports to review."                                                          | 4, high: sound    | `#reports` |
+| Signup surge                | "Signup surge: 7 in the last hour (alert above 5)."                                  | 5, urgent: buzzes | `#counts`  |
+| Posting surge               | "Posting surge: 23 postups, projects and updates in the last hour (alert above 20)." | 5, urgent: buzzes | `#counts`  |
+| One account is writing fast | "One account made 12 posts in 10 minutes (alert at 10)."                             | 5, urgent: buzzes | `#fast`    |
+| PostUp daily summary        | "Last 24 hours: 1 signup, 3 postups, 0 projects, 2 updates." or "Still quiet: …"     | 2, low: silent    | `#counts`  |
+
+"Posts" means postups, projects and project updates together.
+
+## The admin page: /admin/activity
+
+Only accounts in `ADMIN_USERNAMES` can open it. The check runs on the server (`/api/admin/activity`), and everyone else gets a 404. It is built for a phone, since you open it from a notification. It shows:
+
+- counts of signups, postups, projects, updates and reports for the last hour, 24 hours and 7 days (`#counts`);
+- open reports, with a link to `/admin/reports` (`#reports`);
+- when each urgent alert last went out, and the thresholds (`#surges`);
+- accounts that made at least `ALERT_USER_WRITES_10MIN` posts within 10 minutes in the last 7 days (`#fast`);
+- the latest 50 events of the last 7 days, with username, text and a link (`#recent`).
 
 Each urgent kind goes out at most once an hour. The time it last went out is a `rate_bucket` row keyed `alert:surge:<kind>`, so every serverless instance shares it.
 
@@ -53,7 +64,7 @@ The topic name works like a password: anyone who knows it can read the alerts. D
 
 ## Tests
 
-- `src/lib/server/alerts-rules.spec.ts`: thresholds, text, and the ntfy request.
+- `src/lib/server/alerts-rules.spec.ts`: thresholds, the exact push texts (no `@`, quotes or URLs in any of them), and the ntfy request.
 - `src/lib/server/alerts.spec.ts`: nothing is sent or queried without `NTFY_TOPIC`, failures don't throw, the 1.5 s timeout, and `waitUntil`.
 - `src/lib/server/alerts-db.spec.ts`: the once-an-hour claim, on `postup_test`.
-- `e2e/activity-alerts.test.ts`: a fake ntfy on the hub port `HUB_PG_PORT - 2000` (23018 here). The test server always runs with `NTFY_URL` pointing there and `NTFY_TOPIC=postup-e2e` (`scripts/verify/hub-env.mjs`), so e2e never reaches ntfy.sh.
+- `e2e/activity-alerts.test.ts`: no push contains a username or what was posted; `/admin/activity` is 404 for visitors and non-admins and works for an admin at phone width. It runs against a fake ntfy on the hub port `HUB_PG_PORT - 2000` (23018 here). The test server always runs with `NTFY_URL` pointing there and `NTFY_TOPIC=postup-e2e` (`scripts/verify/hub-env.mjs`), so e2e never reaches ntfy.sh.

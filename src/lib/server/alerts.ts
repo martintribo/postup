@@ -15,8 +15,6 @@ import {
 	type SurgeKind
 } from './alerts-rules';
 
-export { projectText, updateText } from './alerts-rules';
-
 /**
  * Operator alerts over ntfy (docs/activity-alerts.md). Martin's phone, not users' phones: user
  * notifications are ./notify.ts and ./push.ts.
@@ -128,59 +126,48 @@ function userWritesSince(userId: string, interval: string) {
 		)::int as n`;
 }
 
-async function surge(kind: SurgeKind, n: number, username?: string): Promise<void> {
+const KIND_SINCE: Record<ActivityKind, (interval: string) => ReturnType<typeof sql>> = {
+	signup: (i) =>
+		sql`select count(*)::int as n from "user" where created_at > now() - ${i}::interval`,
+	postup: (i) => sql`select count(*)::int as n from post where created_at > now() - ${i}::interval`,
+	project: (i) =>
+		sql`select count(*)::int as n from project where created_at > now() - ${i}::interval`,
+	update: (i) =>
+		sql`select count(*)::int as n from project_status where created_at > now() - ${i}::interval`
+};
+
+async function surge(kind: SurgeKind, n: number): Promise<void> {
 	const t = thresholds(env);
 	if (!surgeDue(kind, n, t)) return;
 	if (!(await claimHourly(`surge:${kind}`))) return;
-	await ntfy(surgePush(kind, n, t, origin(), username));
-}
-
-async function usernameOf(userId: string): Promise<string> {
-	const [row] = await query<{ username: string }>(
-		sql`select username from "user" where id = ${userId}`
-	);
-	return row?.username ?? 'someone';
+	await ntfy(surgePush(kind, n, t, origin()));
 }
 
 /**
- * Call right after a signup, postup, project or project update is written. Sends the quiet push,
- * then checks the surge counts. Returns at once; the work runs in the background.
+ * Call right after a signup, postup, project or project update is written. Sends the quiet push
+ * (kind and a count only), then checks the surge counts. Returns at once; the work runs in the
+ * background. `userId` is only used to count that account's writes; it never leaves the server.
  */
-export function alertActivity(
-	kind: ActivityKind,
-	a: { userId: string; username?: string; text?: string | null; path: string }
-): void {
+export function alertActivity(kind: ActivityKind, a: { userId: string }): void {
 	if (!topic()) return;
 	background(async () => {
-		const username = a.username ?? (await usernameOf(a.userId));
-		await ntfy(quietPush(kind, { username, text: a.text, path: a.path }, origin()));
+		await ntfy(quietPush(kind, await count(KIND_SINCE[kind]('24 hours')), origin()));
 		if (kind === 'signup') {
-			await surge(
-				'signups',
-				await count(
-					sql`select count(*)::int as n from "user" where created_at > now() - interval '1 hour'`
-				)
-			);
+			await surge('signups', await count(KIND_SINCE.signup('1 hour')));
 			return;
 		}
 		await surge('posts', await count(postsSince('1 hour')));
-		await surge('user-writes', await count(userWritesSince(a.userId, '10 minutes')), username);
+		await surge('user-writes', await count(userWritesSince(a.userId, '10 minutes')));
 	});
 }
 
-/** A user filed a report: a high-priority push straight away. */
-export function alertReport(r: {
-	reporterId: string;
-	targetType: string;
-	reason: string;
-	details?: string | null;
-}): void {
+/** A user filed a report: a high-priority push straight away, with the number of open reports. */
+export function alertReport(): void {
 	if (!topic()) return;
 	background(async () => {
-		const reporter = await usernameOf(r.reporterId);
 		await ntfy(
 			reportPush(
-				{ reporter, targetType: r.targetType, reason: r.reason, details: r.details },
+				await count(sql`select count(*)::int as n from report where status = 'open'`),
 				origin()
 			)
 		);

@@ -4,7 +4,7 @@ import { db } from '$lib/server/db';
 import { project } from '$lib/server/db/schema';
 import { guardUpload, saveImage } from '$lib/server/uploads';
 import { requireSso } from '$lib/server/sso';
-import { alertActivity, projectText } from '$lib/server/alerts';
+import { alertActivity } from '$lib/server/alerts';
 import { getUserLocation } from '$lib/server/location';
 import { getProjectList } from '$lib/server/project-page';
 
@@ -73,7 +73,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			userId: locals.user.id
 		})
 		.returning();
-	alertActivity('project', { userId: locals.user.id, username: locals.user.username, text: projectText(created), path: `/projects/${created.id}` });
+	alertActivity('project', { userId: locals.user.id });
 
 	return json({ project: created }, { status: 201 });
 };
