@@ -3,6 +3,7 @@ import { env } from '$env/dynamic/private';
 import type { AdminActivity, AdminActivityCounts, AdminActivityKind } from '$lib/contracts';
 import { query } from '$lib/server/db/rows';
 import { SURGE_KINDS, thresholds, type SurgeKind } from './alerts-rules';
+import { viewsAlertLimit } from './views-rules';
 
 /**
  * Data for /admin/activity, the page every operator alert links to. This is where usernames and
@@ -107,19 +108,50 @@ async function surges(): Promise<AdminActivity['surges']> {
 		sql`select key, window_start from rate_bucket where key like 'alert:surge:%'`
 	);
 	const at = new Map(rows.map((r) => [r.key.slice('alert:surge:'.length), iso(r.window_start)]));
-	return SURGE_KINDS.map((kind: SurgeKind) => ({ kind, lastSentAt: at.get(kind) ?? null }));
+	const kinds: (SurgeKind | 'views')[] = [...SURGE_KINDS, 'views'];
+	return kinds.map((kind) => ({ kind, lastSentAt: at.get(kind) ?? null }));
+}
+
+async function views(): Promise<AdminActivity['views']> {
+	const [totals, top, daily] = await Promise.all([
+		query<{ hour: number | string; day: number | string; week: number | string }>(sql`
+			select
+				coalesce(sum(count) filter (where bucket > now() - interval '1 hour'), 0)::int as hour,
+				coalesce(sum(count) filter (where bucket > now() - interval '24 hours'), 0)::int as day,
+				coalesce(sum(count) filter (where bucket > now() - interval '7 days'), 0)::int as week
+			from page_view_recent`),
+		query<{ path: string; count: number | string }>(sql`
+			select path, sum(count)::int as count from page_view
+			where day > (now() at time zone 'UTC')::date - 7
+			group by path order by 2 desc, 1 limit 10`),
+		query<{ day: string; count: number | string }>(sql`
+			select to_char(d.day, 'YYYY-MM-DD') as day, coalesce(sum(v.count), 0)::int as count
+			from generate_series((now() at time zone 'UTC')::date - 13, (now() at time zone 'UTC')::date, interval '1 day') as d(day)
+			left join page_view v on v.day = d.day::date
+			group by d.day order by d.day`)
+	]);
+	const t = totals[0];
+	return {
+		hour: num(t?.hour),
+		day: num(t?.day),
+		week: num(t?.week),
+		top: top.map((r) => ({ path: r.path, count: num(r.count) })),
+		daily: daily.map((r) => ({ day: String(r.day), count: num(r.count) })),
+		alertPerHour: viewsAlertLimit(env.ALERT_VIEWS_PER_HOUR)
+	};
 }
 
 export async function adminActivity(): Promise<AdminActivity> {
 	const t = thresholds(env);
-	const [hour, day, week, rec, fastRows, surgeRows, open] = await Promise.all([
+	const [hour, day, week, rec, fastRows, surgeRows, open, viewData] = await Promise.all([
 		counts('1 hour'),
 		counts('24 hours'),
 		counts('7 days'),
 		recent(),
 		fast(t.userWrites10Min),
 		surges(),
-		query<{ n: number | string }>(sql`select count(*)::int as n from report where status = 'open'`)
+		query<{ n: number | string }>(sql`select count(*)::int as n from report where status = 'open'`),
+		views()
 	]);
 	return {
 		counts: { hour, day, week },
@@ -128,6 +160,7 @@ export async function adminActivity(): Promise<AdminActivity> {
 		surges: surgeRows,
 		thresholds: t,
 		openReports: num(open[0]?.n),
+		views: viewData,
 		alertsOn: Boolean((env.NTFY_TOPIC ?? '').trim())
 	};
 }

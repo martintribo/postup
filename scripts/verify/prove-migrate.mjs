@@ -1,5 +1,5 @@
 /**
- * Local proof for drizzle/0002 + 0001 against scratch databases on the hub Postgres:
+ * Local proof for drizzle/0002 + 0001 + 0003 against scratch databases on the hub Postgres:
  * postup_mig_clean (main 684fb0d), postup_mig_drift (staging drift), and two shapes
  * the preflight must reject (postup_mig_dup, postup_mig_badtype).
  * Refuses a non-local host. Never prints a connection string. Never migrates `postup`.
@@ -277,6 +277,33 @@ async function column(db, table, col) {
 	return rows[0] || null;
 }
 
+/** 0003: page_view (day, path, count; pk day+path) and page_view_recent (bucket pk, count), both empty. */
+async function pageViewTables(name) {
+	const db = postgres(urlFor(name), { max: 1, onnotice() {} });
+	try {
+		const cols = await db`
+			SELECT table_name, column_name, udt_name, is_nullable FROM information_schema.columns
+			WHERE table_schema = 'public' AND table_name IN ('page_view', 'page_view_recent')
+			ORDER BY table_name, ordinal_position`;
+		const pks = await db`
+			SELECT c.conrelid::regclass::text AS t, array_to_string(array_agg(a.attname ORDER BY a.attnum), ',') AS cols
+			FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+			WHERE c.contype = 'p' AND c.conrelid::regclass::text IN ('page_view', 'page_view_recent')
+			GROUP BY 1 ORDER BY 1`;
+		const shape = cols
+			.map((c) => `${c.table_name}.${c.column_name}:${c.udt_name}:${c.is_nullable}`)
+			.join(' ');
+		return (
+			shape ===
+				'page_view.day:date:NO page_view.path:text:NO page_view.count:int4:NO page_view_recent.bucket:timestamptz:NO page_view_recent.count:int4:NO' &&
+			pks.map((r) => `${r.t}(${r.cols})`).join(' ') ===
+				'page_view(day,path) page_view_recent(bucket)'
+		);
+	} finally {
+		await db.end();
+	}
+}
+
 async function journalCount(db) {
 	const reg = await db`SELECT to_regclass('drizzle.__drizzle_migrations') AS j`;
 	if (!reg[0].j) return null;
@@ -326,8 +353,9 @@ const browseJournalBefore = await admin`SELECT to_regclass('drizzle.__drizzle_mi
 		ends[0].n === 0 &&
 		buckets.length === 3 &&
 		pitch?.udt_name === 'varchar' &&
-		journal === 2 &&
-		status?.udt_name === 'post_status';
+		journal === 3 &&
+		status?.udt_name === 'post_status' &&
+		(await pageViewTables('postup_mig_clean'));
 	console.log('clean', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
 	if (!ok) fail('clean', result.out);
 }
@@ -396,7 +424,8 @@ if (!process.exitCode) {
 		goals[0].goals === 'ship' &&
 		reviews[0].n === 1 &&
 		tags[0].n === 1 &&
-		journal === 2;
+		journal === 3 &&
+		(await pageViewTables('postup_mig_drift'));
 	console.log(
 		'drift',
 		ok ? 'ok' : 'FAIL',
@@ -410,6 +439,60 @@ if (!process.exitCode) {
 		journal
 	);
 	if (!ok) fail('drift', result.out);
+}
+
+// --- prod: 0002 + 0001 already applied (journal 2) with live data; only 0003 runs, additively ---
+if (!process.exitCode) {
+	const name = 'postup_mig_clean';
+	const db = postgres(urlFor(name), { max: 1, onnotice() {} });
+	// Back to production's state: drop what 0003 made and forget its journal row.
+	await db.unsafe('DROP TABLE page_view, page_view_recent');
+	await db.unsafe(
+		'DELETE FROM drizzle.__drizzle_migrations WHERE id = (SELECT max(id) FROM drizzle.__drizzle_migrations)'
+	);
+	await db.unsafe(
+		`INSERT INTO rate_bucket (key, count, window_start) VALUES ('alert:surge:signups', 1, now())`
+	);
+	const counts = async () =>
+		(
+			await db`SELECT
+				(SELECT count(*) FROM "user")::int AS u, (SELECT count(*) FROM post)::int AS p,
+				(SELECT count(*) FROM project)::int AS pr, (SELECT count(*) FROM rate_bucket)::int AS rb,
+				(SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public')::int AS t`
+		)[0];
+	const before = await counts();
+	const journalBefore = await journalCount(db);
+	const first = await migrate(name);
+	const after = await counts();
+	const journalAfter = await journalCount(db);
+	const second = await migrate(name);
+	const journalAgain = await journalCount(db);
+	await db.end();
+	const ok =
+		journalBefore === 2 &&
+		first.code === 0 &&
+		journalAfter === 3 &&
+		after.u === before.u &&
+		after.p === before.p &&
+		after.pr === before.pr &&
+		after.rb === before.rb &&
+		after.t === before.t + 2 &&
+		(await pageViewTables(name)) &&
+		second.code === 0 &&
+		journalAgain === 3;
+	console.log(
+		'prod',
+		ok ? 'ok' : 'FAIL',
+		'exit',
+		first.code,
+		'journal',
+		journalBefore,
+		'->',
+		journalAfter,
+		'rerun',
+		second.code
+	);
+	if (!ok) fail('prod', first.out + second.out);
 }
 
 // --- duplicate google_place_id on a place a post uses rolls back ---

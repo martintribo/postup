@@ -1,6 +1,8 @@
 import type { Handle } from '@sveltejs/kit';
+import { sequence } from '@sveltejs/kit/hooks';
 import * as auth from '$lib/server/auth';
 import { flag } from '$lib/flags';
+import { countDocument } from '$lib/server/views';
 
 const handleAuth: Handle = async ({ event, resolve }) => {
 	event.locals.agent = null;
@@ -45,4 +47,15 @@ const handleAuth: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle: Handle = handleAuth;
+/** Page view counts (src/lib/server/views.ts): real document loads only, after the response, never blocking it. */
+const handleViews: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	try {
+		countDocument(event, response);
+	} catch {
+		// Counting must never break a page.
+	}
+	return response;
+};
+
+export const handle: Handle = sequence(handleAuth, handleViews);

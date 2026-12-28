@@ -12,6 +12,8 @@
 	import StyleSwitcher from '$lib/components/StyleSwitcher.svelte';
 	import favicon from '$lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { sendView } from '$lib/api/client';
 	import { isNative, registerPush, listenDeepLinks } from '$lib/native';
 	import OfflineBanner from '$lib/components/OfflineBanner.svelte';
 	import AppNav from '$lib/components/ui/AppNav.svelte';
@@ -58,6 +60,14 @@
 		const next = u.searchParams.get('next') || location.pathname + location.search;
 		askSignIn({ next, sub: u.searchParams.get('why') || 'Sign in to keep going.' });
 	}
+
+	// Page view counts: the server counts full page loads; this counts in-app navigations it never sees.
+	// The native app has no server page load at all, so there the first screen counts too.
+	afterNavigate(({ from, to, type }) => {
+		if (!to?.url || (type === 'enter' && !isNative())) return;
+		if (from?.url && from.url.pathname === to.url.pathname) return;
+		sendView(to.url.pathname);
+	});
 
 	onMount(() => {
 		if (isNative()) {

@@ -8,6 +8,7 @@ import {
 	surgeDue,
 	surgePush,
 	thresholds,
+	viewsSpikePush,
 	type Push
 } from './alerts-rules';
 
@@ -110,6 +111,18 @@ describe('alert text has kinds and counts only', () => {
 			'https://postup.now/admin/activity#fast'
 		);
 		expect(reportPush(1, origin).body).toBe('1 open report to review.');
+	});
+});
+
+describe('views spike', () => {
+	it('is a priority-4 push with the count only, opening the views section', () => {
+		expect(viewsSpikePush(812, 500, origin)).toEqual({
+			title: 'Views spike',
+			body: 'Views spike: 812 page views in the last hour (alert above 500).',
+			priority: 4,
+			tags: ['chart_with_upwards_trend'],
+			click: 'https://postup.now/admin/activity#views'
+		});
 	});
 });
 

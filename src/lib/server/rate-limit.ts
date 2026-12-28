@@ -24,7 +24,8 @@ const IP_BUCKETS: Record<string, Bucket> = {
 	'auth.native': { limit: 20, windowMs: 10 * MINUTE },
 	'auth.oauth': { limit: 30, windowMs: 10 * MINUTE },
 	'chat.read': { limit: 90, windowMs: MINUTE },
-	'chat.send': { limit: 30, windowMs: MINUTE }
+	'chat.send': { limit: 30, windowMs: MINUTE },
+	'views.beacon': { limit: 60, windowMs: MINUTE }
 };
 
 /** Per-account buckets. `llm.call` is capped at 0 until a real budget is set. */

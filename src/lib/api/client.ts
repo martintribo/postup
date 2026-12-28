@@ -73,6 +73,20 @@ async function send<T>(fetchFn: typeof fetch, path: string, init?: RequestInit):
 	return (await res.json()) as T;
 }
 
+/** Count a client-side page view (POST /api/views). Fire and forget; never throws. */
+export function sendView(path: string, fetchFn: typeof fetch = fetch): void {
+	try {
+		void fetchFn('/api/views', {
+			method: 'POST',
+			keepalive: true,
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ path })
+		}).catch(() => {});
+	} catch {
+		// Counting must never break navigation.
+	}
+}
+
 export function getSession(fetchFn: typeof fetch = fetch): Promise<SessionPayload> {
 	return send(fetchFn, '/api/session');
 }

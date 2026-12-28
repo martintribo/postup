@@ -134,9 +134,19 @@ export type AdminActivity = {
 	recent: { kind: AdminActivityKind; at: string; username: string | null; text: string; href: string | null }[];
 	/** Accounts that made at least `thresholds.userWrites10Min` posts within 10 minutes in the last 7 days. */
 	fast: { username: string; most: number; lastAt: string }[];
-	surges: { kind: 'signups' | 'posts' | 'user-writes'; lastSentAt: string | null }[];
+	surges: { kind: 'signups' | 'posts' | 'user-writes' | 'views'; lastSentAt: string | null }[];
 	thresholds: { signupsPerHour: number; postsPerHour: number; userWrites10Min: number };
 	openReports: number;
+	/** Page views, aggregate only. `daily` is the last 14 UTC days, oldest first, zero-filled. */
+	views: {
+		hour: number;
+		day: number;
+		week: number;
+		top: { path: string; count: number }[];
+		daily: { day: string; count: number }[];
+		/** ALERT_VIEWS_PER_HOUR, or null when the spike alert is off. */
+		alertPerHour: number | null;
+	};
 	/** NTFY_TOPIC is set, so pushes go out. */
 	alertsOn: boolean;
 };

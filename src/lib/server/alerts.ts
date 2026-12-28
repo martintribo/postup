@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
 import { query } from '$lib/server/db/rows';
+import { background as run, quietError as quiet } from './background';
 import {
 	dailyPush,
 	ntfyRequest,
@@ -14,6 +15,12 @@ import {
 	type Push,
 	type SurgeKind
 } from './alerts-rules';
+import { viewsSpikePush as spikePush } from './alerts-rules';
+
+/** Views spike push for ./views.ts (ALERT_VIEWS_PER_HOUR). Counts only. */
+export function viewsSpikePush(count: number, limit: number): Push {
+	return spikePush(count, limit, origin());
+}
 
 /**
  * Operator alerts over ntfy (docs/activity-alerts.md). Martin's phone, not users' phones: user
@@ -31,12 +38,6 @@ function topic(): string {
 
 function origin(): string {
 	return env.ALERT_ORIGIN || 'https://postup.now';
-}
-
-/** Error text without URLs, so a topic in a request URL never reaches the logs. */
-function quiet(err: unknown): string {
-	const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-	return text.replace(/https?:\/\/\S+/gi, '<url>').slice(0, 200);
 }
 
 /** POST one push. Resolves to whether ntfy accepted it; never rejects. */
@@ -59,32 +60,6 @@ export async function ntfy(p: Push): Promise<boolean> {
 	}
 }
 
-type WaitUntil = (p: Promise<unknown>) => void;
-
-/** Vercel's per-request context (what @vercel/functions' waitUntil reads). Absent locally. */
-function platformWaitUntil(): WaitUntil | null {
-	try {
-		const store = (
-			globalThis as Record<
-				symbol,
-				{ get?: () => { waitUntil?: WaitUntil } | undefined } | undefined
-			>
-		)[Symbol.for('@vercel/request-context')];
-		const ctx = store?.get?.();
-		return typeof ctx?.waitUntil === 'function' ? ctx.waitUntil.bind(ctx) : null;
-	} catch {
-		return null;
-	}
-}
-
-/** Run alert work after the response: Vercel keeps the function alive for it; elsewhere it is fire and forget. */
-function background(work: () => Promise<unknown>): void {
-	const run = Promise.resolve()
-		.then(work)
-		.catch((err) => console.error('alert: failed', quiet(err)));
-	platformWaitUntil()?.(run);
-}
-
 /**
  * At most one urgent alert per kind per hour, across all serverless instances: the claim is one
  * atomic upsert on rate_bucket (key `alert:<kind>`, window_start = when it last went out).
@@ -99,6 +74,10 @@ export async function claimHourly(kind: string): Promise<boolean> {
 		RETURNING key
 	`);
 	return rows.length > 0;
+}
+
+function background(work: () => Promise<unknown>): void {
+	run('alert', work);
 }
 
 async function count(statement: ReturnType<typeof sql>): Promise<number> {
@@ -192,6 +171,8 @@ export async function dailyCounts(): Promise<DailyCounts> {
 
 /** The cron route's work: count the last 24 hours and send the summary (awaited, it is the whole request). */
 export async function sendDailySummary(): Promise<{ counts: DailyCounts; sent: boolean }> {
+	const { pruneRecentViews } = await import('./views');
+	await pruneRecentViews().catch((err) => console.error('views: prune failed', quiet(err)));
 	const counts = await dailyCounts();
 	const sent = topic() ? await ntfy(dailyPush(counts, origin())) : false;
 	return { counts, sent };

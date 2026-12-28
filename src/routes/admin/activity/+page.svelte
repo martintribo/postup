@@ -25,7 +25,8 @@
 	const SURGE_LABEL: Record<string, string> = {
 		signups: 'Signup surge',
 		posts: 'Posting surge',
-		'user-writes': 'One account writing fast'
+		'user-writes': 'One account writing fast',
+		views: 'Views spike'
 	};
 
 	function ago(at: string): string {
@@ -35,6 +36,13 @@
 		if (s < 86400) return `${Math.round(s / 3600)}h ago`;
 		return `${Math.round(s / 86400)}d ago`;
 	}
+
+	const peak = $derived(Math.max(1, ...a.views.daily.map((d) => d.count)));
+	const dayLabel = (day: string) =>
+		new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+			weekday: 'narrow',
+			timeZone: 'UTC'
+		});
 
 	async function refresh() {
 		refreshing = true;
@@ -73,6 +81,39 @@
 				{/each}
 			</tbody>
 		</table>
+	</section>
+
+	<section id="views">
+		<h2>Views</h2>
+		<div class="tiles">
+			<div><b>{a.views.hour}</b><span class="mu sm">1 hour</span></div>
+			<div><b>{a.views.day}</b><span class="mu sm">24 hours</span></div>
+			<div><b>{a.views.week}</b><span class="mu sm">7 days</span></div>
+		</div>
+		<div class="bars" role="img" aria-label="Page views per day, last 14 days">
+			{#each a.views.daily as d (d.day)}
+				<div class="bar" title={`${d.day}: ${d.count}`}>
+					<span class="fill" style:height={`${Math.round((d.count / peak) * 100)}%`}></span>
+					<span class="lbl">{dayLabel(d.day)}</span>
+				</div>
+			{/each}
+		</div>
+		<h3>Top pages, 7 days</h3>
+		{#if a.views.top.length === 0}
+			<p class="mu">No views counted yet.</p>
+		{:else}
+			<ol class="plain top">
+				{#each a.views.top as v (v.path)}
+					<li><code>{v.path}</code><span class="mu">{v.count}</span></li>
+				{/each}
+			</ol>
+		{/if}
+		<p class="mu sm">
+			Counted per page and day, with no cookies and nothing about the visitor. Bots, the API and
+			admin pages are not counted. Spike alert: {a.views.alertPerHour
+				? `above ${a.views.alertPerHour} views an hour`
+				: 'off'}.
+		</p>
 	</section>
 
 	<section id="reports">
@@ -233,6 +274,58 @@
 	}
 	.mu {
 		color: var(--pu-muted);
+	}
+	h3 {
+		font-size: 0.95rem;
+		margin: 14px 0 6px;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 8px;
+	}
+	.tiles div {
+		display: flex;
+		flex-direction: column;
+		padding: 10px;
+		border: 1px solid var(--pu-border);
+		border-radius: 8px;
+	}
+	.tiles b {
+		font-size: 1.35rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.bars {
+		display: grid;
+		grid-template-columns: repeat(14, 1fr);
+		gap: 3px;
+		height: 96px;
+		margin-top: 12px;
+		align-items: end;
+	}
+	.bar {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: center;
+		height: 100%;
+		min-width: 0;
+	}
+	.fill {
+		display: block;
+		width: 100%;
+		min-height: 2px;
+		background: var(--pu-accent, currentColor);
+		border-radius: 3px 3px 0 0;
+	}
+	.lbl {
+		font-size: 0.7rem;
+		color: var(--pu-muted);
+		line-height: 1.4;
+	}
+	.top code {
+		overflow-wrap: anywhere;
+		font-size: 0.85rem;
 	}
 	.sm {
 		font-size: 0.85rem;

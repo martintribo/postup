@@ -47,12 +47,32 @@ Sending never holds up or fails a request. Each push has a 1.5 second timeout an
 | `ALERT_SIGNUPS_PER_HOUR`  | `5`                  | Signup surge fires above this.                                                                                                                                                        |
 | `ALERT_POSTS_PER_HOUR`    | `20`                 | Posting surge fires above this.                                                                                                                                                       |
 | `ALERT_USER_WRITES_10MIN` | `10`                 | One-account alert fires at this many in 10 minutes.                                                                                                                                   |
+| `ALERT_VIEWS_PER_HOUR`    | unset                | Views spike alert fires above this many page views in an hour. Unset means off.                                                                                                       |
 | `ALERT_ORIGIN`            | `https://postup.now` | Origin for the links in pushes.                                                                                                                                                       |
 | `CRON_SECRET`             | unset                | Protects `GET /api/cron/daily-summary`. Vercel cron sends it as `Authorization: Bearer`. When it is unset the route always answers 401.                                               |
 
 A threshold that is empty, zero or not a whole number keeps its default.
 
 The daily cron is in `vercel.json`. Vercel Hobby runs it once a day, at some point within the scheduled hour.
+
+## Page views
+
+`src/lib/server/views.ts` counts page views without storing anything about the visitor: no cookie, IP address, user id, referrer or user agent. Two tables, from `drizzle/0003_page_view.sql`:
+
+- `page_view (day, path, count)`: one row per UTC day and path. Ids stay in the path (`/projects/12`); the query string and hash are dropped. A day stores at most 500 paths, and later new paths count under `other`.
+- `page_view_recent (bucket, count)`: all pages together per 10-minute bucket, for the 1 hour, 24 hour and 7 day totals. The daily cron deletes buckets older than 8 days.
+
+What counts:
+
+- A full page load: GET, wants HTML, answered 200 with HTML, not a prefetch and not SvelteKit's `__data.json`. `hooks.server.ts` counts it after the response.
+- An in-app navigation: the layout sends `POST /api/views {path}`. In the native app the first screen counts too, because it never loads a page from the server. The beacon is limited to 60 a minute per IP address (the usual `rate_bucket`, kept 1 minute).
+- Never counted: `/api`, `/admin`, `/auth`, `/agent`, `/_app`, `/uploads`, `/.well-known`, files such as `/favicon.ico`, and any user agent that looks like a bot, a link preview, a script or a headless browser. A missing user agent counts as a bot. Playwright's browser is HeadlessChrome, so e2e adds nothing unless a test sends a real browser user agent.
+
+Counting runs after the response (Vercel `waitUntil`) and never throws, on both database drivers.
+
+`/admin/activity#views` shows the totals, a 14-day daily trend and the top 10 pages over 7 days.
+
+Optional spike alert: set `ALERT_VIEWS_PER_HOUR`. Unset means off. When page views in the last hour go above it, a priority-4 push says "Views spike: N page views in the last hour (alert above X)." and opens `#views`. It goes out at most once an hour.
 
 ## Subscribing (Martin)
 

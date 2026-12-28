@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * Privacy policy. Written from what the code does (Dec 2026): src/lib/server/{auth,oauth,profile,location,
-	 * guess-location,rate-limit,push,uploads,alerts}.ts and the browser map/search components. Update it with them.
+	 * guess-location,rate-limit,push,uploads,alerts,views}.ts and the browser map/search components. Update it with them.
 	 */
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
@@ -107,6 +107,7 @@
 			</li>
 		</ul>
 		<p>We don't use advertising or analytics cookies.</p>
+		<p>PostUp counts page views per page and per day, without cookies or any personal data.</p>
 
 		<h2>Location</h2>
 		<p>

@@ -15,6 +15,13 @@
 			"when": 1760371200000,
 			"tag": "0001_drop_place_photo_archive",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1798490000000,
+			"tag": "0003_page_view",
+			"breakpoints": true
 		}
 	]
 }

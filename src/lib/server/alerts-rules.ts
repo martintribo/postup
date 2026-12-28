@@ -107,6 +107,17 @@ export function surgePush(kind: SurgeKind, count: number, t: Thresholds, origin:
 	};
 }
 
+/** Optional (ALERT_VIEWS_PER_HOUR): page views in the last hour, all pages together. */
+export function viewsSpikePush(count: number, limit: number, origin: string): Push {
+	return {
+		title: 'Views spike',
+		body: `Views spike: ${count} page views in the last hour (alert above ${limit}).`,
+		priority: PRIORITY.report,
+		tags: ['chart_with_upwards_trend'],
+		click: dashboardUrl(origin, 'views')
+	};
+}
+
 export function reportPush(open: number, origin: string): Push {
 	return {
 		title: 'New report',

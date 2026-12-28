@@ -1,4 +1,4 @@
-import { pgEnum, index, pgTable, serial, integer, text, timestamp, real, boolean, primaryKey, jsonb, varchar } from 'drizzle-orm/pg-core';
+import { pgEnum, index, pgTable, serial, integer, text, timestamp, real, boolean, primaryKey, jsonb, varchar, date } from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
 	id: text('id').primaryKey(),
@@ -310,3 +310,24 @@ export const follow = pgTable(
 	},
 	(t) => [primaryKey({ columns: [t.followerId, t.targetType, t.targetId] })]
 );
+
+/**
+ * Page views per page per UTC day (src/lib/server/views.ts). Aggregate counts only: no cookie,
+ * IP, user, referrer or user agent is stored. At most VIEW_PATHS_PER_DAY paths a day; the rest
+ * count under "other". Additive (drizzle/0003). Drop it to roll back; nothing references it.
+ */
+export const pageView = pgTable(
+	'page_view',
+	{
+		day: date('day', { mode: 'string' }).notNull(),
+		path: text('path').notNull(),
+		count: integer('count').notNull().default(0)
+	},
+	(t) => [primaryKey({ columns: [t.day, t.path] })]
+);
+
+/** Total page views per 10-minute bucket, all pages together, for the 1 h / 24 h / 7 d totals and the spike alert. Kept 8 days. */
+export const pageViewRecent = pgTable('page_view_recent', {
+	bucket: timestamp('bucket', { withTimezone: true, mode: 'date' }).primaryKey(),
+	count: integer('count').notNull().default(0)
+});
