@@ -122,6 +122,10 @@
 			{a.openReports} open.
 			<a href={resolve('/admin/reports')}>Review reports</a>
 		</p>
+		<p data-testid="admin-drafts">
+			{a.draftsWaiting} agent {a.draftsWaiting === 1 ? 'draft' : 'drafts'} waiting for review.
+			<a href={resolve('/drafts')}>Your drafts</a>
+		</p>
 	</section>
 
 	<section id="surges">

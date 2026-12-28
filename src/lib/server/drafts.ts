@@ -1,0 +1,705 @@
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { cleanPitch } from '$lib/contracts';
+import { db } from '$lib/server/db';
+import {
+	agentToken,
+	place,
+	post,
+	project,
+	projectChange,
+	projectStatus,
+	user
+} from '$lib/server/db/schema';
+import { query } from '$lib/server/db/rows';
+import { alertActivity, alertDraftsWaiting } from '$lib/server/alerts';
+
+/**
+ * Agent drafts (docs/agent-drafts.md). An agent stages a project, a project change, an update or
+ * a past postup; nothing reaches a public table until the owner accepts it. A draft is a
+ * project_change row:
+ *   pending -> applied (accepted) | rejected | withdrawn (by the agent)
+ *   published (an auto-published update) -> unpublished (owner undo)
+ * `payload` is always the latest version. `edits` holds what the owner changed; once it is set,
+ * agent edits are refused (409) so the owner's changes are never overwritten silently.
+ */
+
+export type DraftAction = 'create' | 'update' | 'status_update' | 'postup';
+export const DRAFT_ACTIONS: DraftAction[] = ['create', 'update', 'status_update', 'postup'];
+export type DraftStatus =
+	| 'pending'
+	| 'applied'
+	| 'rejected'
+	| 'withdrawn'
+	| 'published'
+	| 'unpublished';
+export type Revision = { at: string; by: 'agent' | 'owner'; fields: string[] };
+export type Agent = {
+	userId: string;
+	agentSessionId: string;
+	tokenId: string;
+	scope: 'projects' | 'status';
+	autoPublish: boolean;
+};
+export type Fail = { error: string; status: number };
+
+const PROJECT_TYPES = new Set(['software', 'art', 'writing', 'business', 'activities']);
+const MAX_POSTUP_HOURS = 12;
+
+type Raw = Record<string, unknown>;
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : undefined);
+
+/**
+ * Check a draft's fields. `partial` is for edits: only the fields given are checked and returned.
+ * Returns the cleaned fields, or an error the API can show the agent or owner as is.
+ */
+export async function cleanFields(
+	action: DraftAction,
+	raw: Raw,
+	userId: string,
+	partial = false
+): Promise<Raw | Fail> {
+	const out: Raw = {};
+	const has = (k: string) => raw[k] !== undefined;
+	const bad = (error: string): Fail => ({ error, status: 400 });
+
+	if (action === 'create' || action === 'update') {
+		if (has('name') || (action === 'create' && !partial)) {
+			const name = str(raw.name) ?? '';
+			if (!name) return bad('name is required');
+			if (name.length > 80) return bad('Keep the name under 80 characters');
+			out.name = name;
+		}
+		if (has('type')) {
+			const type = str(raw.type) ?? '';
+			if (!PROJECT_TYPES.has(type))
+				return bad(`type must be one of ${[...PROJECT_TYPES].join(', ')}`);
+			out.type = type;
+		} else if (action === 'create' && !partial) out.type = 'software';
+		for (const k of ['shortDescription', 'description'] as const) {
+			if (!has(k)) continue;
+			const v = str(raw[k]);
+			if (v === undefined) return bad(`${k} must be text`);
+			if (v.length > (k === 'shortDescription' ? 200 : 20000)) return bad(`${k} is too long`);
+			out[k] = v;
+		}
+		if (action === 'update' && has('active')) {
+			if (typeof raw.active !== 'boolean') return bad('active must be true or false');
+			out.active = raw.active;
+		}
+		if (action === 'create' && !partial) {
+			out.shortDescription = (out.shortDescription as string) || (out.name as string);
+			out.description = (out.description as string) || (out.shortDescription as string);
+		}
+		if (action === 'update' && !partial && Object.keys(out).length === 0)
+			return bad('No supported fields provided');
+		return out;
+	}
+
+	if (action === 'status_update') {
+		if (has('body') || has('notes') || !partial) {
+			const body = str(raw.body) ?? str(raw.notes) ?? '';
+			if (!body) return bad('body (text) is required');
+			if (body.length > 20000) return bad('body is too long');
+			out.body = body;
+		}
+		if (has('title')) out.title = str(raw.title) || null;
+		if (has('pitch')) {
+			const p = str(raw.pitch);
+			if (p) {
+				const pitch = cleanPitch(p);
+				if (!pitch.ok) return bad(pitch.error);
+				out.pitch = pitch.pitch;
+			} else out.pitch = null;
+		}
+		if (has('occurredAt') || !partial) {
+			const at = str(raw.occurredAt) ? new Date(str(raw.occurredAt)!) : new Date();
+			if (Number.isNaN(at.getTime())) return bad('occurredAt must be an ISO 8601 timestamp');
+			out.occurredAt = at.toISOString();
+		}
+		return out;
+	}
+
+	// postup: a past session at a cafe. Never a live "here now" post.
+	if (has('placeId') || !partial) {
+		const placeId = Number(raw.placeId);
+		if (!Number.isInteger(placeId) || placeId <= 0)
+			return bad('placeId is required (GET /api/agent/places)');
+		const [cafe] = await db.select({ id: place.id }).from(place).where(eq(place.id, placeId));
+		if (!cafe) return bad('placeId is not a known place');
+		out.placeId = placeId;
+	}
+	if (has('activity') || !partial) {
+		const activity = str(raw.activity) ?? '';
+		if (!activity) return bad('activity is required');
+		if (activity.length > 140) return bad('Keep the activity under 140 characters');
+		out.activity = activity;
+	}
+	if (has('startedAt') || !partial) {
+		const at = new Date(str(raw.startedAt) ?? '');
+		if (Number.isNaN(at.getTime())) return bad('startedAt must be an ISO 8601 timestamp');
+		if (at.getTime() > Date.now())
+			return bad('Postup drafts are for past sessions only; startedAt is in the future');
+		out.startedAt = at.toISOString();
+	}
+	if (has('hours') || !partial) {
+		const hours = raw.hours === undefined ? 2 : Number(raw.hours);
+		if (!Number.isInteger(hours) || hours < 1 || hours > MAX_POSTUP_HOURS)
+			return bad(`hours must be a whole number from 1 to ${MAX_POSTUP_HOURS}`);
+		out.hours = hours;
+	}
+	if (has('projectId')) {
+		if (raw.projectId === null) out.projectId = null;
+		else {
+			const projectId = Number(raw.projectId);
+			const [mine] = Number.isInteger(projectId)
+				? await db
+						.select({ id: project.id })
+						.from(project)
+						.where(and(eq(project.id, projectId), eq(project.userId, userId)))
+				: [];
+			if (!mine) return bad('projectId is not one of your projects');
+			out.projectId = projectId;
+		}
+	}
+	return out;
+}
+
+const isFail = (v: unknown): v is Fail =>
+	!!v && typeof v === 'object' && 'error' in v && 'status' in v;
+
+async function ownProject(userId: string, id: number | null) {
+	if (!id) return null;
+	const [row] = await db
+		.select()
+		.from(project)
+		.where(and(eq(project.id, id), eq(project.userId, userId)));
+	return row ?? null;
+}
+
+/** Which scope may stage which kind. Status-scoped tokens only write updates. */
+export function scopeAllows(scope: Agent['scope'], action: DraftAction): boolean {
+	if (scope === 'status') return action === 'status_update';
+	return true;
+}
+
+export type StageResult =
+	| { draft: typeof projectChange.$inferSelect; published?: { projectStatusId: number } }
+	| Fail;
+
+/** Stage a draft for the owner to review. An update from an auto-publish token goes live instead, and is logged as "published". */
+export async function stageDraft(
+	agent: Agent,
+	action: DraftAction,
+	raw: Raw,
+	targetProjectId: number | null = null
+): Promise<StageResult> {
+	if (!scopeAllows(agent.scope, action))
+		return { error: `A ${agent.scope}-scoped token cannot stage ${action} drafts`, status: 403 };
+	if (action === 'update' || action === 'status_update') {
+		if (!(await ownProject(agent.userId, targetProjectId)))
+			return { error: 'Project not found or not owned by user', status: 404 };
+	}
+	const fields = await cleanFields(action, raw, agent.userId);
+	if (isFail(fields)) return fields;
+	const now = new Date();
+
+	if (action === 'status_update' && agent.autoPublish) {
+		const [row] = await db
+			.insert(projectStatus)
+			.values({
+				projectId: targetProjectId!,
+				pitch: (fields.pitch as string | null) ?? null,
+				title: (fields.title as string | null) ?? null,
+				body: fields.body as string,
+				occurredAt: new Date(fields.occurredAt as string)
+			})
+			.returning();
+		await db.update(project).set({ updatedAt: now }).where(eq(project.id, targetProjectId!));
+		const [draft] = await db
+			.insert(projectChange)
+			.values({
+				userId: agent.userId,
+				agentSessionId: agent.agentSessionId,
+				action,
+				targetProjectId,
+				payload: { ...fields, projectStatusId: row.id },
+				status: 'published',
+				reviewedAt: now,
+				updatedAt: now
+			})
+			.returning();
+		alertActivity('update', { userId: agent.userId });
+		return { draft, published: { projectStatusId: row.id } };
+	}
+
+	const [draft] = await db
+		.insert(projectChange)
+		.values({
+			userId: agent.userId,
+			agentSessionId: agent.agentSessionId,
+			action,
+			targetProjectId,
+			payload: fields,
+			updatedAt: now
+		})
+		.returning();
+	alertDraftsWaiting();
+	return { draft };
+}
+
+async function agentsDraft(agent: Agent, id: number) {
+	const [row] = await db
+		.select()
+		.from(projectChange)
+		.where(
+			and(
+				eq(projectChange.id, id),
+				eq(projectChange.userId, agent.userId),
+				eq(projectChange.agentSessionId, agent.agentSessionId)
+			)
+		);
+	return row ?? null;
+}
+
+/** An agent changes its own pending draft. Refused once the owner has edited it. */
+export async function agentEditDraft(
+	agent: Agent,
+	id: number,
+	raw: Raw
+): Promise<{ draft: typeof projectChange.$inferSelect } | Fail> {
+	const row = await agentsDraft(agent, id);
+	if (!row) return { error: 'Draft not found', status: 404 };
+	if (row.status !== 'pending')
+		return { error: `Draft is ${row.status}; only pending drafts can change`, status: 409 };
+	if (row.edits)
+		return {
+			error: 'The owner has edited this draft. Ask them, or withdraw it and stage a new one.',
+			status: 409
+		};
+	const fields = await cleanFields(row.action as DraftAction, raw, agent.userId, true);
+	if (isFail(fields)) return fields;
+	const changed = Object.keys(fields);
+	if (!changed.length) return { error: 'No supported fields provided', status: 400 };
+	const now = new Date();
+	const revisions = [
+		...(row.revisions ?? []),
+		{ at: now.toISOString(), by: 'agent' as const, fields: changed }
+	];
+	// The edits-is-null guard makes a racing owner edit win: the agent's update then changes nothing.
+	const [draft] = await db
+		.update(projectChange)
+		.set({ payload: { ...(row.payload as Raw), ...fields }, revisions, updatedAt: now })
+		.where(
+			and(
+				eq(projectChange.id, id),
+				eq(projectChange.status, 'pending'),
+				sql`${projectChange.edits} is null`
+			)
+		)
+		.returning();
+	if (!draft)
+		return {
+			error: 'The owner has edited this draft. Ask them, or withdraw it and stage a new one.',
+			status: 409
+		};
+	return { draft };
+}
+
+export async function withdrawDraft(
+	agent: Agent,
+	id: number
+): Promise<{ draft: typeof projectChange.$inferSelect } | Fail> {
+	const row = await agentsDraft(agent, id);
+	if (!row) return { error: 'Draft not found', status: 404 };
+	const now = new Date();
+	const [draft] = await db
+		.update(projectChange)
+		.set({ status: 'withdrawn', reviewedAt: now, updatedAt: now })
+		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'pending')))
+		.returning();
+	if (!draft)
+		return { error: `Draft is ${row.status}; only pending drafts can be withdrawn`, status: 409 };
+	return { draft };
+}
+
+async function ownersDraft(userId: string, id: number) {
+	const [row] = await db
+		.select()
+		.from(projectChange)
+		.where(and(eq(projectChange.id, id), eq(projectChange.userId, userId)));
+	return row ?? null;
+}
+
+/** Owner saves edits without accepting. From then on the agent can't edit this draft. */
+export async function ownerSaveDraft(
+	userId: string,
+	id: number,
+	raw: Raw
+): Promise<{ draft: typeof projectChange.$inferSelect } | Fail> {
+	const row = await ownersDraft(userId, id);
+	if (!row) return { error: 'Draft not found', status: 404 };
+	if (row.status !== 'pending') return { error: `Draft is already ${row.status}`, status: 409 };
+	const fields = await cleanFields(row.action as DraftAction, raw, userId, true);
+	if (isFail(fields)) return fields;
+	const changed = Object.keys(fields);
+	if (!changed.length) return { draft: row };
+	const now = new Date();
+	const [draft] = await db
+		.update(projectChange)
+		.set({
+			payload: { ...(row.payload as Raw), ...fields },
+			edits: { ...(row.edits ?? {}), ...fields },
+			revisions: [
+				...(row.revisions ?? []),
+				{ at: now.toISOString(), by: 'owner', fields: changed }
+			],
+			updatedAt: now
+		})
+		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'pending')))
+		.returning();
+	if (!draft) return { error: 'Draft changed while you were editing; reload', status: 409 };
+	return { draft };
+}
+
+export type AcceptResult =
+	| {
+			status: 'applied';
+			draft: typeof projectChange.$inferSelect;
+			project?: unknown;
+			projectStatus?: unknown;
+			postup?: { id: number };
+	  }
+	| Fail;
+
+/**
+ * Owner accepts, optionally with edits. The status flips from pending first, so a second accept
+ * (or an agent withdraw) racing this one gets 409 instead of publishing twice.
+ */
+export async function acceptDraft(
+	userId: string,
+	id: number,
+	rawEdits?: Raw | null
+): Promise<AcceptResult> {
+	const row = await ownersDraft(userId, id);
+	if (!row) return { error: 'Change not found', status: 404 };
+	if (row.status !== 'pending') return { error: `Change is already ${row.status}`, status: 409 };
+	const action = row.action as DraftAction;
+	if (!DRAFT_ACTIONS.includes(action))
+		return { error: `Unknown draft kind ${row.action}`, status: 422 };
+
+	let payload = row.payload as Raw;
+	let edits = row.edits ?? null;
+	let revisions = row.revisions ?? [];
+	const now = new Date();
+	if (rawEdits && Object.keys(rawEdits).length) {
+		const fields = await cleanFields(action, rawEdits, userId, true);
+		if (isFail(fields)) return fields;
+		if (Object.keys(fields).length) {
+			payload = { ...payload, ...fields };
+			edits = { ...(edits ?? {}), ...fields };
+			revisions = [
+				...revisions,
+				{ at: now.toISOString(), by: 'owner', fields: Object.keys(fields) }
+			];
+		}
+	}
+	// Re-check the whole draft as it will publish (an old row, or a place deleted since).
+	const full = await cleanFields(action, payload, userId);
+	if (isFail(full)) return { error: `Staged draft is not valid: ${full.error}`, status: 422 };
+
+	if (action === 'update' || action === 'status_update') {
+		if (!(await ownProject(userId, row.targetProjectId)))
+			return { error: 'Target project no longer exists', status: 404 };
+	}
+
+	const [claimed] = await db
+		.update(projectChange)
+		.set({ status: 'applied', reviewedAt: now, updatedAt: now, payload, edits, revisions })
+		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'pending')))
+		.returning();
+	if (!claimed) return { error: 'Change is no longer pending', status: 409 };
+
+	try {
+		if (action === 'create') {
+			const [created] = await db
+				.insert(project)
+				.values({
+					name: full.name as string,
+					type: full.type as string,
+					shortDescription: full.shortDescription as string,
+					description: full.description as string,
+					userId
+				})
+				.returning();
+			await db
+				.update(projectChange)
+				.set({ targetProjectId: created.id })
+				.where(eq(projectChange.id, id));
+			alertActivity('project', { userId });
+			return {
+				status: 'applied',
+				draft: { ...claimed, targetProjectId: created.id },
+				project: created
+			};
+		}
+		if (action === 'update') {
+			const fields: Raw = { updatedAt: now };
+			for (const k of ['name', 'type', 'shortDescription', 'description', 'active'])
+				if (k in payload) fields[k] = payload[k];
+			const [updated] = await db
+				.update(project)
+				.set(fields)
+				.where(eq(project.id, row.targetProjectId!))
+				.returning();
+			return { status: 'applied', draft: claimed, project: updated };
+		}
+		if (action === 'status_update') {
+			const [inserted] = await db
+				.insert(projectStatus)
+				.values({
+					projectId: row.targetProjectId!,
+					pitch: (full.pitch as string | null) ?? null,
+					title: (full.title as string | null) ?? null,
+					body: full.body as string,
+					occurredAt: new Date(full.occurredAt as string)
+				})
+				.returning();
+			await db.update(project).set({ updatedAt: now }).where(eq(project.id, row.targetProjectId!));
+			alertActivity('update', { userId });
+			return { status: 'applied', draft: claimed, projectStatus: inserted };
+		}
+		// postup: published as an ended session, exactly as written. Never live.
+		const [cafe] = await db
+			.select()
+			.from(place)
+			.where(eq(place.id, full.placeId as number));
+		const [owner] = await db
+			.select({ username: user.username })
+			.from(user)
+			.where(eq(user.id, userId));
+		const start = new Date(full.startedAt as string);
+		const hours = full.hours as number;
+		const end = new Date(Math.min(start.getTime() + hours * 3600e3, now.getTime()));
+		const [created] = await db
+			.insert(post)
+			.values({
+				userId,
+				name: owner?.username ?? 'someone',
+				activity: full.activity as string,
+				location: cafe.name,
+				latitude: cafe.latitude,
+				longitude: cafe.longitude,
+				hours,
+				placeId: cafe.id,
+				projectId: (full.projectId as number | null | undefined) ?? null,
+				joinMode: 'open',
+				startTime: start,
+				endsAt: end,
+				status: 'ended'
+			})
+			.returning();
+		alertActivity('postup', { userId });
+		return { status: 'applied', draft: claimed, postup: { id: created.id } };
+	} catch (err) {
+		// Publishing failed: put the draft back so the owner can try again.
+		await db
+			.update(projectChange)
+			.set({ status: 'pending', reviewedAt: null })
+			.where(eq(projectChange.id, id));
+		throw err;
+	}
+}
+
+export async function rejectDraft(
+	userId: string,
+	id: number
+): Promise<{ status: 'rejected' } | Fail> {
+	const row = await ownersDraft(userId, id);
+	if (!row) return { error: 'Change not found', status: 404 };
+	const now = new Date();
+	const [done] = await db
+		.update(projectChange)
+		.set({ status: 'rejected', reviewedAt: now, updatedAt: now })
+		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'pending')))
+		.returning();
+	if (!done) return { error: `Change is already ${row.status}`, status: 409 };
+	return { status: 'rejected' };
+}
+
+/** Owner undoes an auto-published update: the update is deleted from the project. */
+export async function unpublishDraft(
+	userId: string,
+	id: number
+): Promise<{ status: 'unpublished' } | Fail> {
+	const row = await ownersDraft(userId, id);
+	if (!row) return { error: 'Change not found', status: 404 };
+	const now = new Date();
+	const [done] = await db
+		.update(projectChange)
+		.set({ status: 'unpublished', updatedAt: now })
+		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'published')))
+		.returning();
+	if (!done)
+		return {
+			error: `Only a published update can be unpublished; this one is ${row.status}`,
+			status: 409
+		};
+	const statusId = Number((row.payload as Raw).projectStatusId);
+	if (
+		Number.isInteger(statusId) &&
+		row.targetProjectId &&
+		(await ownProject(userId, row.targetProjectId))
+	) {
+		await db
+			.delete(projectStatus)
+			.where(and(eq(projectStatus.id, statusId), eq(projectStatus.projectId, row.targetProjectId)));
+	}
+	return { status: 'unpublished' };
+}
+
+export async function pendingDraftCount(userId: string): Promise<number> {
+	const [r] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(projectChange)
+		.where(and(eq(projectChange.userId, userId), eq(projectChange.status, 'pending')));
+	return Number(r?.n ?? 0);
+}
+
+/** Every user's waiting drafts, for the operator's ntfy push and /admin/activity. */
+export async function allPendingDraftCount(): Promise<number> {
+	const [r] = await query<{ n: number | string }>(
+		sql`select count(*)::int as n from project_change where status = 'pending'`
+	);
+	return Number(r?.n ?? 0);
+}
+
+/** The owner's review list: pending drafts, then the last 20 auto-published updates. */
+export async function ownerDrafts(userId: string) {
+	const [pending, published] = await Promise.all([
+		db
+			.select()
+			.from(projectChange)
+			.where(and(eq(projectChange.userId, userId), eq(projectChange.status, 'pending')))
+			.orderBy(desc(projectChange.createdAt)),
+		db
+			.select()
+			.from(projectChange)
+			.where(
+				and(
+					eq(projectChange.userId, userId),
+					inArray(projectChange.status, ['published', 'unpublished'])
+				)
+			)
+			.orderBy(desc(projectChange.createdAt))
+			.limit(20)
+	]);
+	const rows = [...pending, ...published];
+	const sessions = [...new Set(rows.map((r) => r.agentSessionId))];
+	const projectIds = [
+		...new Set(rows.map((r) => r.targetProjectId).filter((n): n is number => !!n))
+	];
+	const placeIds = [
+		...new Set(
+			rows
+				.map((r) => Number((r.payload as Raw).placeId))
+				.filter((n) => Number.isInteger(n) && n > 0)
+		)
+	];
+	const postupProjectIds = rows
+		.map((r) => Number((r.payload as Raw).projectId))
+		.filter((n) => Number.isInteger(n) && n > 0);
+	const [tokens, projects, places] = await Promise.all([
+		sessions.length
+			? db
+					.select({
+						agentSessionId: agentToken.agentSessionId,
+						label: agentToken.label,
+						scope: agentToken.scope,
+						autoPublish: agentToken.autoPublish,
+						createdAt: agentToken.createdAt
+					})
+					.from(agentToken)
+					.where(and(eq(agentToken.userId, userId), inArray(agentToken.agentSessionId, sessions)))
+			: [],
+		projectIds.length || postupProjectIds.length
+			? db
+					.select({ id: project.id, name: project.name })
+					.from(project)
+					.where(
+						and(
+							eq(project.userId, userId),
+							inArray(project.id, [...projectIds, ...postupProjectIds])
+						)
+					)
+			: [],
+		placeIds.length
+			? db
+					.select({ id: place.id, name: place.name, neighborhood: place.address })
+					.from(place)
+					.where(inArray(place.id, placeIds))
+			: []
+	]);
+	const tokenBy = new Map(tokens.map((t) => [t.agentSessionId, t]));
+	const projectBy = new Map(projects.map((p) => [p.id, p.name]));
+	const placeBy = new Map(places.map((p) => [p.id, p.name]));
+	const view = (r: typeof projectChange.$inferSelect) => {
+		const t = tokenBy.get(r.agentSessionId);
+		const payload = r.payload as Raw;
+		const last = (r.revisions ?? []).at(-1);
+		return {
+			id: r.id,
+			action: r.action as DraftAction,
+			status: r.status as DraftStatus,
+			payload,
+			createdAt: r.createdAt.toISOString(),
+			updatedAt: (r.updatedAt ?? r.createdAt).toISOString(),
+			editedBy: last?.by ?? null,
+			ownerEdited: !!r.edits,
+			revisions: r.revisions ?? [],
+			agent: {
+				label: t?.label ?? null,
+				ref: r.agentSessionId.slice(0, 6),
+				scope: t?.scope ?? null,
+				autoPublish: t?.autoPublish ?? false
+			},
+			project: r.targetProjectId
+				? {
+						id: r.targetProjectId,
+						name: projectBy.get(r.targetProjectId) ?? `#${r.targetProjectId}`
+					}
+				: null,
+			place: payload.placeId
+				? {
+						id: Number(payload.placeId),
+						name: placeBy.get(Number(payload.placeId)) ?? `#${payload.placeId}`
+					}
+				: null,
+			postupProject: payload.projectId
+				? {
+						id: Number(payload.projectId),
+						name: projectBy.get(Number(payload.projectId)) ?? `#${payload.projectId}`
+					}
+				: null
+		};
+	};
+	return { pending: pending.map(view), published: published.map(view) };
+}
+
+export type DraftView = Awaited<ReturnType<typeof ownerDrafts>>['pending'][number];
+
+/** Places the owner has posted from, newest first, so an agent can pick a placeId for a postup draft. */
+export async function ownerPlaces(userId: string) {
+	const rows = await query<{ id: number; name: string; address: string; last: string | Date }>(sql`
+		select pl.id, pl.name, pl.address, max(p.start_time) as last
+		from post p join place pl on pl.id = p.place_id
+		where p.user_id = ${userId}
+		group by pl.id, pl.name, pl.address
+		order by last desc
+		limit 50`);
+	return rows.map((r) => ({
+		id: Number(r.id),
+		name: r.name,
+		address: r.address,
+		lastPostupAt: new Date(r.last).toISOString()
+	}));
+}

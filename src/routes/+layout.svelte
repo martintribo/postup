@@ -109,7 +109,7 @@
 	{@render children()}
 {:else}
 	<div class="app" class:notabs={hideTabs} class:homepage={page.url.pathname === '/'}>
-		<AppNav user={page.data?.user} unread={page.data?.unreadInbox ?? 0} {hideTabs} />
+		<AppNav user={page.data?.user} unread={page.data?.unreadInbox ?? 0} drafts={page.data?.draftsWaiting ?? 0} {hideTabs} />
 		<main class="app-main">{#if navigating.to?.url.pathname === '/nearby' && page.url.pathname !== '/nearby'}<NearbySkeleton />{:else}{@render children()}{/if}{#if page.url.pathname === '/'}<LegalLinks />{/if}</main>
 	</div>
 {/if}

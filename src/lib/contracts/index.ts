@@ -22,6 +22,8 @@ export type SessionUser = {
 export type SessionPayload = {
 	user: SessionUser | null;
 	unreadInbox: number;
+	/** The signed-in user's agent drafts waiting for review (/drafts). */
+	draftsWaiting: number;
 	providers: ProviderName[];
 	/** Password login is offered. False on production unless PUBLIC_FF_PASSWORD=1. */
 	password: boolean;
@@ -137,6 +139,8 @@ export type AdminActivity = {
 	surges: { kind: 'signups' | 'posts' | 'user-writes' | 'views'; lastSentAt: string | null }[];
 	thresholds: { signupsPerHour: number; postsPerHour: number; userWrites10Min: number };
 	openReports: number;
+	/** Agent drafts waiting for their owners, all users. */
+	draftsWaiting: number;
 	/** Page views, aggregate only. `daily` is the last 14 UTC days, oldest first, zero-filled. */
 	views: {
 		hour: number;
@@ -149,6 +153,35 @@ export type AdminActivity = {
 	};
 	/** NTFY_TOPIC is set, so pushes go out. */
 	alertsOn: boolean;
+};
+
+/** GET /api/drafts: an agent draft as the owner reviews it. `payload` is the latest version. */
+export type DraftKind = 'create' | 'update' | 'status_update' | 'postup';
+export type Draft = {
+	id: number;
+	action: DraftKind;
+	status: 'pending' | 'applied' | 'rejected' | 'withdrawn' | 'published' | 'unpublished';
+	payload: Record<string, unknown>;
+	createdAt: string;
+	updatedAt: string;
+	editedBy: 'agent' | 'owner' | null;
+	ownerEdited: boolean;
+	revisions: { at: string; by: 'agent' | 'owner'; fields: string[] }[];
+	agent: { label: string | null; ref: string; scope: string | null; autoPublish: boolean };
+	project: { id: number; name: string } | null;
+	place: { id: number; name: string } | null;
+	postupProject: { id: number; name: string } | null;
+};
+export type DraftsPayload = { pending: Draft[]; published: Draft[] };
+export type AgentTokenRow = {
+	id: string;
+	scope: string;
+	expiresAt: string;
+	createdAt: string;
+	revokedAt: string | null;
+	agentSessionId: string;
+	label: string | null;
+	autoPublish: boolean;
 };
 
 export type ProjectUpdateInput = {

@@ -228,7 +228,9 @@ async function create() {
 			body: JSON.stringify({ name, type, shortDescription: short, description, live: true })
 		});
 	}
-	console.log(`Created project ${res.project.id} ${res.project.name} cover=${res.cover || 'none'}`);
+	// Projects are always drafts now: the owner approves them on /drafts.
+	if (res.draft) console.log(`Draft ${res.draft.id} (new project ${name}) is waiting for review on /drafts.${res.note ? ' ' + res.note : ''}`);
+	else console.log(`Created project ${res.project.id} ${res.project.name} cover=${res.cover || 'none'}`);
 }
 
 async function cover() {
@@ -260,7 +262,10 @@ async function update() {
 			body: JSON.stringify({ pitch, notes })
 		});
 	}
-	console.log(`Update ${res.update.id} on project ${id}: ${res.update.pitch} image=${res.update.image || 'none'}`);
+	// A draft (202) unless the owner turned on "publish without review" for this token (201).
+	if (res.status === 'published') console.log(`Update on project ${id} published (no review): ${pitch}${res.note ? ' ' + res.note : ''}`);
+	else if (res.draft) console.log(`Draft ${res.draft.id} (update on project ${id}) is waiting for review on /drafts.${res.note ? ' ' + res.note : ''}`);
+	else console.log(`Update ${res.update.id} on project ${id}: ${res.update.pitch} image=${res.update.image || 'none'}`);
 }
 
 async function check() {

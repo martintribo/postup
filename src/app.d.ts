@@ -11,6 +11,8 @@ declare global {
 				agentSessionId: string;
 				tokenId: string;
 				scope: import('$lib/server/auth').AgentScope;
+				/** "Publish without review" on this token: its project updates go live at once. */
+				autoPublish: boolean;
 			} | null;
 		}
 	} // interface Error {}

@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import Icon from './Icon.svelte';
 	import Av from './Av.svelte';
-	let { user = null, unread = 0, hideTabs = false }: { user?: { username: string; displayName?: string | null; avatarUrl?: string | null } | null; unread?: number; hideTabs?: boolean } = $props();
+	let { user = null, unread = 0, drafts = 0, hideTabs = false }: { user?: { username: string; displayName?: string | null; avatarUrl?: string | null } | null; unread?: number; drafts?: number; hideTabs?: boolean } = $props();
 	// Highlight the tab being opened while it loads (mockup #loading keeps Nearby lit).
 	const path = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 	const at = (p: string) => (p === '/' ? path === '/' : path === p || path.startsWith(p + '/'));
@@ -15,7 +15,7 @@
 		<a href={resolve('/')} class:on={at('/') || at('/places')}><Icon name="home" size={22} /><span>Home</span></a>
 		<a href={resolve('/nearby')} class:on={at('/nearby')}><Icon name="list" size={22} /><span>Nearby</span></a>
 		<a href={resolve('/post')} class="tp"><Icon name="plus" size={22} /><span>Post up</span></a>
-		<a href={resolve('/projects')} class:on={at('/projects')}><Icon name="folder" size={22} /><span>Projects</span></a>
+		<a href={resolve('/projects')} class:on={at('/projects') || at('/drafts')}>{#if drafts}<i class="bdg" data-testid="drafts-badge" title="{drafts} drafts waiting for review"></i>{/if}<Icon name="folder" size={22} /><span>Projects</span></a>
 		<a href={resolve('/inbox')} class:on={at('/inbox')}>{#if unread}<i class="bdg" data-testid="unread" title="{unread} unread"></i>{/if}<Icon name="chat" size={22} /><span>Inbox</span></a>
 	</nav>
 {/if}
@@ -25,6 +25,7 @@
 	<a href={resolve('/')} class:on={at('/') || at('/places')}><Icon name="home" size={22} /><span>Home</span></a>
 	<a href={resolve('/nearby')} class:on={at('/nearby')}><Icon name="list" size={22} /><span>Nearby</span></a>
 	<a href={resolve('/projects')} class:on={at('/projects')}><Icon name="folder" size={22} /><span>Projects</span></a>
+	{#if drafts}<a href={resolve('/drafts')} class:on={at('/drafts')} data-testid="rail-drafts"><Icon name="spark" size={22} /><span>Drafts ({drafts})</span></a>{/if}
 	<a href={resolve('/inbox')} class:on={at('/inbox')}><Icon name="chat" size={22} /><span>Inbox</span></a>
 	<a class="rpost" href={resolve('/post')}><Icon name="plus" size={22} /><span>Post up</span></a>
 	<span class="rsp"></span>

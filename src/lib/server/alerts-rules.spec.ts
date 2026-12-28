@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_THRESHOLDS,
 	dailyPush,
+	draftsPush,
 	ntfyRequest,
 	quietPush,
 	reportPush,
@@ -111,6 +112,19 @@ describe('alert text has kinds and counts only', () => {
 			'https://postup.now/admin/activity#fast'
 		);
 		expect(reportPush(1, origin).body).toBe('1 open report to review.');
+	});
+});
+
+describe('drafts waiting', () => {
+	it('is a quiet push with the count only, opening the review screen', () => {
+		expect(draftsPush(3, origin)).toEqual({
+			title: 'Drafts waiting',
+			body: '3 drafts waiting for review.',
+			priority: 2,
+			tags: ['inbox_tray'],
+			click: 'https://postup.now/drafts'
+		});
+		expect(draftsPush(1, origin).body).toBe('1 draft waiting for review.');
 	});
 });
 

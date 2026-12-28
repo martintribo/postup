@@ -108,7 +108,7 @@
 		{/if}
 
 		{#if data.pending}
-			<a class="lrow card pgrid-note" href="/projects/agent"><span class="ci sm pj"><Icon name="spark" size={16} /></span><div class="lm"><b>Changes from your agent</b><div class="l2">{data.pending} waiting for review</div></div><Icon name="chev" size={18} class="mu" /></a>
+			<a class="lrow card pgrid-note" href="/drafts" data-testid="drafts-card"><span class="ci sm pj"><Icon name="spark" size={16} /></span><div class="lm"><b>Drafts from your agent</b><div class="l2">{data.pending} waiting for review</div></div><Icon name="chev" size={18} class="mu" /></a>
 		{/if}
 	</div>
 </div>

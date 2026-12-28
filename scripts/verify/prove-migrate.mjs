@@ -1,5 +1,5 @@
 /**
- * Local proof for drizzle/0002 + 0001 + 0003 against scratch databases on the hub Postgres:
+ * Local proof for drizzle/0002 + 0001 + 0003 + 0004 against scratch databases on the hub Postgres:
  * postup_mig_clean (main 684fb0d), postup_mig_drift (staging drift), and two shapes
  * the preflight must reject (postup_mig_dup, postup_mig_badtype).
  * Refuses a non-local host. Never prints a connection string. Never migrates `postup`.
@@ -353,7 +353,7 @@ const browseJournalBefore = await admin`SELECT to_regclass('drizzle.__drizzle_mi
 		ends[0].n === 0 &&
 		buckets.length === 3 &&
 		pitch?.udt_name === 'varchar' &&
-		journal === 3 &&
+		journal === 4 &&
 		status?.udt_name === 'post_status' &&
 		(await pageViewTables('postup_mig_clean'));
 	console.log('clean', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
@@ -424,7 +424,7 @@ if (!process.exitCode) {
 		goals[0].goals === 'ship' &&
 		reviews[0].n === 1 &&
 		tags[0].n === 1 &&
-		journal === 3 &&
+		journal === 4 &&
 		(await pageViewTables('postup_mig_drift'));
 	console.log(
 		'drift',
@@ -441,23 +441,49 @@ if (!process.exitCode) {
 	if (!ok) fail('drift', result.out);
 }
 
-// --- prod: 0002 + 0001 already applied (journal 2) with live data; only 0003 runs, additively ---
-if (!process.exitCode) {
+// --- prod: a database that already ran the earlier files, with live data. Only the new files run,
+// additively, and a second run is a no-op. Production was at journal 2 before 0003 and is at 3 now.
+const UNDO_0004 = [
+	'ALTER TABLE agent_token DROP COLUMN label, DROP COLUMN auto_publish',
+	'ALTER TABLE project_change DROP COLUMN edits, DROP COLUMN revisions, DROP COLUMN updated_at'
+];
+const UNDO_0003 = ['DROP TABLE page_view, page_view_recent'];
+
+async function draftColumns(db) {
+	const rows = await db`
+		SELECT table_name || '.' || column_name || ':' || udt_name || ':' || is_nullable || ':' || coalesce(column_default, '') AS c
+		FROM information_schema.columns
+		WHERE table_schema = 'public' AND ((table_name = 'agent_token' AND column_name IN ('label', 'auto_publish'))
+			OR (table_name = 'project_change' AND column_name IN ('edits', 'revisions', 'updated_at')))
+		ORDER BY table_name, column_name`;
+	return rows.map((r) => r.c).join(' ');
+}
+const DRAFT_COLUMNS =
+	"agent_token.auto_publish:bool:NO:false agent_token.label:text:YES: project_change.edits:jsonb:YES: project_change.revisions:jsonb:NO:'[]'::jsonb project_change.updated_at:timestamptz:YES:";
+
+async function prodCase(label, undo, startJournal) {
 	const name = 'postup_mig_clean';
 	const db = postgres(urlFor(name), { max: 1, onnotice() {} });
-	// Back to production's state: drop what 0003 made and forget its journal row.
-	await db.unsafe('DROP TABLE page_view, page_view_recent');
+	// Back to production's state: undo the newer files and forget their journal rows.
+	for (const stmt of undo) await db.unsafe(stmt);
 	await db.unsafe(
-		'DELETE FROM drizzle.__drizzle_migrations WHERE id = (SELECT max(id) FROM drizzle.__drizzle_migrations)'
+		`DELETE FROM drizzle.__drizzle_migrations WHERE id IN (SELECT id FROM drizzle.__drizzle_migrations ORDER BY id DESC LIMIT ${(await journalCount(db)) - startJournal})`
 	);
 	await db.unsafe(
-		`INSERT INTO rate_bucket (key, count, window_start) VALUES ('alert:surge:signups', 1, now())`
+		`INSERT INTO rate_bucket (key, count, window_start) VALUES ('alert:surge:${label}', 1, now()) ON CONFLICT DO NOTHING`
+	);
+	await db.unsafe(
+		`INSERT INTO agent_token (id, user_id, agent_session_id, scope, expires_at, created_at) VALUES ('tok-${label}', 'u1', 'sess-${label}', 'projects', now() + interval '1 day', now())`
+	);
+	await db.unsafe(
+		`INSERT INTO project_change (user_id, agent_session_id, action, payload, created_at) VALUES ('u1', 'sess-${label}', 'create', '{"name":"Old draft"}'::jsonb, now())`
 	);
 	const counts = async () =>
 		(
 			await db`SELECT
 				(SELECT count(*) FROM "user")::int AS u, (SELECT count(*) FROM post)::int AS p,
 				(SELECT count(*) FROM project)::int AS pr, (SELECT count(*) FROM rate_bucket)::int AS rb,
+				(SELECT count(*) FROM agent_token)::int AS tok, (SELECT count(*) FROM project_change)::int AS ch,
 				(SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public')::int AS t`
 		)[0];
 	const before = await counts();
@@ -465,23 +491,32 @@ if (!process.exitCode) {
 	const first = await migrate(name);
 	const after = await counts();
 	const journalAfter = await journalCount(db);
+	const [tok] = await db`SELECT label, auto_publish FROM agent_token WHERE id = ${'tok-' + label}`;
+	const [ch] =
+		await db`SELECT payload, edits, revisions, status FROM project_change WHERE agent_session_id = ${'sess-' + label}`;
+	const cols = await draftColumns(db);
 	const second = await migrate(name);
 	const journalAgain = await journalCount(db);
 	await db.end();
 	const ok =
-		journalBefore === 2 &&
+		journalBefore === startJournal &&
 		first.code === 0 &&
-		journalAfter === 3 &&
-		after.u === before.u &&
-		after.p === before.p &&
-		after.pr === before.pr &&
-		after.rb === before.rb &&
-		after.t === before.t + 2 &&
+		journalAfter === 4 &&
+		['u', 'p', 'pr', 'rb', 'tok', 'ch'].every((k) => after[k] === before[k]) &&
+		after.t === before.t + (startJournal === 2 ? 2 : 0) &&
 		(await pageViewTables(name)) &&
+		cols === DRAFT_COLUMNS &&
+		tok?.label === null &&
+		tok?.auto_publish === false &&
+		ch?.payload?.name === 'Old draft' &&
+		ch?.edits === null &&
+		Array.isArray(ch?.revisions) &&
+		ch.revisions.length === 0 &&
+		ch?.status === 'pending' &&
 		second.code === 0 &&
-		journalAgain === 3;
+		journalAgain === 4;
 	console.log(
-		'prod',
+		label,
 		ok ? 'ok' : 'FAIL',
 		'exit',
 		first.code,
@@ -492,8 +527,11 @@ if (!process.exitCode) {
 		'rerun',
 		second.code
 	);
-	if (!ok) fail('prod', first.out + second.out);
+	if (!ok) fail(label, `${cols}\n${first.out}${second.out}`);
 }
+
+if (!process.exitCode) await prodCase('prod-before-views', [...UNDO_0004, ...UNDO_0003], 2);
+if (!process.exitCode) await prodCase('prod-now', UNDO_0004, 3);
 
 // --- duplicate google_place_id on a place a post uses rolls back ---
 if (!process.exitCode) {

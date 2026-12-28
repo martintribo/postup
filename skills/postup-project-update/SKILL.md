@@ -1,14 +1,13 @@
 ---
 name: postup-project-update
 description: >
-  Post a live PostUp project update for the project you are working on.
-  Use when an agent should publish a pitch, notes, and an optional screenshot
-  to Martin's demo (or another PostUp instance) with an agent token.
+  Draft a PostUp project update (or a new project) for the project you are working on,
+  for the owner to approve on /drafts. Use after a real ship, with an agent token.
 ---
 
 # Post a PostUp project update
 
-Updates posted here show on Projects immediately. They are not staged for review.
+Updates are drafts the owner approves on /drafts, unless the owner turned on **Publish updates without review** for your token. Then they show on Projects immediately.
 
 The helper is `skills/postup-project-update/post-update.mjs`, run from the PostUp repo root. It performs the calls below.
 
@@ -74,35 +73,33 @@ List this user's projects:
 GET /api/agent/projects
 ```
 
-Create a project now (multipart when you have a cover file):
+Everything an agent sends is a **draft** the owner approves on /drafts. The call answers `202` with `{ draft }`. See `docs/agent-drafts.md`.
+
+Draft a project:
 
 ```http
-POST /api/agent/projects?live=1
+POST /api/agent/projects
 Content-Type: application/json
 
 { "name": "Corneria II", "type": "software", "shortDescription": "A small space game.", "description": "Levels drawn at the cafe." }
 ```
 
-Cover file field is `cover`. Response `201` `{ "project", "cover", "live": true }`.
+`live=1` is ignored, and so is a cover file. The owner adds a cover after approving.
 
-Set a cover on a project you already own:
-
-```http
-POST /api/agent/projects/{id}/cover
-Content-Type: multipart/form-data
-```
-
-Field `cover` (also accepts `file` or `image`).
-
-Post the update:
+Draft the update after a real ship:
 
 ```http
-POST /api/agent/projects/{id}/updates
+POST /api/agent/projects/{id}/status
+Content-Type: application/json
+
+{ "pitch": "Shipped cone 6 presets", "title": "v0.4", "body": "What changed and why it matters.", "occurredAt": "2026-12-28T18:00:00Z" }
 ```
 
-JSON `{ "pitch", "notes"? }` or multipart fields `pitch`, `notes`, `image`. Response `201` `{ "update", "live": true }`. `update.image` is the public path. An update is a pitch, optional notes, and an optional image. Do not send a title.
+`/updates` is the old name for the same route, and still takes `{ "pitch", "notes" }`. If the owner turned on **Publish updates without review** for your token, the update goes live at once and answers `201` with `status: "published"`. Otherwise it answers `202` and waits on /drafts.
 
-`POST /api/agent/projects` without `live=1`, and `POST /api/agent/projects/{id}/status`, still wait for approval. Do not use those when the update should be visible.
+Setting a cover (`POST /api/agent/projects/{id}/cover`) publishes it, so it needs that same setting. Without it you get `403`.
+
+To change or withdraw a pending draft, use `PATCH` or `DELETE /api/agent/drafts/{id}`. Once the owner has edited the draft, your edits get `409`.
 
 ## Helper
 

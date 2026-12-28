@@ -1,7 +1,12 @@
 import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
-import { AGENT_SCOPES, createAgentToken, revokeAgentToken, type AgentScope } from '$lib/server/auth';
+import {
+	AGENT_SCOPES,
+	createAgentToken,
+	revokeAgentToken,
+	type AgentScope
+} from '$lib/server/auth';
 import { resolveAgentTokenTtl } from '$lib/server/agent-token-ttl';
 import { rateLimitSubject, tooMany } from '$lib/server/rate-limit';
 import { requireSso } from '$lib/server/sso';
@@ -16,8 +21,16 @@ function tokenRow(row: typeof agentToken.$inferSelect) {
 		expiresAt: row.expiresAt.toISOString(),
 		createdAt: row.createdAt.toISOString(),
 		revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
-		agentSessionId: row.agentSessionId
+		agentSessionId: row.agentSessionId,
+		label: row.label,
+		autoPublish: row.autoPublish
 	};
+}
+
+function cleanLabel(raw: unknown): string | null | undefined {
+	if (raw === undefined) return undefined;
+	if (raw === null) return null;
+	return typeof raw === 'string' ? raw.trim().slice(0, 60) || null : undefined;
 }
 
 /** Active and revoked tokens for the signed-in user. The secret is not stored, so it is not returned. */
@@ -44,10 +57,7 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 	const body = await request.json().catch(() => null);
 	if (body && typeof body === 'object' && typeof body.scope === 'string') {
 		if (!AGENT_SCOPES.includes(body.scope as AgentScope)) {
-			return json(
-				{ error: `scope must be one of ${AGENT_SCOPES.join(', ')}` },
-				{ status: 400 }
-			);
+			return json({ error: `scope must be one of ${AGENT_SCOPES.join(', ')}` }, { status: 400 });
 		}
 		scope = body.scope as AgentScope;
 	}
@@ -59,7 +69,12 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 	);
 	if (!ttl.ok) return json({ error: ttl.error }, { status: 400 });
 
-	const { token, record } = await createAgentToken(locals.user.id, scope, ttl.ms);
+	const opts =
+		body && typeof body === 'object' ? (body as { label?: unknown; autoPublish?: unknown }) : {};
+	const { token, record } = await createAgentToken(locals.user.id, scope, ttl.ms, {
+		label: cleanLabel(opts.label) ?? null,
+		autoPublish: opts.autoPublish === true
+	});
 	const handoffUrl = `${url.origin}/agent/handoff/${token}`;
 
 	return json({
@@ -67,8 +82,34 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 		handoffUrl,
 		scope,
 		expiresAt: record.expiresAt.toISOString(),
-		agentSessionId: record.agentSessionId
+		agentSessionId: record.agentSessionId,
+		label: record.label,
+		autoPublish: record.autoPublish
 	});
+};
+
+/** Owner changes a token's label or "publish without review": { id, label?, autoPublish? }. */
+export const PATCH: RequestHandler = async ({ locals, request }) => {
+	if (!locals.user) return json({ error: 'Must be logged in' }, { status: 401 });
+	const body = (await request.json().catch(() => null)) as {
+		id?: unknown;
+		label?: unknown;
+		autoPublish?: unknown;
+	} | null;
+	if (!body || typeof body.id !== 'string')
+		return json({ error: 'Body must be { id, label?, autoPublish? }' }, { status: 400 });
+	const set: { label?: string | null; autoPublish?: boolean } = {};
+	const label = cleanLabel(body.label);
+	if (label !== undefined) set.label = label;
+	if (typeof body.autoPublish === 'boolean') set.autoPublish = body.autoPublish;
+	if (!Object.keys(set).length) return json({ error: 'Nothing to change' }, { status: 400 });
+	const [row] = await db
+		.update(agentToken)
+		.set(set)
+		.where(and(eq(agentToken.id, body.id), eq(agentToken.userId, locals.user.id)))
+		.returning();
+	if (!row) return json({ error: 'Token not found' }, { status: 404 });
+	return json({ token: tokenRow(row) });
 };
 
 export const DELETE: RequestHandler = async ({ locals, request, url }) => {

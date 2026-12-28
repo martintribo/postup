@@ -162,7 +162,8 @@ export const AGENT_SCOPES: readonly AgentScope[] = ['projects', 'status'];
 export async function createAgentToken(
 	userId: string,
 	scope: AgentScope = 'projects',
-	ttlMs: number = AGENT_TOKEN_TTL_MS
+	ttlMs: number = AGENT_TOKEN_TTL_MS,
+	opts: { label?: string | null; autoPublish?: boolean } = {}
 ): Promise<{ token: string; record: table.AgentToken }> {
 	const token = generateAgentToken();
 	const id = hashToken(token);
@@ -171,14 +172,14 @@ export async function createAgentToken(
 	const expiresAt = new Date(Date.now() + ttlMs);
 	const [record] = await db
 		.insert(table.agentToken)
-		.values({ id, userId, agentSessionId, scope, expiresAt })
+		.values({ id, userId, agentSessionId, scope, expiresAt, label: opts.label ?? null, autoPublish: opts.autoPublish === true })
 		.returning();
 	return { token, record };
 }
 
 export async function validateAgentToken(
 	token: string
-): Promise<{ userId: string; agentSessionId: string; tokenId: string; scope: AgentScope } | null> {
+): Promise<{ userId: string; agentSessionId: string; tokenId: string; scope: AgentScope; autoPublish: boolean } | null> {
 	if (!token) return null;
 	const id = hashToken(token);
 	const [found] = await db
@@ -196,7 +197,8 @@ export async function validateAgentToken(
 		userId: row.userId,
 		agentSessionId: row.agentSessionId,
 		tokenId: row.id,
-		scope: (row.scope as AgentScope) ?? 'projects'
+		scope: (row.scope as AgentScope) ?? 'projects',
+		autoPublish: row.autoPublish === true
 	};
 }
 

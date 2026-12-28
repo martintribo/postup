@@ -143,7 +143,7 @@ async function views(): Promise<AdminActivity['views']> {
 
 export async function adminActivity(): Promise<AdminActivity> {
 	const t = thresholds(env);
-	const [hour, day, week, rec, fastRows, surgeRows, open, viewData] = await Promise.all([
+	const [hour, day, week, rec, fastRows, surgeRows, open, viewData, drafts] = await Promise.all([
 		counts('1 hour'),
 		counts('24 hours'),
 		counts('7 days'),
@@ -151,7 +151,8 @@ export async function adminActivity(): Promise<AdminActivity> {
 		fast(t.userWrites10Min),
 		surges(),
 		query<{ n: number | string }>(sql`select count(*)::int as n from report where status = 'open'`),
-		views()
+		views(),
+		query<{ n: number | string }>(sql`select count(*)::int as n from project_change where status = 'pending'`)
 	]);
 	return {
 		counts: { hour, day, week },
@@ -160,6 +161,7 @@ export async function adminActivity(): Promise<AdminActivity> {
 		surges: surgeRows,
 		thresholds: t,
 		openReports: num(open[0]?.n),
+		draftsWaiting: num(drafts[0]?.n),
 		views: viewData,
 		alertsOn: Boolean((env.NTFY_TOPIC ?? '').trim())
 	};

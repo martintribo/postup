@@ -10,6 +10,16 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (locals.agent.scope !== 'projects') {
 		return json({ error: 'Token does not have projects scope' }, { status: 403 });
 	}
+	// A cover is public the moment it's set, so it needs "publish without review" on the token.
+	if (!locals.agent.autoPublish) {
+		return json(
+			{
+				error:
+					'Setting a cover publishes it. Ask the owner to add it, or to turn on publish without review for this token.'
+			},
+			{ status: 403 }
+		);
+	}
 
 	const id = Number(params.id);
 	if (!Number.isInteger(id) || id <= 0) {

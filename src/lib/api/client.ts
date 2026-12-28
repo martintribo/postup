@@ -19,6 +19,8 @@ import {
 	type MePayload,
 	type NotifyPrefs,
 	type ReportRow,
+	type DraftsPayload,
+	type AgentTokenRow,
 	type AdminActivity,
 	type NearbyPayload,
 	type NearbyPlace,
@@ -144,6 +146,32 @@ export function listReports(fetchFn: typeof fetch = fetch): Promise<{ reports: R
 /** Admin dashboard data. 404 for anyone who is not an admin. */
 export function getAdminActivity(fetchFn: typeof fetch = fetch): Promise<AdminActivity> {
 	return send(fetchFn, '/api/admin/activity');
+}
+
+/** The signed-in owner's agent drafts. 401 when signed out. */
+export function getDrafts(fetchFn: typeof fetch = fetch): Promise<DraftsPayload> {
+	return send(fetchFn, '/api/drafts');
+}
+
+export function reviewDraft(
+	id: number,
+	action: 'accept' | 'save' | 'reject' | 'unpublish',
+	edits?: Record<string, unknown>,
+	fetchFn: typeof fetch = fetch
+): Promise<unknown> {
+	return send(fetchFn, `/api/drafts/${id}`, { method: 'POST', body: JSON.stringify({ action, ...(edits ? { edits } : {}) }) });
+}
+
+export function listAgentTokens(fetchFn: typeof fetch = fetch): Promise<{ tokens: AgentTokenRow[] }> {
+	return send(fetchFn, '/api/agent/tokens');
+}
+
+export function updateAgentToken(
+	id: string,
+	change: { label?: string | null; autoPublish?: boolean },
+	fetchFn: typeof fetch = fetch
+): Promise<{ token: AgentTokenRow }> {
+	return send(fetchFn, '/api/agent/tokens', { method: 'PATCH', body: JSON.stringify({ id, ...change }) });
 }
 
 export function resolveReport(

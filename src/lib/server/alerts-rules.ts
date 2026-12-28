@@ -118,6 +118,17 @@ export function viewsSpikePush(count: number, limit: number, origin: string): Pu
 	};
 }
 
+/** Agent drafts waiting for the owner. Counts only; opens the review screen, not the admin page. */
+export function draftsPush(waiting: number, origin: string): Push {
+	return {
+		title: 'Drafts waiting',
+		body: `${plural(waiting, 'draft', 'drafts')} waiting for review.`,
+		priority: PRIORITY.quiet,
+		tags: ['inbox_tray'],
+		click: `${origin.replace(/\/+$/, '')}/drafts`
+	};
+}
+
 export function reportPush(open: number, origin: string): Push {
 	return {
 		title: 'New report',

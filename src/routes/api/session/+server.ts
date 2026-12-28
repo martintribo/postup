@@ -16,7 +16,14 @@ export const GET: RequestHandler = async (event) => {
 		? { id: row.id, username: row.username, displayName: row.displayName, avatarUrl: row.avatarUrl }
 		: null;
 	let unreadInbox = 0;
+	let draftsWaiting = 0;
 	if (user) {
+		try {
+			const { pendingDraftCount } = await import('$lib/server/drafts');
+			draftsWaiting = await pendingDraftCount(user.id);
+		} catch {
+			draftsWaiting = 0;
+		}
 		try {
 			const [r] = await db
 				.select({ n: sql<number>`count(*)::int` })
@@ -30,6 +37,7 @@ export const GET: RequestHandler = async (event) => {
 	const body: SessionPayload = {
 		user,
 		unreadInbox,
+		draftsWaiting,
 		providers: flag('oauth') ? availableProviders(event.url.origin) : [],
 		password: passwordAuthEnabled(),
 		uploads: uploadsOpen()

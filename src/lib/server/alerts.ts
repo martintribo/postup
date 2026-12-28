@@ -4,6 +4,7 @@ import { query } from '$lib/server/db/rows';
 import { background as run, quietError as quiet } from './background';
 import {
 	dailyPush,
+	draftsPush,
 	ntfyRequest,
 	quietPush,
 	reportPush,
@@ -150,6 +151,16 @@ export function alertReport(): void {
 				origin()
 			)
 		);
+	});
+}
+
+/** An agent staged a draft: at most once an hour, a quiet push with how many drafts wait site-wide. */
+export function alertDraftsWaiting(): void {
+	if (!topic()) return;
+	background(async () => {
+		const n = await count(sql`select count(*)::int as n from project_change where status = 'pending'`);
+		if (n < 1 || !(await claimHourly('drafts'))) return;
+		await ntfy(draftsPush(n, origin()));
 	});
 }
 

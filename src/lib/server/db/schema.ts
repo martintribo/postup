@@ -162,7 +162,11 @@ export const agentToken = pgTable('agent_token', {
 	scope: text('scope').notNull().default('projects'),
 	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
 	revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
-	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date())
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date()),
+	/** Owner's name for this token, shown on each draft it makes (drizzle/0004). */
+	label: text('label'),
+	/** "Publish without review": this token's project updates go live at once. Off by default (drizzle/0004). */
+	autoPublish: boolean('auto_publish').notNull().default(false)
 });
 
 export const projectStatus = pgTable('project_status', {
@@ -187,9 +191,15 @@ export const projectChange = pgTable('project_change', {
 	action: text('action').notNull(),
 	targetProjectId: integer('target_project_id').references(() => project.id),
 	payload: jsonb('payload').notNull(),
+	/** pending | applied | rejected | withdrawn | published (auto-published update) | unpublished. */
 	status: text('status').notNull().default('pending'),
 	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date()),
-	reviewedAt: timestamp('reviewed_at', { withTimezone: true, mode: 'date' })
+	reviewedAt: timestamp('reviewed_at', { withTimezone: true, mode: 'date' }),
+	/** Fields the owner changed, with their new values. Null until the owner edits (drizzle/0004). */
+	edits: jsonb('edits').$type<Record<string, unknown>>(),
+	/** Who changed what, oldest first: { at, by: 'agent' | 'owner', fields } (drizzle/0004). */
+	revisions: jsonb('revisions').$type<{ at: string; by: 'agent' | 'owner'; fields: string[] }[]>().notNull().default([]),
+	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
 });
 
 export type AgentToken = typeof agentToken.$inferSelect;

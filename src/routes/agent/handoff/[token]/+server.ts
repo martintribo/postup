@@ -35,7 +35,7 @@ function projectsJson(token: string, base: string): string {
 			token,
 			expiresIn: 'until it expires or is revoked',
 			authHeader: `Authorization: Bearer ${token}`,
-			note: 'POST /api/agent/projects?live=1, POST /api/agent/projects/{id}/cover, and POST /api/agent/projects/{id}/updates show on Projects now. POST without live=1 and PATCH still wait for the owner to accept them.',
+			note: 'Everything you send is a draft the owner reviews on /drafts before it is public (202). Edit your pending drafts with PATCH /api/agent/drafts/{id}, withdraw with DELETE. Once the owner edits a draft you get 409. Updates go live at once (201) only when the owner turned on "publish without review" for this token. Full guide: docs/agent-drafts.md.',
 			writingGuidance: {
 				name: 'Recognizable, ≤ 50 chars. No tagline padding.',
 				shortDescription:
@@ -85,15 +85,17 @@ Authorization: Bearer ${token}
 
 The token is valid until it expires or the user revokes it.
 
-## Live updates show on Projects
+## Everything is a draft
 
-To put work on the Projects screens now:
+Nothing you send is public until the owner approves it on /drafts. Each call answers 202 with the draft.
 
-- \`POST /api/agent/projects?live=1\` creates a project. Multipart field \`cover\` sets the thumbnail.
-- \`POST /api/agent/projects/{id}/cover\` replaces the thumbnail.
-- \`POST /api/agent/projects/{id}/updates\` posts an update. \`pitch\` is required, at most 60 characters. \`notes\` and an \`image\` file are optional.
+- \`POST /api/agent/projects\` drafts a new project. (\`live=1\` is ignored now.)
+- \`PATCH /api/agent/projects/{id}\` drafts a change to a project.
+- \`POST /api/agent/projects/{id}/status\` drafts an update: \`body\`, optional \`title\`, \`pitch\` (at most 60 characters) and \`occurredAt\`.
+- \`POST /api/agent/postups\` drafts a past postup: \`placeId\` (from \`GET /api/agent/places\`), \`activity\`, \`startedAt\`, \`hours\`, optional \`projectId\`.
+- \`GET /api/agent/drafts\` lists your drafts. \`PATCH /api/agent/drafts/{id}\` changes a pending one, \`DELETE\` withdraws it. After the owner edits a draft you get 409: ask them, or withdraw it.
 
-\`POST\` without \`live=1\`, and \`PATCH\`, still stage a pending change the owner accepts or rejects. Those do not show on Projects until accepted. \`POST /api/agent/projects/{id}/status\` is the staged update path.
+If the owner turned on "publish without review" for this token, updates go live at once (201) and still show on their /drafts with an undo. Covers need that setting too.
 
 ## Writing guidance
 
@@ -161,7 +163,7 @@ function statusJson(token: string, base: string): string {
 			token,
 			expiresIn: 'until it expires or is revoked',
 			authHeader: `Authorization: Bearer ${token}`,
-			note: 'POST /api/agent/projects/{id}/updates goes live (pitch ≤ 60, optional notes and image). POST /api/agent/projects/{id}/status still stages a review and stays off Projects until accepted.',
+			note: 'POST /api/agent/projects/{id}/status drafts an update the owner approves on /drafts (202). It goes live at once (201) only when the owner turned on "publish without review" for this token.',
 			writingGuidance: {
 				audience:
 					'A human reader, casually browsing the project. Not the user who built it — somebody who wants to see what the project is up to.',
@@ -211,11 +213,11 @@ Authorization: Bearer ${token}
 
 The token is valid until it expires or the user revokes it. This one is scoped to status updates only — you cannot create or edit projects with it.
 
-## Post it live
+## Draft it for review
 
-\`POST /api/agent/projects/{id}/updates\` with \`pitch\` (one line, at most 60 characters), optional \`notes\`, and an optional \`image\` file. It shows on Projects immediately.
+\`POST /api/agent/projects/{id}/status\` with \`body\`, an optional \`title\`, \`pitch\` (one line, at most 60 characters) and \`occurredAt\`. It is a draft (202) the owner approves on /drafts; \`/updates\` is the same route under its old name.
 
-\`POST /api/agent/projects/{id}/status\` still stages a review. Use that only when the owner asked to approve the text first. A status-scoped token can call the live updates route. It cannot create a project or set a cover.
+If the owner turned on "publish without review" for this token, it goes live at once (201) instead, and they can undo it. A status-scoped token can only write updates. It cannot create a project, draft a postup or set a cover.
 
 ## Who you are writing for
 
