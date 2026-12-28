@@ -7,7 +7,10 @@ function agentApiOff() {
 }
 
 // Seeding flow: sign in, mint an agent token, agent proposes a project, owner accepts.
-test('agent-seeded project and update appear after the owner accepts', async ({ page, request }) => {
+test('agent-seeded project and update appear after the owner accepts', async ({
+	page,
+	request
+}) => {
 	test.skip(process.env.OAUTH_MOCK !== '1', 'needs mock oauth');
 	test.skip(agentApiOff(), 'agent API turned off');
 	const uid = `seed-${Date.now()}`;
@@ -22,9 +25,16 @@ test('agent-seeded project and update appear after the owner accepts', async ({ 
 	});
 	expect(created.status()).toBe(202);
 	const { change } = await created.json();
-	expect((await page.request.post(`/api/projects/changes/${change.id}`, { data: { action: 'accept' } })).ok()).toBeTruthy();
-	await page.goto('/projects?tab=browse');
+	const accepted = await page.request.post(`/api/projects/changes/${change.id}`, {
+		data: { action: 'accept' }
+	});
+	expect(accepted.ok()).toBeTruthy();
+	const { project } = await accepted.json();
+	// Its own page, not the Browse list: Browse shows at most 60, so on a test database that has
+	// collected many projects with postups a brand-new one can be below the cut.
+	await page.goto(`/projects/${project.id}`);
 	await expect(page.getByText(name).first()).toBeVisible();
+	expect(await (await request.get(`/api/projects/${project.id}`)).text()).toContain(name);
 });
 
 test('agent API is on unless the flag is turned off', async ({ request }) => {
