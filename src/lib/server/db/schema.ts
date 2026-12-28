@@ -290,6 +290,7 @@ export const deviceToken = pgTable('device_token', {
 
 /**
  * Fixed-window request counters (auth, uploads, paid APIs).
+ * Rows keyed `alert:<kind>` hold when that urgent operator alert last went out (src/lib/server/alerts.ts).
  * Additive. Drop the table to roll it back; nothing else references it.
  */
 export const rateBucket = pgTable('rate_bucket', {

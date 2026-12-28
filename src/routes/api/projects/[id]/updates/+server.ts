@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { cleanPitch, type ProjectUpdate } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { project, projectStatus } from '$lib/server/db/schema';
+import { alertActivity, updateText } from '$lib/server/alerts';
 
 /** Owner posts a project update. Pitch is the list line; notes are the body. */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
@@ -63,6 +64,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		})
 		.returning();
 	await db.update(project).set({ updatedAt: now }).where(eq(project.id, id));
+	alertActivity('update', { userId: locals.user.id, username: locals.user.username, text: updateText(row), path: `/projects/${id}` });
 
 	const update: ProjectUpdate = {
 		id: row.id,

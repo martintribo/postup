@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * Privacy policy. Written from what the code does (Dec 2026): src/lib/server/{auth,oauth,profile,location,
-	 * guess-location,rate-limit,push,uploads}.ts and the browser map/search components. Update it with them.
+	 * guess-location,rate-limit,push,uploads,alerts}.ts and the browser map/search components. Update it with them.
 	 */
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
@@ -11,7 +11,7 @@
 	<TopBar title="Privacy" />
 	<article class="pad">
 		<h1>Privacy Policy</h1>
-		<p class="mu sm">Last updated December 8, 2026</p>
+		<p class="mu sm">Last updated December 28, 2026</p>
 
 		<p>
 			PostUp (postup.now and the PostUp apps) is an independent project. This page says what we store, why, who else
@@ -121,6 +121,11 @@
 				Stadia sees your IP address and the area of the map you're viewing.
 			</li>
 			<li><b>Cloudflare (cdnjs)</b> serves the map's pin images to your browser.</li>
+			<li>
+				<b>ntfy</b> (ntfy.sh) delivers notices about activity on the site to PostUp's operator only: new signups,
+				postups, projects, updates and reports, with the username and the text that was posted. They never include your
+				email, location or IP address.
+			</li>
 		</ul>
 		<p>When your browser loads something from one of these services, that service receives your IP address and browser details.</p>
 		<p>

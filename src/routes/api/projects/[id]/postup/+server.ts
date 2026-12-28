@@ -7,6 +7,7 @@ import { reverseGeocode } from '$lib/server/location';
 import { rateLimit } from '$lib/server/rate-limit';
 import { nearbyPlaces } from '$lib/server/project-page';
 import { computeEndsAt } from '$lib/server/postups';
+import { alertActivity } from '$lib/server/alerts';
 
 async function loadProject(id: number) {
 	if (!Number.isInteger(id) || id <= 0) return null;
@@ -81,5 +82,6 @@ export const POST: RequestHandler = async (event) => {
 		})
 		.returning();
 	await db.update(project).set({ lastPostUpAt: now }).where(eq(project.id, row.id));
+	alertActivity('postup', { userId: user.id, username: user.username, text: created.activity, path: `/postups/${created.id}` });
 	return json({ post: { id: created.id }, earlier }, { status: 201 });
 };

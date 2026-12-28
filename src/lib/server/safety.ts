@@ -3,6 +3,7 @@ import { db } from '$lib/server/db';
 import { block, report, post, message, project, user } from '$lib/server/db/schema';
 import { env } from '$env/dynamic/private';
 import { adminNames } from '$lib/server/deploy-guard';
+import { alertReport } from '$lib/server/alerts';
 
 export const REPORT_REASONS = ['spam', 'harassment', 'inappropriate', 'fake', 'unsafe', 'not_public', 'other'] as const;
 export const TARGETS = ['user', 'post', 'message', 'project'] as const;
@@ -33,6 +34,7 @@ export async function fileReport(r: { reporterId: string; targetType: string; ta
 		.insert(report)
 		.values({ reporterId: r.reporterId, targetType: r.targetType, targetId: String(r.targetId), reason: r.reason, details: r.details?.slice(0, 1000) || null })
 		.returning();
+	alertReport({ reporterId: r.reporterId, targetType: r.targetType, reason: r.reason, details: row.details });
 	return row;
 }
 

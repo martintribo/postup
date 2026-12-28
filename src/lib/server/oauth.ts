@@ -5,6 +5,7 @@ import { db } from '$lib/server/db';
 import * as table from '$lib/server/db/schema';
 import { encodeBase32LowerCase } from '@oslojs/encoding';
 import { mockAllowed } from '$lib/server/deploy-guard';
+import { alertActivity } from '$lib/server/alerts';
 
 export type Provider = 'google' | 'apple' | 'mock';
 
@@ -104,6 +105,7 @@ export async function findOrCreateUser(p: OAuthProfile, currentUserId?: string |
 			email: p.email ?? null,
 			avatarUrl: p.avatarUrl ?? null
 		});
+		alertActivity('signup', { userId, username, path: `/u/${encodeURIComponent(username)}` });
 	}
 	await db.insert(table.oauthAccount).values({
 		provider: p.provider,

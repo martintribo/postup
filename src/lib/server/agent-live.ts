@@ -3,6 +3,7 @@ import { cleanPitch } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { project, projectStatus } from '$lib/server/db/schema';
 import { saveImage } from '$lib/server/uploads';
+import { alertActivity, projectText, updateText } from '$lib/server/alerts';
 
 const ALLOWED_TYPES = new Set(['software', 'art', 'writing', 'business', 'activities']);
 
@@ -56,6 +57,7 @@ export async function createLiveProject(input: {
 			updatedAt: now
 		})
 		.returning();
+	alertActivity('project', { userId: input.userId, text: projectText(created), path: `/projects/${created.id}` });
 	return { project: created, cover: coverUrl, live: true };
 }
 
@@ -140,6 +142,7 @@ export async function postLiveUpdate(input: {
 		})
 		.returning();
 	await db.update(project).set({ updatedAt: now }).where(eq(project.id, input.projectId));
+	alertActivity('update', { userId: input.userId, text: updateText(row), path: `/projects/${input.projectId}` });
 	return {
 		live: true,
 		update: {

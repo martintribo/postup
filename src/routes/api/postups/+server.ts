@@ -9,6 +9,7 @@ import { computeEndsAt, liveCondition, upsertGooglePlace } from '$lib/server/pos
 import { guardUpload, saveImage } from '$lib/server/uploads';
 import { requireSso } from '$lib/server/sso';
 import { rateLimit } from '$lib/server/rate-limit';
+import { alertActivity } from '$lib/server/alerts';
 
 /** The poster's own live postup and projects. Signed out returns empty lists. */
 export const GET: RequestHandler = async ({ locals, url }) => {
@@ -172,5 +173,6 @@ export const POST: RequestHandler = async (event) => {
 		})
 		.returning();
 	if (projectId) await db.update(project).set({ lastPostUpAt: now }).where(eq(project.id, projectId));
+	alertActivity('postup', { userId: user.id, username: user.username, text: activity, path: `/postups/${row.id}` });
 	return json({ postup: { id: row.id } }, { status: 201 });
 };

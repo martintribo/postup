@@ -7,6 +7,7 @@ import { db } from '$lib/server/db';
 import * as table from '$lib/server/db/schema';
 import { passwordAuthEnabled } from '$lib/server/password-auth';
 import { rateLimit, rateLimitSubject, tooMany } from '$lib/server/rate-limit';
+import { alertActivity } from '$lib/server/alerts';
 import type { RequestHandler } from './$types';
 
 const ARGON2_OPTIONS = { memoryCost: 19456, timeCost: 2, outputLen: 32, parallelism: 1 } as const;
@@ -51,6 +52,7 @@ export const POST: RequestHandler = async (event) => {
 	const passwordHash = await hash(password, ARGON2_OPTIONS);
 	try {
 		await db.insert(table.user).values({ id: userId, username, passwordHash });
+		alertActivity('signup', { userId, username, path: `/u/${encodeURIComponent(username)}` });
 		await startSession(event, userId);
 	} catch (e: unknown) {
 		if (e instanceof Error && e.message.includes('unique')) return json({ error: 'Username is already taken' }, { status: 400 });
