@@ -107,6 +107,9 @@
 			</div>
 		{/if}
 
+		{#if !data.pending && data.signedIn}
+			<a class="drafts-link" href="/drafts" data-testid="drafts-link"><Icon name="spark" size={14} /> Drafts &amp; agents</a>
+		{/if}
 		{#if data.pending}
 			<a class="lrow card pgrid-note" href="/drafts" data-testid="drafts-card"><span class="ci sm pj"><Icon name="spark" size={16} /></span><div class="lm"><b>Drafts from your agent</b><div class="l2">{data.pending} waiting for review</div></div><Icon name="chev" size={18} class="mu" /></a>
 		{/if}
@@ -114,6 +117,7 @@
 </div>
 
 <style>
+	.drafts-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; min-height: 32px; font-size: 0.9rem; color: var(--pu-muted, inherit); }
 	.ptabs { display: flex; border: 1px solid var(--n100); border-radius: 999px; padding: 3px; gap: 3px; background: var(--n50); margin-bottom: 12px; }
 	.ptabs button { flex: 1; padding: 8px 0; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--n500); background: none; border: 0; cursor: pointer; }
 	.ptabs button.on { background: #fff; color: var(--n900); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }

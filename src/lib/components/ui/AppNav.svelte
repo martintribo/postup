@@ -25,7 +25,8 @@
 	<a href={resolve('/')} class:on={at('/') || at('/places')}><Icon name="home" size={22} /><span>Home</span></a>
 	<a href={resolve('/nearby')} class:on={at('/nearby')}><Icon name="list" size={22} /><span>Nearby</span></a>
 	<a href={resolve('/projects')} class:on={at('/projects')}><Icon name="folder" size={22} /><span>Projects</span></a>
-	{#if drafts}<a href={resolve('/drafts')} class:on={at('/drafts')} data-testid="rail-drafts"><Icon name="spark" size={22} /><span>Drafts ({drafts})</span></a>{/if}
+	<!-- Drafts is also where agent tokens and MCP connections live, so it's there for anyone signed in. -->
+	{#if user}<a href={resolve('/drafts')} class:on={at('/drafts')} data-testid="rail-drafts"><Icon name="spark" size={22} /><span>{drafts ? `Drafts (${drafts})` : 'Drafts'}</span></a>{/if}
 	<a href={resolve('/inbox')} class:on={at('/inbox')}><Icon name="chat" size={22} /><span>Inbox</span></a>
 	<a class="rpost" href={resolve('/post')}><Icon name="plus" size={22} /><span>Post up</span></a>
 	<span class="rsp"></span>

@@ -275,6 +275,7 @@ test('the owner sees the drafts with a badge, edits then approves, and rejects',
 	// Desktop shows a Drafts link in the rail; the phone tab bar shows a dot on Projects.
 	await expect(page.getByTestId('rail-drafts')).toContainText('Drafts (4)');
 	await expect(page.getByTestId('drafts-card')).toBeVisible();
+	await expect(page.getByTestId('drafts-link')).toHaveCount(0);
 	await page.goto(`${hub.testOrigin}/drafts`);
 	await expect(page.getByTestId('draft')).toHaveCount(4);
 	await expect(
