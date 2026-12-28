@@ -139,6 +139,8 @@ export type AdminActivity = {
 	surges: { kind: 'signups' | 'posts' | 'user-writes' | 'views'; lastSentAt: string | null }[];
 	thresholds: { signupsPerHour: number; postsPerHour: number; userWrites10Min: number };
 	openReports: number;
+	/** MCP tool calls per grant over 7 days, counts only. */
+	mcp: { label: string; calls: number; lastDay: string }[];
 	/** Agent drafts waiting for their owners, all users. */
 	draftsWaiting: number;
 	/** Page views, aggregate only. `daily` is the last 14 UTC days, oldest first, zero-filled. */
@@ -182,6 +184,8 @@ export type AgentTokenRow = {
 	agentSessionId: string;
 	label: string | null;
 	autoPublish: boolean;
+	/** An MCP OAuth grant rather than a handoff token. */
+	mcp?: boolean;
 };
 
 export type ProjectUpdateInput = {

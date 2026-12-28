@@ -1,5 +1,5 @@
 /**
- * Local proof for drizzle/0002 + 0001 + 0003 + 0004 against scratch databases on the hub Postgres:
+ * Local proof for drizzle/0002 + 0001 + 0003 + 0004 + 0005 against scratch databases on the hub Postgres:
  * postup_mig_clean (main 684fb0d), postup_mig_drift (staging drift), and two shapes
  * the preflight must reject (postup_mig_dup, postup_mig_badtype).
  * Refuses a non-local host. Never prints a connection string. Never migrates `postup`.
@@ -353,7 +353,7 @@ const browseJournalBefore = await admin`SELECT to_regclass('drizzle.__drizzle_mi
 		ends[0].n === 0 &&
 		buckets.length === 3 &&
 		pitch?.udt_name === 'varchar' &&
-		journal === 4 &&
+		journal === 5 &&
 		status?.udt_name === 'post_status' &&
 		(await pageViewTables('postup_mig_clean'));
 	console.log('clean', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
@@ -424,7 +424,7 @@ if (!process.exitCode) {
 		goals[0].goals === 'ship' &&
 		reviews[0].n === 1 &&
 		tags[0].n === 1 &&
-		journal === 4 &&
+		journal === 5 &&
 		(await pageViewTables('postup_mig_drift'));
 	console.log(
 		'drift',
@@ -448,6 +448,24 @@ const UNDO_0004 = [
 	'ALTER TABLE project_change DROP COLUMN edits, DROP COLUMN revisions, DROP COLUMN updated_at'
 ];
 const UNDO_0003 = ['DROP TABLE page_view, page_view_recent'];
+const UNDO_0005 = [
+	'DROP TABLE oauth_client, oauth_code, oauth_token, mcp_call',
+	'ALTER TABLE agent_token DROP COLUMN client_id'
+];
+
+/** 0005: the four MCP OAuth tables and agent_token.client_id. */
+async function mcpTables(db) {
+	const rows = await db`
+		SELECT table_name FROM information_schema.tables
+		WHERE table_schema = 'public' AND table_name IN ('oauth_client', 'oauth_code', 'oauth_token', 'mcp_call') ORDER BY 1`;
+	const col = await column(db, 'agent_token', 'client_id');
+	const fk = await db`SELECT 1 FROM pg_constraint WHERE conname = 'oauth_code_user_id_user_id_fk'`;
+	return (
+		rows.map((r) => r.table_name).join(',') === 'mcp_call,oauth_client,oauth_code,oauth_token' &&
+		col?.is_nullable === 'YES' &&
+		fk.length === 1
+	);
+}
 
 async function draftColumns(db) {
 	const rows = await db`
@@ -497,13 +515,15 @@ async function prodCase(label, undo, startJournal) {
 	const cols = await draftColumns(db);
 	const second = await migrate(name);
 	const journalAgain = await journalCount(db);
+	const mcpOk = await mcpTables(db);
 	await db.end();
 	const ok =
 		journalBefore === startJournal &&
 		first.code === 0 &&
-		journalAfter === 4 &&
+		journalAfter === 5 &&
 		['u', 'p', 'pr', 'rb', 'tok', 'ch'].every((k) => after[k] === before[k]) &&
-		after.t === before.t + (startJournal === 2 ? 2 : 0) &&
+		after.t === before.t + (startJournal === 2 ? 2 : 0) + (startJournal <= 4 ? 4 : 0) &&
+		mcpOk &&
 		(await pageViewTables(name)) &&
 		cols === DRAFT_COLUMNS &&
 		tok?.label === null &&
@@ -514,7 +534,7 @@ async function prodCase(label, undo, startJournal) {
 		ch.revisions.length === 0 &&
 		ch?.status === 'pending' &&
 		second.code === 0 &&
-		journalAgain === 4;
+		journalAgain === 5;
 	console.log(
 		label,
 		ok ? 'ok' : 'FAIL',
@@ -530,8 +550,10 @@ async function prodCase(label, undo, startJournal) {
 	if (!ok) fail(label, `${cols}\n${first.out}${second.out}`);
 }
 
-if (!process.exitCode) await prodCase('prod-before-views', [...UNDO_0004, ...UNDO_0003], 2);
-if (!process.exitCode) await prodCase('prod-now', UNDO_0004, 3);
+if (!process.exitCode)
+	await prodCase('prod-before-views', [...UNDO_0005, ...UNDO_0004, ...UNDO_0003], 2);
+if (!process.exitCode) await prodCase('prod-now', [...UNDO_0005, ...UNDO_0004], 3);
+if (!process.exitCode) await prodCase('prod-after-drafts', UNDO_0005, 4);
 
 // --- duplicate google_place_id on a place a post uses rolls back ---
 if (!process.exitCode) {

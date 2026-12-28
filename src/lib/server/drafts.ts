@@ -37,7 +37,7 @@ export type Agent = {
 	userId: string;
 	agentSessionId: string;
 	tokenId: string;
-	scope: 'projects' | 'status';
+	scope: 'projects' | 'status' | 'read';
 	autoPublish: boolean;
 };
 export type Fail = { error: string; status: number };
@@ -178,6 +178,7 @@ async function ownProject(userId: string, id: number | null) {
 
 /** Which scope may stage which kind. Status-scoped tokens only write updates. */
 export function scopeAllows(scope: Agent['scope'], action: DraftAction): boolean {
+	if (scope === 'read') return false;
 	if (scope === 'status') return action === 'status_update';
 	return true;
 }
@@ -267,6 +268,7 @@ export async function agentEditDraft(
 	id: number,
 	raw: Raw
 ): Promise<{ draft: typeof projectChange.$inferSelect } | Fail> {
+	if (agent.scope === 'read') return { error: 'A read-only grant cannot change drafts', status: 403 };
 	const row = await agentsDraft(agent, id);
 	if (!row) return { error: 'Draft not found', status: 404 };
 	if (row.status !== 'pending')
@@ -309,6 +311,7 @@ export async function withdrawDraft(
 	agent: Agent,
 	id: number
 ): Promise<{ draft: typeof projectChange.$inferSelect } | Fail> {
+	if (agent.scope === 'read') return { error: 'A read-only grant cannot change drafts', status: 403 };
 	const row = await agentsDraft(agent, id);
 	if (!row) return { error: 'Draft not found', status: 404 };
 	const now = new Date();

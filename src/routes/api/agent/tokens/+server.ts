@@ -23,7 +23,8 @@ function tokenRow(row: typeof agentToken.$inferSelect) {
 		revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
 		agentSessionId: row.agentSessionId,
 		label: row.label,
-		autoPublish: row.autoPublish
+		autoPublish: row.autoPublish,
+		mcp: !!row.clientId
 	};
 }
 

@@ -8,7 +8,7 @@
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import { gate } from '$lib/gate';
-	import { ApiError, reviewDraft, updateAgentToken } from '$lib/api/client';
+	import { ApiError, reviewDraft, revokeAgentToken, updateAgentToken } from '$lib/api/client';
 	import type { Draft, DraftKind } from '$lib/contracts';
 
 	let { data } = $props();
@@ -107,6 +107,19 @@
 			await invalidateAll();
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
+		} finally {
+			busy = null;
+		}
+	}
+
+	async function revoke(id: string) {
+		busy = id;
+		error = '';
+		try {
+			await revokeAgentToken(id);
+			await invalidateAll();
+		} catch (e) {
+			error = e instanceof ApiError ? e.message : 'Could not revoke the token.';
 		} finally {
 			busy = null;
 		}
@@ -299,7 +312,10 @@
 							/>
 							<span>Publish updates without review</span>
 						</label>
-						<div class="mu sm">{t.scope} scope · expires {when(t.expiresAt)}</div>
+						<div class="mu sm">
+							{t.mcp ? 'MCP connection' : 'Token'} · {t.scope} scope · expires {when(t.expiresAt)}
+						</div>
+						<button type="button" class="btn sec" disabled={busy === t.id} onclick={() => revoke(t.id)}>Revoke</button>
 					</div>
 				{/each}
 				<p class="mu sm"><a href={resolve('/projects/agent')}>Make or revoke tokens</a></p>

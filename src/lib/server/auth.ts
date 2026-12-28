@@ -146,7 +146,7 @@ export function getAnonymousSessionIdFromCookie(event: RequestEvent): string | n
 // The default lifetime is 1 hour. A longer one is minted only when the caller passes ttlMs.
 export const AGENT_TOKEN_TTL_MS = 1000 * 60 * 60; // 1 hour
 
-function hashToken(token: string): string {
+export function hashToken(token: string): string {
 	return encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
 }
 
@@ -155,9 +155,10 @@ export function generateAgentToken(): string {
 	return encodeBase64url(bytes);
 }
 
-export type AgentScope = 'projects' | 'status';
+/** projects: draft anything. status: draft project updates only. read: list and read, no drafts. */
+export type AgentScope = 'projects' | 'status' | 'read';
 
-export const AGENT_SCOPES: readonly AgentScope[] = ['projects', 'status'];
+export const AGENT_SCOPES: readonly AgentScope[] = ['projects', 'status', 'read'];
 
 export async function createAgentToken(
 	userId: string,

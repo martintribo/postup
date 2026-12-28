@@ -25,7 +25,9 @@ const IP_BUCKETS: Record<string, Bucket> = {
 	'auth.oauth': { limit: 30, windowMs: 10 * MINUTE },
 	'chat.read': { limit: 90, windowMs: MINUTE },
 	'chat.send': { limit: 30, windowMs: MINUTE },
-	'views.beacon': { limit: 60, windowMs: MINUTE }
+	'views.beacon': { limit: 60, windowMs: MINUTE },
+	'oauth.register': { limit: 20, windowMs: 10 * MINUTE },
+	'oauth.token': { limit: 60, windowMs: 10 * MINUTE }
 };
 
 /** Per-account buckets. `llm.call` is capped at 0 until a real budget is set. */
@@ -34,7 +36,8 @@ const SUBJECT_BUCKETS: Record<string, Bucket> = {
 	'auth.agent-token': { limit: 10, windowMs: 60 * MINUTE },
 	'upload.image': { limit: 20, windowMs: DAY },
 	'push.send': { limit: 30, windowMs: DAY },
-	'llm.call': { limit: 0, windowMs: DAY }
+	'llm.call': { limit: 0, windowMs: DAY },
+	'mcp.call': { limit: 120, windowMs: MINUTE }
 };
 
 function closed(sec = 60): RateDecision {

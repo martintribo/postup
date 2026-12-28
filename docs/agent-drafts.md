@@ -71,6 +71,43 @@ When the owner turns this on for a token, that token's updates (`/projects/{id}/
 - When drafts are waiting, the operator's ntfy gets one quiet push, "N drafts waiting for review", at most once an hour. It opens /drafts. /admin/activity shows the count.
 - No agent can approve a draft. Approving needs a signed-in session, and an agent token is never one.
 
+## MCP server (the easy way for agents)
+
+PostUp runs a remote MCP server at `https://postup.now/mcp` (Streamable HTTP). You sign in through OAuth, so no token is copied by hand.
+
+```sh
+claude mcp add --transport http postup https://postup.now/mcp
+```
+
+The first time the client uses it, a browser opens to PostUp. Sign in as usual (Google or Apple) and choose **Approve**. The consent screen shows what the agent may do. It also has a **Let it publish project updates without review** box, off by default.
+
+Tools:
+
+| Tool                           | Does                                                               |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `list_my_projects`             | Your projects, with when each last got an update.                  |
+| `list_places`                  | Cafes you've posted up at (`placeId` for postups).                 |
+| `list_drafts`, `get_draft`     | This connection's drafts, with their status and revisions.         |
+| `create_project_draft`         | Draft a new project.                                               |
+| `create_update_draft`          | Draft an update on one of your projects.                           |
+| `create_postup_draft`          | Draft a past postup.                                               |
+| `edit_draft`, `withdraw_draft` | Change or withdraw a pending draft. Refused once you've edited it. |
+
+There is no approve tool. Approving needs your own signed-in session, so an agent can never approve its own draft.
+
+Scopes: `drafts` (the default) can draft everything. `updates` can only draft project updates. `read` can only list and read. Each connection shows up on **/drafts → Agent tokens** as an "MCP connection", with its name, the **publish without review** switch and **Revoke**. Revoking ends its access tokens and refresh tokens at once.
+
+How it works: PostUp is its own OAuth 2.1 authorization server.
+
+- Discovery is at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`.
+- Clients register themselves at `/oauth/register`. Only public clients are allowed, with loopback or https redirect URIs.
+- Approval is at `/oauth/authorize`, and needs PKCE S256.
+- Tokens come from `/oauth/token`. An access token lasts 1 hour. A refresh token lasts 30 days and rotates each time it is used.
+- Every secret is stored as a SHA-256 hash. A connection is an `agent_token` row with `client_id` set.
+- Calls are limited to 120 a minute per connection. Their counts appear on /admin/activity, with counts only and never any content.
+
+The REST API above keeps working, and uses the same draft rules.
+
 ## What is public
 
 Drafts live only in `project_change`. Projects, updates, postups, feeds, profiles, maps, search and OpenGraph never read that table. A draft is public only after the owner approves it, or when an update was published without review.

@@ -143,7 +143,7 @@ async function views(): Promise<AdminActivity['views']> {
 
 export async function adminActivity(): Promise<AdminActivity> {
 	const t = thresholds(env);
-	const [hour, day, week, rec, fastRows, surgeRows, open, viewData, drafts] = await Promise.all([
+	const [hour, day, week, rec, fastRows, surgeRows, open, viewData, drafts, mcpRows] = await Promise.all([
 		counts('1 hour'),
 		counts('24 hours'),
 		counts('7 days'),
@@ -152,7 +152,12 @@ export async function adminActivity(): Promise<AdminActivity> {
 		surges(),
 		query<{ n: number | string }>(sql`select count(*)::int as n from report where status = 'open'`),
 		views(),
-		query<{ n: number | string }>(sql`select count(*)::int as n from project_change where status = 'pending'`)
+		query<{ n: number | string }>(sql`select count(*)::int as n from project_change where status = 'pending'`),
+		query<{ label: string | null; calls: number | string; last_day: string }>(sql`
+			select t.label, sum(c.count)::int as calls, to_char(max(c.day), 'YYYY-MM-DD') as last_day
+			from mcp_call c left join agent_token t on t.agent_session_id = c.agent_session_id
+			where c.day > (now() at time zone 'UTC')::date - 7
+			group by c.agent_session_id, t.label order by 2 desc limit 20`)
 	]);
 	return {
 		counts: { hour, day, week },
@@ -162,6 +167,7 @@ export async function adminActivity(): Promise<AdminActivity> {
 		thresholds: t,
 		openReports: num(open[0]?.n),
 		draftsWaiting: num(drafts[0]?.n),
+		mcp: mcpRows.map((r) => ({ label: r.label || 'Agent', calls: num(r.calls), lastDay: String(r.last_day) })),
 		views: viewData,
 		alertsOn: Boolean((env.NTFY_TOPIC ?? '').trim())
 	};

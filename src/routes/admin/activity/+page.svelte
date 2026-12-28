@@ -83,6 +83,19 @@
 		</table>
 	</section>
 
+	<section id="mcp">
+		<h2>MCP calls (7 days)</h2>
+		{#if a.mcp.length === 0}
+			<p class="mu">No MCP calls yet.</p>
+		{:else}
+			<ul class="plain">
+				{#each a.mcp as m, i (i)}
+					<li><span>{m.label}</span><span class="mu">{m.calls} calls · last {m.lastDay}</span></li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
 	<section id="views">
 		<h2>Views</h2>
 		<div class="tiles">

@@ -166,7 +166,9 @@ export const agentToken = pgTable('agent_token', {
 	/** Owner's name for this token, shown on each draft it makes (drizzle/0004). */
 	label: text('label'),
 	/** "Publish without review": this token's project updates go live at once. Off by default (drizzle/0004). */
-	autoPublish: boolean('auto_publish').notNull().default(false)
+	autoPublish: boolean('auto_publish').notNull().default(false),
+	/** Set when this token is an MCP OAuth grant (drizzle/0005): the registered client it was given to. */
+	clientId: text('client_id')
 });
 
 export const projectStatus = pgTable('project_status', {
@@ -341,3 +343,50 @@ export const pageViewRecent = pgTable('page_view_recent', {
 	bucket: timestamp('bucket', { withTimezone: true, mode: 'date' }).primaryKey(),
 	count: integer('count').notNull().default(0)
 });
+
+/**
+ * MCP OAuth (src/lib/server/mcp-oauth.ts, drizzle/0005). A client registers itself (RFC 7591),
+ * the owner approves it on /oauth/authorize, and the grant is an agent_token row (client_id set)
+ * so revoking, scopes and "publish without review" work as for any agent token.
+ */
+export const oauthClient = pgTable('oauth_client', {
+	id: text('id').primaryKey(),
+	name: text('name').notNull(),
+	redirectUris: jsonb('redirect_uris').$type<string[]>().notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date())
+});
+
+/** One-time authorization codes (stored hashed), PKCE S256, 10 minutes. */
+export const oauthCode = pgTable('oauth_code', {
+	id: text('id').primaryKey(),
+	clientId: text('client_id').notNull(),
+	userId: text('user_id').notNull().references(() => user.id),
+	redirectUri: text('redirect_uri').notNull(),
+	codeChallenge: text('code_challenge').notNull(),
+	scope: text('scope').notNull(),
+	autoPublish: boolean('auto_publish').notNull().default(false),
+	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+	usedAt: timestamp('used_at', { withTimezone: true, mode: 'date' })
+});
+
+/** Access (1 hour) and refresh (30 days, rotated) tokens, stored hashed, for an agent_token grant. */
+export const oauthToken = pgTable('oauth_token', {
+	id: text('id').primaryKey(),
+	agentSessionId: text('agent_session_id').notNull(),
+	kind: text('kind').notNull(), // access | refresh
+	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+	revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date())
+});
+
+/** MCP tool calls per grant per UTC day, counts only (/admin/activity). */
+export const mcpCall = pgTable(
+	'mcp_call',
+	{
+		day: date('day', { mode: 'string' }).notNull(),
+		agentSessionId: text('agent_session_id').notNull(),
+		tool: text('tool').notNull(),
+		count: integer('count').notNull().default(0)
+	},
+	(t) => [primaryKey({ columns: [t.day, t.agentSessionId, t.tool] })]
+);

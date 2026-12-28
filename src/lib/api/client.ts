@@ -166,6 +166,10 @@ export function listAgentTokens(fetchFn: typeof fetch = fetch): Promise<{ tokens
 	return send(fetchFn, '/api/agent/tokens');
 }
 
+export function revokeAgentToken(id: string, fetchFn: typeof fetch = fetch): Promise<unknown> {
+	return send(fetchFn, '/api/agent/tokens', { method: 'DELETE', body: JSON.stringify({ id }) });
+}
+
 export function updateAgentToken(
 	id: string,
 	change: { label?: string | null; autoPublish?: boolean },
