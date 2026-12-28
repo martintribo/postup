@@ -74,7 +74,9 @@ async function authorize(
 	await page.getByRole('button', { name: opts.deny ? 'Deny' : 'Approve' }).click();
 	const back = new URL((await sent).url());
 	await failed;
-	await page.waitForURL((u) => u.protocol === 'chrome-error:', { waitUntil: 'commit' }).catch(() => {});
+	await page
+		.waitForURL((u) => u.protocol === 'chrome-error:', { waitUntil: 'commit' })
+		.catch(() => {});
 	expect(back.searchParams.get('state')).toBe(`st-${t}`);
 	return back;
 }
@@ -410,6 +412,71 @@ test('refresh rotates tokens; revoking the grant ends access and refresh', async
 			).json()
 		).error
 	).toBe('invalid_grant');
+});
+
+test('the token exchange works as a form post with no Origin (how Claude Code sends it); cross-site forms stay refused', async ({
+	browser
+}) => {
+	const page = await signedIn(browser, `mcp-form-${t}`, `Form ${t}`);
+	const p = pkce();
+	const code = (await authorize(page, clientId, p.challenge)).searchParams.get('code')!;
+	// Node's fetch, like an MCP client: urlencoded, no Origin, no cookies.
+	const res = await fetch(`${origin}/oauth/token`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+		body: new URLSearchParams({
+			grant_type: 'authorization_code',
+			code,
+			code_verifier: p.verifier,
+			client_id: clientId,
+			redirect_uri: REDIRECT
+		}).toString()
+	});
+	expect(res.status).toBe(200);
+	const tok = await res.json();
+	expect(tok.access_token).toBeTruthy();
+	const revoke = await fetch(`${origin}/oauth/revoke`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/x-www-form-urlencoded' },
+		body: `token=${tok.refresh_token}`
+	});
+	expect(revoke.status).toBe(200);
+
+	// The consent form and app forms still refuse a cross-site post, with the owner's cookies attached.
+	const evil = { origin: 'https://evil.example' };
+	const consent = await page.request.post('/oauth/authorize', {
+		headers: evil,
+		form: {
+			response_type: 'code',
+			client_id: clientId,
+			redirect_uri: REDIRECT,
+			code_challenge: p.challenge,
+			code_challenge_method: 'S256',
+			decision: 'approve'
+		},
+		maxRedirects: 0
+	});
+	expect(consent.status()).toBe(403);
+	expect(await consent.text()).toContain('Cross-site POST form submissions are forbidden');
+	const appForm = await page.request.post('/api/projects', {
+		headers: evil,
+		multipart: { name: `CSRF ${t}` }
+	});
+	expect(appForm.status()).toBe(403);
+	const noOrigin = await fetch(`${origin}/oauth/authorize`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/x-www-form-urlencoded' },
+		body: 'decision=approve',
+		redirect: 'manual'
+	});
+	expect(noOrigin.status).toBe(403);
+	// Same-origin forms still work.
+	const own = await page.request.post('/api/projects', {
+		headers: { origin },
+		multipart: { name: `Own form ${t}` }
+	});
+	expect(own.status()).toBe(201);
+	await sql`update project set hidden = true where name = ${`Own form ${t}`}`;
 });
 
 test('deleting the account ends its MCP access and refresh at once', async ({ browser }) => {

@@ -3,6 +3,7 @@ import { sequence } from '@sveltejs/kit/hooks';
 import * as auth from '$lib/server/auth';
 import { flag } from '$lib/flags';
 import { countDocument } from '$lib/server/views';
+import { crossSiteForm } from '$lib/server/csrf';
 
 const handleAuth: Handle = async ({ event, resolve }) => {
 	event.locals.agent = null;
@@ -58,4 +59,16 @@ const handleViews: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handle: Handle = sequence(handleAuth, handleViews);
+/** Refuse cross-site form posts before anything reads cookies (src/lib/server/csrf.ts). */
+const handleCsrf: Handle = async ({ event, resolve }) => {
+	if (crossSiteForm(event.request, event.url)) {
+		const message = `Cross-site ${event.request.method} form submissions are forbidden`;
+		const wantsJson = event.request.headers.get('accept') === 'application/json';
+		return wantsJson
+			? new Response(JSON.stringify({ message }), { status: 403, headers: { 'content-type': 'application/json' } })
+			: new Response(message, { status: 403, headers: { 'content-type': 'text/plain' } });
+	}
+	return resolve(event);
+};
+
+export const handle: Handle = sequence(handleCsrf, handleAuth, handleViews);

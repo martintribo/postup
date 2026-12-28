@@ -22,8 +22,9 @@ const config = {
 			: adapterAuto(),
 		// Do not prerender. The bundled shell is a client fallback over /api.
 		...(bundled ? { prerender: { entries: [], crawl: false } } : {}),
-		// Sign in with Apple returns via a cross-site form POST.
-		csrf: { trustedOrigins: ['https://appleid.apple.com'] }
+		// Cross-site form checks live in src/lib/server/csrf.ts (hooks.server.ts) so OAuth's token
+		// endpoint can take a form post with no Origin. '*' turns SvelteKit's own check off.
+		csrf: { trustedOrigins: ['*'] }
 	}
 };
 
