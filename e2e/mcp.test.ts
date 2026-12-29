@@ -236,6 +236,7 @@ test('MCP: initialize, list tools (no approve tool), and every tool works', asyn
 		'list_drafts',
 		'list_my_projects',
 		'list_places',
+		'request_media_upload',
 		'withdraw_draft'
 	]);
 	expect(list.some((n: string) => /approve|accept|publish/.test(n))).toBe(false);

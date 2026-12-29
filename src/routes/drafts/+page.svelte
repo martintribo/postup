@@ -9,7 +9,8 @@
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import { gate } from '$lib/gate';
 	import { ApiError, reviewDraft, revokeAgentToken, updateAgentToken } from '$lib/api/client';
-	import type { Draft, DraftKind } from '$lib/contracts';
+	import UpdateCard from '$lib/components/ui/UpdateCard.svelte';
+	import type { Draft, DraftKind, UpdateCardView, UpdateMedia } from '$lib/contracts';
 
 	let { data } = $props();
 
@@ -40,9 +41,10 @@
 			{ key: 'description', label: 'Description', long: true }
 		],
 		status_update: [
-			{ key: 'title', label: 'Title' },
-			{ key: 'pitch', label: 'Pitch (60 characters)' },
-			{ key: 'body', label: 'Text', long: true }
+			{ key: 'pitch', label: 'Pitch (60 characters, for lists)' },
+			{ key: 'body', label: 'Post text (280 characters)', long: true },
+			{ key: 'title', label: 'Article title' },
+			{ key: 'article', label: 'Article (optional, markdown)', long: true }
 		],
 		postup: [
 			{ key: 'activity', label: 'Working on' },
@@ -52,9 +54,12 @@
 	};
 
 	let editing = $state<number | null>(null);
+	/** Media the owner took off a draft before approving, by draft id (indexes into payload.media). */
+	let removed = $state<Record<number, number[]>>({});
 	let form = $state<Record<string, string>>({});
 	let busy = $state<number | string | null>(null);
 	let error = $state('');
+	let info = $state('');
 
 	const text = (v: unknown) => (v == null ? '' : String(v));
 	const when = (iso: string) =>
@@ -79,9 +84,42 @@
 		);
 	}
 
+	const mediaOf = (d: Draft): UpdateMedia[] =>
+		Array.isArray(d.payload.media) ? (d.payload.media as UpdateMedia[]) : [];
+	const keptMedia = (d: Draft) => mediaOf(d).filter((_, i) => !(removed[d.id] ?? []).includes(i));
+	function removeMedia(d: Draft, keptIndex: number) {
+		const all = mediaOf(d)
+			.map((_, i) => i)
+			.filter((i) => !(removed[d.id] ?? []).includes(i));
+		removed[d.id] = [...(removed[d.id] ?? []), all[keptIndex]];
+	}
+
+	/** A status_update draft as the tweet card it will become. */
+	function cardOf(d: Draft): UpdateCardView {
+		const p = d.payload;
+		const at = text(p.occurredAt) || d.createdAt;
+		return {
+			id: d.id,
+			projectId: d.project?.id ?? 0,
+			projectName: d.project?.name ?? 'Project',
+			projectIcon: null,
+			pitch: p.pitch ? text(p.pitch) : null,
+			title: p.title ? text(p.title) : null,
+			text: text(p.body)
+				.replace(/!\[[^\]]*\]\([^)\s]+\)/g, '')
+				.trim(),
+			media: d.status === 'pending' ? keptMedia(d) : mediaOf(d),
+			article: p.article ? text(p.article) : null,
+			at,
+			when: when(at)
+		};
+	}
+
 	/** Only the fields that changed, typed the way the API expects. */
 	function changes(d: Draft): Record<string, unknown> {
 		const out: Record<string, unknown> = {};
+		if ((removed[d.id] ?? []).length) out.media = keptMedia(d);
+		if (editing !== d.id) return out;
 		for (const f of fieldsFor(d)) {
 			const v = form[f.key] ?? '';
 			const before =
@@ -102,13 +140,49 @@
 		busy = d.id;
 		error = '';
 		try {
-			await reviewDraft(d.id, action, withEdits ? changes(d) : undefined);
+			const edits = withEdits || action === 'accept' ? changes(d) : undefined;
+			info = '';
+			const r = (await reviewDraft(d.id, action, edits && Object.keys(edits).length ? edits : undefined)) as { withdrawn?: number } | undefined;
+			if (action === 'reject' && r?.withdrawn)
+				info = `Rejected. Its ${r.withdrawn} update ${r.withdrawn === 1 ? 'draft was' : 'drafts were'} withdrawn too.`;
 			editing = null;
+			delete removed[d.id];
 			await invalidateAll();
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
 		} finally {
 			busy = null;
+		}
+	}
+
+	/** Update drafts waiting on a project draft are shown under it, not on their own. */
+	const pendingIds = $derived(new Set(data.pending.map((d) => d.id)));
+	const childrenOf = (d: Draft) => data.pending.filter((k) => k.projectDraft?.id === d.id);
+	const topLevel = $derived(data.pending.filter((d) => !(d.projectDraft && pendingIds.has(d.projectDraft.id))));
+	const waiting = (d: Draft) => !!d.projectDraft && pendingIds.has(d.projectDraft.id);
+
+	async function approveAll(project: Draft, kids: Draft[]) {
+		if (busy != null) return;
+		busy = project.id;
+		error = '';
+		info = '';
+		let done = 0;
+		try {
+			const edits = changes(project);
+			await reviewDraft(project.id, 'accept', Object.keys(edits).length ? edits : undefined);
+			for (const k of kids) {
+				const e = changes(k);
+				await reviewDraft(k.id, 'accept', Object.keys(e).length ? e : undefined);
+				delete removed[k.id];
+				done++;
+			}
+			info = `Approved ${text(project.payload.name) || 'the project'} and ${done} ${done === 1 ? 'update' : 'updates'}.`;
+		} catch (e) {
+			error = `${e instanceof ApiError ? e.message : 'Something went wrong.'} ${done} of ${kids.length} updates were approved; the rest are still here.`;
+		} finally {
+			busy = null;
+			editing = null;
+			await invalidateAll();
 		}
 	}
 
@@ -158,11 +232,13 @@
 			</dl>
 		{:else if d.action === 'status_update'}
 			<div class="mu sm">
-				On <b>{d.project?.name}</b> · {p.occurredAt ? when(text(p.occurredAt)) : ''}
+				On <b>{d.project?.name}</b> · {p.occurredAt ? when(text(p.occurredAt)) : ''}{#if (removed[d.id] ?? []).length}
+					· <span data-testid="media-removed">{removed[d.id].length} removed; approving publishes the rest</span>{/if}
 			</div>
-			{#if p.title}<b>{text(p.title)}</b>{/if}
-			{#if p.pitch}<div>{text(p.pitch)}</div>{/if}
-			{#if p.body && p.body !== p.pitch}<p class="desc">{text(p.body)}</p>{/if}
+			<UpdateCard
+				u={cardOf(d)}
+				onremove={d.status === 'pending' ? (i) => removeMedia(d, i) : undefined}
+			/>
 		{:else}
 			<b>{text(p.activity)}</b>
 			<div class="mu">
@@ -174,6 +250,79 @@
 	</div>
 {/snippet}
 
+{#snippet draftCard(d: Draft)}
+	<article class="card" data-testid="draft" data-draft-id={d.id}>
+		<header>
+			<span class="kind">{KIND[d.action]}</span>
+			<span class="mu sm">{agentName(d)} · {when(d.createdAt)}</span>
+		</header>
+		{#if d.editedBy}<div class="tag" data-testid="edited-by">
+				Edited by {d.editedBy === 'owner' ? 'you' : 'agent'}
+			</div>{/if}
+		{#if editing === d.id}
+			<form
+				class="edit"
+				onsubmit={(e) => {
+					e.preventDefault();
+					act(d, 'accept', true);
+				}}
+			>
+				{#each fieldsFor(d) as f (f.key)}
+					<label>
+						<span>{f.label}</span>
+						{#if f.long}
+							<textarea rows="5" bind:value={form[f.key]} name={f.key}></textarea>
+						{:else if f.type === 'datetime'}
+							<input type="datetime-local" bind:value={form[f.key]} name={f.key} />
+						{:else if f.type === 'number'}
+							<input type="number" min="1" max="12" bind:value={form[f.key]} name={f.key} />
+						{:else}
+							<input bind:value={form[f.key]} name={f.key} />
+						{/if}
+					</label>
+				{/each}
+				<div class="row">
+					<button type="submit" class="btn" disabled={busy === d.id}>Save and approve</button>
+					<button
+						type="button"
+						class="btn sec"
+						disabled={busy === d.id}
+						onclick={() => act(d, 'save', true)}>Save</button
+					>
+					<button type="button" class="btn sec" onclick={() => (editing = null)}
+						>Cancel</button
+					>
+				</div>
+			</form>
+		{:else}
+			{@render preview(d)}
+			{#if waiting(d)}<p class="mu sm" data-testid="waits-on-project">
+				Approve the project "{d.projectDraft?.name}" first. This update goes on that project.
+			</p>{/if}
+			<div class="row">
+				<button
+					type="button"
+					class="btn"
+					disabled={busy === d.id || waiting(d)}
+					onclick={() => act(d, 'accept')}>Approve</button
+				>
+				<button
+					type="button"
+					class="btn sec"
+					disabled={busy === d.id}
+					onclick={() => startEdit(d)}>Edit</button
+				>
+				<button
+					type="button"
+					class="btn sec"
+					disabled={busy === d.id}
+					onclick={() => act(d, 'reject')}>Reject</button
+				>
+			</div>
+		{/if}
+	</article>
+{/snippet}
+
 <div class="acctscr" data-testid="drafts">
 	<TopBar title="Drafts" />
 	<div class="wrap">
@@ -181,6 +330,7 @@
 			<p class="mu">Sign in to review what your agents drafted.</p>
 		{:else}
 			{#if error}<p class="err" role="alert">{error}</p>{/if}
+			{#if info}<p class="ok sm" role="status" data-testid="drafts-info">{info}</p>{/if}
 			<p class="mu sm">
 				Nothing here is public until you approve it. Agents can change a draft until you edit it;
 				after that it's yours.
@@ -190,74 +340,22 @@
 			{#if data.pending.length === 0}
 				<p class="mu" data-testid="drafts-empty">No drafts waiting.</p>
 			{/if}
-			{#each data.pending as d (d.id)}
-				<article class="card" data-testid="draft" data-draft-id={d.id}>
-					<header>
-						<span class="kind">{KIND[d.action]}</span>
-						<span class="mu sm">{agentName(d)} · {when(d.createdAt)}</span>
-					</header>
-					{#if d.editedBy}<div class="tag" data-testid="edited-by">
-							Edited by {d.editedBy === 'owner' ? 'you' : 'agent'}
-						</div>{/if}
-					{#if editing === d.id}
-						<form
-							class="edit"
-							onsubmit={(e) => {
-								e.preventDefault();
-								act(d, 'accept', true);
-							}}
-						>
-							{#each fieldsFor(d) as f (f.key)}
-								<label>
-									<span>{f.label}</span>
-									{#if f.long}
-										<textarea rows="5" bind:value={form[f.key]} name={f.key}></textarea>
-									{:else if f.type === 'datetime'}
-										<input type="datetime-local" bind:value={form[f.key]} name={f.key} />
-									{:else if f.type === 'number'}
-										<input type="number" min="1" max="12" bind:value={form[f.key]} name={f.key} />
-									{:else}
-										<input bind:value={form[f.key]} name={f.key} />
-									{/if}
-								</label>
-							{/each}
-							<div class="row">
-								<button type="submit" class="btn" disabled={busy === d.id}>Save and approve</button>
-								<button
-									type="button"
-									class="btn sec"
-									disabled={busy === d.id}
-									onclick={() => act(d, 'save', true)}>Save</button
-								>
-								<button type="button" class="btn sec" onclick={() => (editing = null)}
-									>Cancel</button
-								>
-							</div>
-						</form>
-					{:else}
-						{@render preview(d)}
-						<div class="row">
-							<button
-								type="button"
-								class="btn"
-								disabled={busy === d.id}
-								onclick={() => act(d, 'accept')}>Approve</button
-							>
-							<button
-								type="button"
-								class="btn sec"
-								disabled={busy === d.id}
-								onclick={() => startEdit(d)}>Edit</button
-							>
-							<button
-								type="button"
-								class="btn sec"
-								disabled={busy === d.id}
-								onclick={() => act(d, 'reject')}>Reject</button
-							>
+			{#each topLevel as d (d.id)}
+				{@const kids = childrenOf(d)}
+				{#if kids.length}
+					<section class="group" data-testid="draft-group" data-draft-id={d.id}>
+						{@render draftCard(d)}
+						<div class="kids">
+							<div class="mu sm">{kids.length} update {kids.length === 1 ? 'draft' : 'drafts'} for this project</div>
+							{#each kids as k (k.id)}{@render draftCard(k)}{/each}
 						</div>
-					{/if}
-				</article>
+						<button type="button" class="btn" disabled={busy != null} onclick={() => approveAll(d, kids)} data-testid="approve-all"
+							>Approve project and {kids.length} {kids.length === 1 ? 'update' : 'updates'}</button
+						>
+					</section>
+				{:else}
+					{@render draftCard(d)}
+				{/if}
 			{/each}
 
 			{#if data.published.length}
@@ -325,6 +423,21 @@
 </div>
 
 <style>
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 10px;
+		border: 1px dashed var(--pu-border, #e3e3df);
+		border-radius: 18px;
+	}
+	.kids {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding-left: 12px;
+		border-left: 3px solid var(--pu-accent-soft, #e7f6ee);
+	}
 	.wrap {
 		max-width: 640px;
 		margin: 0 auto;

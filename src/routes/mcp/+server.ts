@@ -51,7 +51,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	const messages = Array.isArray(body) ? body : [body];
 	const answers = [];
 	for (const m of messages.slice(0, 20)) {
-		const a = await handleRpc(agent, m);
+		const a = await handleRpc(agent, m, { origin: url.origin });
 		if (a) answers.push(a);
 	}
 	// Only notifications or responses: accepted, nothing to say.

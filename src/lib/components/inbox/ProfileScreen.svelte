@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UpdateCard from '$lib/components/ui/UpdateCard.svelte';
 	/** Mockups #profile and #me. Live card, bio, follow or edit, cafes, projects, past postups. */
 	import { invalidateAll } from '$app/navigation';
 	import type { PublicProfile } from '$lib/contracts';
@@ -141,6 +142,12 @@
 				{/each}
 			</div>
 		{/if}
+		{#if profile.updates?.length}
+			<h3 class="sh">Recent updates</h3>
+			<div class="pupd" data-testid="profile-updates">
+				{#each profile.updates as u (u.id)}<UpdateCard {u} />{/each}
+			</div>
+		{/if}
 		{#if profile.posts.length}
 			<h3 class="sh">Past postups</h3>
 			<div class="grp">
@@ -177,3 +184,7 @@
 		<button class="tx" onclick={() => (editOpen = false)}>Cancel</button>
 	</Sheet>
 {/if}
+
+<style>
+	.pupd { display: flex; flex-direction: column; gap: 12px; }
+</style>

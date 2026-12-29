@@ -30,6 +30,10 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 					: action === 'unpublish'
 						? await unpublishDraft(locals.user.id, id)
 						: { error: "action must be 'accept', 'save', 'reject' or 'unpublish'", status: 400 };
-	if ('error' in result) return json({ error: result.error }, { status: result.status });
+	if ('error' in result)
+		return json(
+			'code' in result && result.code ? { error: result.error, code: result.code } : { error: result.error },
+			{ status: result.status }
+		);
 	return json(result);
 };

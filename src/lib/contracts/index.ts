@@ -103,6 +103,8 @@ export type PublicProfile = {
 	live: { id: number; cafe: string; endsAt: string; startTime: string; project: string | null } | null;
 	cafes: { id: number; name: string; n: number }[];
 	projects: { id: number; name: string; short: string | null; updatedAt: string }[];
+	/** Their latest updates on public projects, newest first (at most 6). */
+	updates?: UpdateCardView[];
 	posts: { id: number; activity: string; where: string; placeId: number | null; at: string }[];
 };
 
@@ -168,9 +170,11 @@ export type Draft = {
 	updatedAt: string;
 	editedBy: 'agent' | 'owner' | null;
 	ownerEdited: boolean;
-	revisions: { at: string; by: 'agent' | 'owner'; fields: string[] }[];
+	revisions: { at: string; by: 'agent' | 'owner'; fields: string[]; note?: string }[];
 	agent: { label: string | null; ref: string; scope: string | null; autoPublish: boolean };
 	project: { id: number; name: string } | null;
+	/** An update waiting on a new-project draft (approve that first). */
+	projectDraft: { id: number; name: string } | null;
 	place: { id: number; name: string } | null;
 	postupProject: { id: number; name: string } | null;
 };
@@ -191,8 +195,54 @@ export type AgentTokenRow = {
 export type ProjectUpdateInput = {
 	/** Required. One line, at most {@link PITCH_MAX} characters. */
 	pitch: string;
+	/** The tweet text, at most {@link UPDATE_TEXT_MAX} characters in the composer. */
 	notes?: string;
 	title?: string;
+	/** Optional long form (markdown) behind "Read more". */
+	article?: string;
+	/** Up to 4 items whose URLs came from direct uploads (`uploadMedia`). */
+	media?: { url: string; alt?: string | null; poster?: string | null }[];
+};
+
+/** A picture or short video on an update. `url` is always on our own storage (R2 or /uploads/media/). */
+export type UpdateMedia = {
+	url: string;
+	kind: 'image' | 'video';
+	width?: number | null;
+	height?: number | null;
+	alt?: string | null;
+	/** Video only: a still shown before it plays (an image URL on our storage). */
+	poster?: string | null;
+};
+
+/** Tweet text limit for an update's `body`. Longer stories go in `article`. */
+export const UPDATE_TEXT_MAX = 280;
+export const UPDATE_MEDIA_MAX = 4;
+
+/** `POST /api/media/uploads` (owner) and `POST /api/agent/media` / MCP `request_media_upload` (agents). */
+export type MediaUploadTicket = {
+	id: string;
+	/** Use this in an update's or draft's `media` once the bytes are uploaded. */
+	url: string;
+	kind: 'image' | 'video';
+	upload: { method: 'PUT'; url: string; headers: Record<string, string> };
+	expiresAt: string;
+};
+
+/** One update shaped as a tweet card. Older rows: images pulled out of the markdown body into `media`. */
+export type UpdateCardView = {
+	id: number;
+	projectId: number;
+	projectName: string;
+	projectIcon: string | null;
+	pitch: string | null;
+	title: string | null;
+	/** Tweet text, images removed. */
+	text: string;
+	media: UpdateMedia[];
+	article: string | null;
+	at: string;
+	when: string;
 };
 
 export type ProjectUpdate = {
@@ -201,6 +251,8 @@ export type ProjectUpdate = {
 	pitch: string | null;
 	title: string | null;
 	body: string;
+	media: UpdateMedia[];
+	article: string | null;
 	occurredAt: string;
 };
 
@@ -430,6 +482,7 @@ export type NearbyItem =
 			username: string | null;
 			avatarUrl: string | null;
 			photo: string | null;
+			card?: UpdateCardView;
 			when: string;
 	  };
 
@@ -504,6 +557,7 @@ export type ProjectUpdateFeedItem = {
 	cover: string | null;
 	image: string | null;
 	at: string;
+	card: UpdateCardView;
 };
 
 export type ProjectListPayload = { cards: ProjectCardDto[]; updates: ProjectUpdateFeedItem[]; pending: number };
@@ -518,6 +572,7 @@ export type ProjectPageUpdate = {
 	when: string;
 	placeName: string | null;
 	placeId: number | null;
+	card: UpdateCardView;
 };
 
 export type ProjectPagePayload = {

@@ -69,9 +69,10 @@
 
 		<h3>Photos</h3>
 		<p>
-			Photos you add to a postup or project are stored and shown publicly with that postup or
-			project. Uploads are currently turned off on postup.now until we have dedicated storage. When
-			they come back, this page will say where the files are kept.
+			Photos and videos you add to a postup, project or project update are stored in Cloudflare R2
+			and shown publicly with it. Before a photo is used we remove its embedded metadata, including
+			any GPS location, camera details and comments (we keep only which way up it goes). Files have
+			random names that aren't linked to your account in the URL.
 		</p>
 
 		<h3>Notifications</h3>
@@ -154,6 +155,10 @@
 				them directly, so Stadia sees your IP address and the area of the map you're viewing.
 			</li>
 			<li><b>Cloudflare (cdnjs)</b> serves the map's pin images to your browser.</li>
+			<li>
+				<b>Cloudflare R2</b> stores the photos and videos you upload and serves them to everyone who
+				views them.
+			</li>
 			<li>
 				<b>ntfy</b> (ntfy.sh) delivers notices to PostUp's operator only. A notice says what kind of thing
 				happened on the site (a signup, postup, project, update or report) and how many. It never includes

@@ -4,6 +4,7 @@
 	import type { FeedItem } from '$lib/server/feed';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
+	import UpdateCard from '$lib/components/ui/UpdateCard.svelte';
 	let { it }: { it: FeedItem & { when: string } } = $props();
 	let photoOk = $state(true);
 	const COLORS = ['#7c3aed', '#e11d48', '#0891b2', '#d97706', '#2563eb', '#10a364', '#db2777', '#4f46e5'];
@@ -15,6 +16,9 @@
 	const mediaHref = $derived(it.kind === 'update' ? projHref : (cafeHref ?? resolve('/postups/[id]', { id: String(it.id) })));
 </script>
 
+{#if it.kind === 'update' && it.card}
+<div class="fcu" data-testid="feed-card"><UpdateCard u={{ ...it.card, when: it.when }} /></div>
+{:else}
 <article class="fc" data-testid="feed-card">
 	{#if it.photo && photoOk}
 		<a class="fm" href={mediaHref}><img src={it.photo} alt="" loading="lazy" onerror={() => (photoOk = false)} /><span class="fbadge"><Icon name="camera" size={12} /> {it.kind === 'update' ? it.projectName : `${(it.who || '').split(' ')[0]}'s`} photo</span></a>
@@ -41,3 +45,4 @@
 		</div>
 	</div>
 </article>
+{/if}

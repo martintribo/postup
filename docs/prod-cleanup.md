@@ -395,6 +395,8 @@ WITH named AS (
   DELETE FROM mcp_call
   WHERE agent_session_id IN (SELECT agent_session_id FROM agent_token WHERE user_id IN (SELECT id FROM test_user))
   RETURNING 1
+), d_media_upload AS (
+  DELETE FROM media_upload WHERE user_id IN (SELECT id FROM test_user) RETURNING 1
 ), d_agent_token AS (
   DELETE FROM agent_token WHERE user_id IN (SELECT id FROM test_user) RETURNING 1
 ), d_oauth_account AS (
@@ -410,6 +412,7 @@ SELECT
   (SELECT count(*) FROM d_oauth_account) AS sign_ins,
   (SELECT count(*) FROM d_agent_token) AS agent_tokens,
   (SELECT count(*) FROM d_oauth_code) + (SELECT count(*) FROM d_oauth_token) + (SELECT count(*) FROM d_mcp_call) AS mcp_rows,
+  (SELECT count(*) FROM d_media_upload) AS media_uploads,
   (SELECT count(*) FROM d_project) AS projects,
   (SELECT count(*) FROM d_project_status) AS project_updates,
   (SELECT count(*) FROM d_project_change) AS project_changes,

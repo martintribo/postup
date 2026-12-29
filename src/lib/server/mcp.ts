@@ -22,7 +22,7 @@ import {
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export const SERVER_INFO = { name: 'postup', title: 'PostUp drafts', version: '1.0.0' };
 const INSTRUCTIONS =
-	'Draft PostUp projects, project updates and past postups for the owner. Nothing you create is public until the owner approves it on https://postup.now/drafts. You can edit or withdraw your own pending drafts; once the owner has edited one, your edits are refused. Post an update draft after each real ship.';
+	'Draft PostUp projects, project updates and past postups for the owner. Nothing you create is public until the owner approves it on https://postup.now/drafts. You can edit or withdraw your own pending drafts; once the owner has edited one, your edits are refused. Post an update draft after each real ship. Updates read like tweets: body is the post text (280 characters or less), article is the optional long story, and media holds up to 4 pictures or videos. To attach a local file: call request_media_upload, PUT the bytes to upload.url with upload.headers (for example curl -X PUT -H "content-type: image/png" --data-binary @shot.png "$URL"), then pass media: [{ url, alt }] to create_update_draft or edit_draft.';
 
 type Json = Record<string, unknown>;
 type Tool = {
@@ -33,8 +33,9 @@ type Tool = {
 	/** Which grants may call it. Reads are open to every scope. */
 	writes?: 'any' | 'projects';
 	readOnly?: boolean;
-	run: (agent: Agent, args: Json) => Promise<unknown | Fail>;
+	run: (agent: Agent, args: Json, ctx: RpcContext) => Promise<unknown | Fail>;
 };
+export type RpcContext = { origin: string };
 
 const str = { type: 'string' } as const;
 const int = { type: 'integer', minimum: 1 } as const;
@@ -93,6 +94,21 @@ const staged = (r: Awaited<ReturnType<typeof stageDraft>>) =>
 				status: r.published ? 'published' : 'pending',
 				review: 'https://postup.now/drafts'
 			};
+
+const mediaItems = {
+	type: 'array',
+	maxItems: 4,
+	items: {
+		type: 'object',
+		properties: {
+			url: { type: 'string', description: 'The url from request_media_upload, after the PUT succeeded' },
+			alt: { type: 'string', description: 'What the picture or video shows, for people who cannot see it' },
+			poster: { type: 'string', description: 'Videos only: url of an uploaded still image shown before playing' }
+		},
+		required: ['url'],
+		additionalProperties: false
+	}
+} as const;
 
 export const TOOLS: Tool[] = [
 	{
@@ -153,7 +169,7 @@ export const TOOLS: Tool[] = [
 		name: 'create_project_draft',
 		title: 'Draft a new project',
 		description:
-			'Draft a new project for the owner to approve. name up to 80 characters; shortDescription is one sentence.',
+			'Draft a new project for the owner to approve. name up to 80 characters; shortDescription is one sentence. Use the returned draft id as projectDraftId in create_update_draft to add the project\'s history before it is approved.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -169,25 +185,62 @@ export const TOOLS: Tool[] = [
 		run: async (agent, a) => staged(await stageDraft(agent, 'create', a))
 	},
 	{
-		name: 'create_update_draft',
-		title: 'Draft a project update',
+		name: 'request_media_upload',
+		title: 'Upload a picture or video',
 		description:
-			'Draft an update on one of the projects (after a real ship). body is required; pitch is one line up to 60 characters; occurredAt is when the work landed (ISO 8601). Goes live at once only if the owner allowed this grant to publish without review.',
+			'Get a one-time upload URL for a picture or video to attach to an update draft. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB; for a poster frame, extract one (ffmpeg -i v.mp4 -frames:v 1 poster.jpg) and upload it too. Steps: 1) call this with filename, contentType and size (bytes); 2) PUT the raw bytes to upload.url with exactly upload.headers within 10 minutes, e.g. curl -sf -X PUT -H "content-type: video/mp4" --data-binary @demo.mp4 "<upload.url>"; 3) pass media: [{ url, alt, poster? }] to create_update_draft or edit_draft. The file is checked when a draft uses it (real type from its bytes, size, H.264 for video); location data is removed from photos.',
 		inputSchema: {
 			type: 'object',
 			properties: {
-				projectId: int,
-				body: str,
-				title: str,
+				filename: str,
+				contentType: {
+					type: 'string',
+					enum: ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'video/mp4']
+				},
+				size: { type: 'integer', minimum: 1, maximum: 25 * 1024 * 1024 }
+			},
+			required: ['contentType', 'size'],
+			additionalProperties: false
+		},
+		writes: 'any',
+		run: async (agent, a, ctx) => {
+			const { createUpload } = await import('./media');
+			return createUpload(agent.userId, a, ctx.origin);
+		}
+	},
+	{
+		name: 'create_update_draft',
+		title: 'Draft a project update',
+		description:
+			'Draft an update on one of the projects (after a real ship), or on a project you just drafted (projectDraftId) so a whole project and its history go in one batch. It shows like a tweet: body is the post text (required, 280 characters or less), media is up to 4 pictures or videos from request_media_upload, and article is an optional longer story in markdown behind "Read more" (title is its heading). pitch is the one line for lists, up to 60 characters. occurredAt is when the work landed (ISO 8601). Goes live at once only if the owner allowed this grant to publish without review and the project already exists.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				projectId: { ...int, description: 'An existing project (list_my_projects)' },
+				projectDraftId: {
+					...int,
+					description:
+						'Instead of projectId: the draft id from create_project_draft. The update waits for the owner to approve that project, then gets its own review.'
+				},
+				body: { type: 'string', description: 'The post text, 280 characters or less' },
+				media: mediaItems,
+				article: { type: 'string', description: 'Optional long form, markdown' },
+				title: { type: 'string', description: 'Optional heading for the article' },
 				pitch: { type: 'string', maxLength: 60 },
 				occurredAt: { type: 'string', format: 'date-time' }
 			},
-			required: ['projectId', 'body'],
+			required: ['body'],
 			additionalProperties: false
 		},
 		writes: 'any',
 		run: async (agent, a) => {
-			const { projectId, ...fields } = a;
+			const { projectId, projectDraftId, ...fields } = a;
+			if (projectDraftId !== undefined && projectId !== undefined)
+				return { error: 'Send projectId or projectDraftId, not both', status: 400 } as Fail;
+			if (projectDraftId !== undefined)
+				return staged(await stageDraft(agent, 'status_update', fields, null, Number(projectDraftId)));
+			if (projectId === undefined)
+				return { error: 'projectId (or projectDraftId) is required', status: 400 } as Fail;
 			return staged(await stageDraft(agent, 'status_update', fields, Number(projectId)));
 		}
 	},
@@ -215,7 +268,7 @@ export const TOOLS: Tool[] = [
 		name: 'edit_draft',
 		title: 'Edit a draft',
 		description:
-			'Change fields of one of your pending drafts. Refused once the owner has edited it (ask them, or withdraw and draft again).',
+			'Change fields of one of your pending drafts (for an update: body, media, article, title, pitch, occurredAt; media replaces the whole list). Refused once the owner has edited it (ask them, or withdraw and draft again). Withdrawing a project draft also withdraws its update drafts.',
 		inputSchema: {
 			type: 'object',
 			properties: { id: int, fields: { type: 'object' } },
@@ -291,7 +344,7 @@ const rpcError = (id: unknown, code: number, message: string): RpcResponse => ({
 });
 
 /** Handle one JSON-RPC message. Returns null for notifications. */
-export async function handleRpc(agent: Agent, msg: RpcRequest): Promise<RpcResponse | null> {
+export async function handleRpc(agent: Agent, msg: RpcRequest, ctx: RpcContext = { origin: 'https://postup.now' }): Promise<RpcResponse | null> {
 	const isRequest =
 		msg && typeof msg === 'object' && 'id' in msg && msg.id !== undefined && msg.id !== null;
 	if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
@@ -337,7 +390,7 @@ export async function handleRpc(agent: Agent, msg: RpcRequest): Promise<RpcRespo
 			const args = (
 				params.arguments && typeof params.arguments === 'object' ? params.arguments : {}
 			) as Json;
-			const out = await tool.run(agent, args);
+			const out = await tool.run(agent, args, ctx);
 			const failed = !!out && typeof out === 'object' && 'error' in out && 'status' in out;
 			return ok(toolResult(out, failed));
 		}

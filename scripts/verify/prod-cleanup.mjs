@@ -79,6 +79,9 @@ for (const u of ['agt1778533068', 'martintribo']) {
 	await db`insert into oauth_token (id, agent_session_id, kind, expires_at, created_at) values (${'at-' + u}, ${'as-' + u}, 'access', now() + interval '1 hour', now())`;
 	await db`insert into mcp_call (day, agent_session_id, tool, count) values (current_date, ${'as-' + u}, 'list_drafts', 3)`;
 }
+// Update media (drizzle/0006): a test user's upload row and Martin's. The files stay in R2.
+for (const u of ['agt1778533068', 'martintribo'])
+	await db`insert into media_upload (id, user_id, key, kind, content_type, size, status, created_at) values (${'mu-' + u}, ${'id-' + u}, ${'media/cleanup-' + u + '-aaaaaaaaaaaa.png'}, 'image', 'image/png', 10, 'ready', now())`;
 await db`insert into agent_token (id, user_id, agent_session_id, expires_at, created_at, client_id) values ('grant-martin', 'id-martintribo', 'as-martintribo', now() + interval '1 day', now(), 'mcp_c')`;
 const project = async (name, userId) =>
 	(
@@ -235,6 +238,9 @@ check(
 		}),
 	JSON.stringify(o)
 );
+const [mu] = await db`select array_agg(user_id order by user_id) users from media_upload`;
+check("media uploads of test users gone, Martin's kept", JSON.stringify(mu.users) === JSON.stringify(['id-martintribo']), JSON.stringify(mu));
+check('2a counts media uploads', Number(del.media_uploads) === 1, JSON.stringify(del));
 const [again] = await db.unsafe(deleteTest);
 check(
 	'2a rerun deletes nothing',

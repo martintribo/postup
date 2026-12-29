@@ -5,14 +5,13 @@
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Welcome from '$lib/components/ui/Welcome.svelte';
 	import ProjectCard from '$lib/components/ui/ProjectCard.svelte';
+	import UpdateCard from '$lib/components/ui/UpdateCard.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import { askSignIn } from '$lib/signin.svelte';
 	import type { ProjectUpdateFeedItem } from '$lib/projects/types';
 
 	let { data } = $props();
 	const tab = $derived(data.tab);
-	const featured = $derived(data.updates.filter((u, i) => i < 2 && u.image));
-	const rows = $derived(data.updates.filter((u) => !featured.includes(u)));
 
 	function meta(u: ProjectUpdateFeedItem) {
 		return `${u.projectName} · ${u.owner ?? 'Someone'} · ${u.when} · ${u.followers} following`;
@@ -65,25 +64,14 @@
 			<div class="ptp updates-col" data-t="up" data-testid="projects-updates">
 				<div class="psort"><span class="chip on">Top</span><span class="mu xs">Interesting and recent updates this week</span></div>
 				{#if data.updates.length}
-					{#each featured as u (u.id)}
-						<a class="ucard" href="/projects/{u.projectId}" data-testid="update-card">
-							<img class="ucimg" src={u.image} alt="" />
-							<span class="lrow urow">
-								{#if u.cover}<img class="uic" src={u.cover} alt="" />{:else}<span class="uic ph"><Icon name="folder" size={18} /></span>{/if}
-								<span class="lm"><b>{u.pitch}</b><span class="xs mu">{meta(u)}</span></span>
-							</span>
-						</a>
-					{/each}
-					{#if rows.length}
-						<div class="grp ups">
-							{#each rows as u (u.id)}
-								<a class="lrow urow" href="/projects/{u.projectId}" data-testid="update-row">
-									{#if u.cover || u.image}<img class="uic" src={u.cover || u.image} alt="" />{:else}<span class="uic ph"><Icon name="folder" size={18} /></span>{/if}
-									<span class="lm"><b>{u.pitch}</b><span class="xs mu">{meta(u)}</span></span>
-								</a>
-							{/each}
-						</div>
-					{/if}
+					<div class="ucl-list">
+						{#each data.updates as u (u.id)}
+							<div class="ucw-wrap" data-testid="update-row">
+								<UpdateCard u={u.card} />
+								<span class="xs mu umeta">{meta(u)}</span>
+							</div>
+						{/each}
+					</div>
 				{:else}
 					<EmptyState title="Share what changed" body="Post an update on a project and it shows up here." actionHref="/projects?tab=browse" actionLabel="Browse projects" />
 				{/if}
@@ -123,13 +111,9 @@
 	.ptabs button.on { background: #fff; color: var(--n900); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 	.ptp { display: flex; flex-direction: column; gap: 12px; }
 	.psort { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-	.ucard { display: block; background: #fff; border: 1px solid rgba(0, 0, 0, 0.07); border-radius: 16px; overflow: hidden; color: inherit; text-decoration: none; }
-	.ucimg { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
-	.ucard .urow { padding: 10px 12px; }
-	.uic { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; flex: none; }
-	.uic.ph { display: flex; align-items: center; justify-content: center; background: var(--brand-05); color: var(--brand-7); }
-	.urow { align-items: center; }
-	.urow b { font-size: 15px; line-height: 1.25; }
+	.ucl-list { display: flex; flex-direction: column; gap: 14px; }
+	.ucw-wrap { display: flex; flex-direction: column; gap: 4px; }
+	.umeta { padding: 0 6px; }
 	@media (min-width: 1024px) {
 		.ptabs { grid-column: 1 / 3; max-width: 360px; }
 		.updates-col { grid-column: 1 / 3; width: 100%; max-width: 760px; }

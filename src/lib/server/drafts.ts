@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { cleanPitch } from '$lib/contracts';
+import { cleanPitch, type UpdateMedia } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import {
 	agentToken,
@@ -32,7 +32,7 @@ export type DraftStatus =
 	| 'withdrawn'
 	| 'published'
 	| 'unpublished';
-export type Revision = { at: string; by: 'agent' | 'owner'; fields: string[] };
+export type Revision = { at: string; by: 'agent' | 'owner'; fields: string[]; note?: string };
 export type Agent = {
 	userId: string;
 	agentSessionId: string;
@@ -40,7 +40,7 @@ export type Agent = {
 	scope: 'projects' | 'status' | 'read';
 	autoPublish: boolean;
 };
-export type Fail = { error: string; status: number };
+export type Fail = { error: string; status: number; code?: string };
 
 const PROJECT_TYPES = new Set(['software', 'art', 'writing', 'business', 'activities']);
 const MAX_POSTUP_HOURS = 12;
@@ -103,6 +103,22 @@ export async function cleanFields(
 			out.body = body;
 		}
 		if (has('title')) out.title = str(raw.title) || null;
+		if (has('article')) {
+			if (raw.article === null) out.article = null;
+			else {
+				const article = str(raw.article);
+				if (article === undefined) return bad('article must be text (markdown)');
+				if (article.length > 20000) return bad('article is too long');
+				out.article = article || null;
+			}
+		}
+		if (has('media')) {
+			// Every URL must be one of this user's own uploads (request_media_upload); each is checked once.
+			const { resolveMediaList } = await import('./media');
+			const media = await resolveMediaList(userId, raw.media);
+			if (isFail(media)) return media;
+			out.media = media;
+		}
 		if (has('pitch')) {
 			const p = str(raw.pitch);
 			if (p) {
@@ -167,6 +183,9 @@ export async function cleanFields(
 const isFail = (v: unknown): v is Fail =>
 	!!v && typeof v === 'object' && 'error' in v && 'status' in v;
 
+const mediaOf = (f: Raw): UpdateMedia[] | null =>
+	Array.isArray(f.media) && f.media.length ? (f.media as UpdateMedia[]) : null;
+
 async function ownProject(userId: string, id: number | null) {
 	if (!id) return null;
 	const [row] = await db
@@ -192,11 +211,27 @@ export async function stageDraft(
 	agent: Agent,
 	action: DraftAction,
 	raw: Raw,
-	targetProjectId: number | null = null
+	targetProjectId: number | null = null,
+	projectDraftId: number | null = null
 ): Promise<StageResult> {
 	if (!scopeAllows(agent.scope, action))
 		return { error: `A ${agent.scope}-scoped token cannot stage ${action} drafts`, status: 403 };
-	if (action === 'update' || action === 'status_update') {
+	// An update for a project that is still a draft: it waits on that draft (see acceptDraft).
+	let parent: number | null = null;
+	if (projectDraftId !== null) {
+		if (action !== 'status_update')
+			return { error: 'Only update drafts can belong to a project draft', status: 400 };
+		if (targetProjectId !== null)
+			return { error: 'Send projectId or projectDraftId, not both', status: 400 };
+		const draft = await ownersDraft(agent.userId, projectDraftId);
+		if (!draft || draft.action !== 'create')
+			return { error: 'Project draft not found (projectDraftId is the id of a new-project draft)', status: 404 };
+		if (draft.status === 'applied' && draft.targetProjectId) targetProjectId = draft.targetProjectId;
+		else if (draft.status === 'pending') parent = draft.id;
+		else
+			return { error: `That project draft was ${draft.status}; draft the project again first`, status: 409 };
+	}
+	if (action === 'update' || (action === 'status_update' && parent === null)) {
 		if (!(await ownProject(agent.userId, targetProjectId)))
 			return { error: 'Project not found or not owned by user', status: 404 };
 	}
@@ -204,7 +239,7 @@ export async function stageDraft(
 	if (isFail(fields)) return fields;
 	const now = new Date();
 
-	if (action === 'status_update' && agent.autoPublish) {
+	if (action === 'status_update' && agent.autoPublish && parent === null) {
 		const [row] = await db
 			.insert(projectStatus)
 			.values({
@@ -212,6 +247,8 @@ export async function stageDraft(
 				pitch: (fields.pitch as string | null) ?? null,
 				title: (fields.title as string | null) ?? null,
 				body: fields.body as string,
+				media: mediaOf(fields),
+				article: (fields.article as string | null | undefined) ?? null,
 				occurredAt: new Date(fields.occurredAt as string)
 			})
 			.returning();
@@ -240,12 +277,37 @@ export async function stageDraft(
 			agentSessionId: agent.agentSessionId,
 			action,
 			targetProjectId,
+			projectDraftId: parent,
 			payload: fields,
 			updatedAt: now
 		})
 		.returning();
 	alertDraftsWaiting();
 	return { draft };
+}
+
+/**
+ * The project draft's pending updates go with it: withdrawn when it is rejected or withdrawn,
+ * with a note in their revisions saying why. Returns how many.
+ */
+async function withdrawChildren(projectDraftId: number, by: 'agent' | 'owner', note: string) {
+	const now = new Date();
+	const children = await db
+		.select({ id: projectChange.id, revisions: projectChange.revisions })
+		.from(projectChange)
+		.where(and(eq(projectChange.projectDraftId, projectDraftId), eq(projectChange.status, 'pending')));
+	for (const c of children) {
+		await db
+			.update(projectChange)
+			.set({
+				status: 'withdrawn',
+				reviewedAt: now,
+				updatedAt: now,
+				revisions: [...(c.revisions ?? []), { at: now.toISOString(), by, fields: [], note }]
+			})
+			.where(and(eq(projectChange.id, c.id), eq(projectChange.status, 'pending')));
+	}
+	return children.length;
 }
 
 async function agentsDraft(agent: Agent, id: number) {
@@ -322,6 +384,8 @@ export async function withdrawDraft(
 		.returning();
 	if (!draft)
 		return { error: `Draft is ${row.status}; only pending drafts can be withdrawn`, status: 409 };
+	if (row.action === 'create')
+		await withdrawChildren(id, 'agent', 'Withdrawn with its project draft');
 	return { draft };
 }
 
@@ -410,14 +474,28 @@ export async function acceptDraft(
 	const full = await cleanFields(action, payload, userId);
 	if (isFail(full)) return { error: `Staged draft is not valid: ${full.error}`, status: 422 };
 
+	let targetId = row.targetProjectId;
+	if (action === 'status_update' && !targetId && row.projectDraftId) {
+		const parent = await ownersDraft(userId, row.projectDraftId);
+		const name = parent ? String((parent.payload as Raw).name ?? 'the new project') : 'the new project';
+		if (parent?.status === 'pending')
+			return {
+				error: `Approve the project draft "${name}" first; this update is for that project`,
+				code: 'project_draft_pending',
+				status: 409
+			};
+		if (parent?.status !== 'applied' || !parent.targetProjectId)
+			return { error: `The project draft "${name}" was ${parent?.status ?? 'deleted'}`, status: 409 };
+		targetId = parent.targetProjectId;
+	}
 	if (action === 'update' || action === 'status_update') {
-		if (!(await ownProject(userId, row.targetProjectId)))
+		if (!(await ownProject(userId, targetId)))
 			return { error: 'Target project no longer exists', status: 404 };
 	}
 
 	const [claimed] = await db
 		.update(projectChange)
-		.set({ status: 'applied', reviewedAt: now, updatedAt: now, payload, edits, revisions })
+		.set({ status: 'applied', reviewedAt: now, updatedAt: now, payload, edits, revisions, targetProjectId: targetId })
 		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'pending')))
 		.returning();
 	if (!claimed) return { error: 'Change is no longer pending', status: 409 };
@@ -438,6 +516,11 @@ export async function acceptDraft(
 				.update(projectChange)
 				.set({ targetProjectId: created.id })
 				.where(eq(projectChange.id, id));
+			// Its update drafts now point at the real project and stay pending for their own review.
+			await db
+				.update(projectChange)
+				.set({ targetProjectId: created.id, updatedAt: now })
+				.where(and(eq(projectChange.projectDraftId, id), eq(projectChange.status, 'pending')));
 			alertActivity('project', { userId });
 			return {
 				status: 'applied',
@@ -460,14 +543,16 @@ export async function acceptDraft(
 			const [inserted] = await db
 				.insert(projectStatus)
 				.values({
-					projectId: row.targetProjectId!,
+					projectId: targetId!,
 					pitch: (full.pitch as string | null) ?? null,
 					title: (full.title as string | null) ?? null,
 					body: full.body as string,
+					media: mediaOf(full),
+					article: (full.article as string | null | undefined) ?? null,
 					occurredAt: new Date(full.occurredAt as string)
 				})
 				.returning();
-			await db.update(project).set({ updatedAt: now }).where(eq(project.id, row.targetProjectId!));
+			await db.update(project).set({ updatedAt: now }).where(eq(project.id, targetId!));
 			alertActivity('update', { userId });
 			return { status: 'applied', draft: claimed, projectStatus: inserted };
 		}
@@ -516,7 +601,7 @@ export async function acceptDraft(
 export async function rejectDraft(
 	userId: string,
 	id: number
-): Promise<{ status: 'rejected' } | Fail> {
+): Promise<{ status: 'rejected'; withdrawn: number } | Fail> {
 	const row = await ownersDraft(userId, id);
 	if (!row) return { error: 'Change not found', status: 404 };
 	const now = new Date();
@@ -526,7 +611,11 @@ export async function rejectDraft(
 		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'pending')))
 		.returning();
 	if (!done) return { error: `Change is already ${row.status}`, status: 409 };
-	return { status: 'rejected' };
+	const withdrawn =
+		row.action === 'create'
+			? await withdrawChildren(id, 'owner', 'Withdrawn because its project draft was rejected')
+			: 0;
+	return { status: 'rejected', withdrawn };
 }
 
 /** Owner undoes an auto-published update: the update is deleted from the project. */
@@ -642,6 +731,9 @@ export async function ownerDrafts(userId: string) {
 					.where(inArray(place.id, placeIds))
 			: []
 	]);
+	const draftNames = new Map(
+		rows.filter((r) => r.action === 'create').map((r) => [r.id, String((r.payload as Raw).name ?? '')])
+	);
 	const tokenBy = new Map(tokens.map((t) => [t.agentSessionId, t]));
 	const projectBy = new Map(projects.map((p) => [p.id, p.name]));
 	const placeBy = new Map(places.map((p) => [p.id, p.name]));
@@ -677,6 +769,10 @@ export async function ownerDrafts(userId: string) {
 						name: placeBy.get(Number(payload.placeId)) ?? `#${payload.placeId}`
 					}
 				: null,
+			projectDraft:
+				r.projectDraftId && !r.targetProjectId
+					? { id: r.projectDraftId, name: draftNames.get(r.projectDraftId) || `#${r.projectDraftId}` }
+					: null,
 			postupProject: payload.projectId
 				? {
 						id: Number(payload.projectId),

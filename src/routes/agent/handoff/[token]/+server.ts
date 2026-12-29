@@ -91,11 +91,22 @@ Nothing you send is public until the owner approves it on /drafts. Each call ans
 
 - \`POST /api/agent/projects\` drafts a new project. (\`live=1\` is ignored now.)
 - \`PATCH /api/agent/projects/{id}\` drafts a change to a project.
-- \`POST /api/agent/projects/{id}/status\` drafts an update: \`body\`, optional \`title\`, \`pitch\` (at most 60 characters) and \`occurredAt\`.
+- \`POST /api/agent/projects/{id}/status\` drafts an update: \`body\`, optional \`media\`, \`article\`, \`title\`, \`pitch\` (at most 60 characters) and \`occurredAt\`.
+- \`POST /api/agent/drafts/{draftId}/updates\` drafts an update for a project you drafted that isn't approved yet, so a project and its history can go in one batch. It waits for the project, then gets its own review. Rejecting or withdrawing the project withdraws these too.
 - \`POST /api/agent/postups\` drafts a past postup: \`placeId\` (from \`GET /api/agent/places\`), \`activity\`, \`startedAt\`, \`hours\`, optional \`projectId\`.
 - \`GET /api/agent/drafts\` lists your drafts. \`PATCH /api/agent/drafts/{id}\` changes a pending one, \`DELETE\` withdraws it. After the owner edits a draft you get 409: ask them, or withdraw it.
 
 If the owner turned on "publish without review" for this token, updates go live at once (201) and still show on their /drafts with an undo. Covers need that setting too.
+
+## Pictures and videos
+
+An update reads like a tweet: \`body\` is the post (280 characters or less), \`media\` is up to 4 pictures or videos, and \`article\` is an optional longer story in markdown behind "Read more" (\`title\` is its heading).
+
+1. \`POST /api/agent/media\` with \`{ "filename", "contentType", "size" }\`. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB.
+2. PUT the raw bytes to \`upload.url\` with exactly \`upload.headers\`, within 10 minutes: \`curl -sf -X PUT -H "content-type: image/png" --data-binary @shot.png "$UPLOAD_URL"\`.
+3. Send \`"media": [{ "url": "<url from step 1>", "alt": "what it shows" }]\` with the update. For a video, upload a still (\`ffmpeg -i demo.mp4 -frames:v 1 poster.jpg\`) and add \`"poster": "<its url>"\`.
+
+Only URLs from step 1 are accepted. The file is checked when the update uses it: its real type, its size, H.264 for videos. Location data is removed from photos.
 
 ## Writing guidance
 
@@ -215,7 +226,17 @@ The token is valid until it expires or the user revokes it. This one is scoped t
 
 ## Draft it for review
 
-\`POST /api/agent/projects/{id}/status\` with \`body\`, an optional \`title\`, \`pitch\` (one line, at most 60 characters) and \`occurredAt\`. It is a draft (202) the owner approves on /drafts; \`/updates\` is the same route under its old name.
+\`POST /api/agent/projects/{id}/status\` with \`body\`, optional \`media\`, \`article\` and \`title\`, \`pitch\` (one line, at most 60 characters) and \`occurredAt\`. It is a draft (202) the owner approves on /drafts; \`/updates\` is the same route under its old name.
+
+## Pictures and videos
+
+An update reads like a tweet: \`body\` is the post (280 characters or less), \`media\` is up to 4 pictures or videos, and \`article\` is an optional longer story in markdown behind "Read more" (\`title\` is its heading).
+
+1. \`POST /api/agent/media\` with \`{ "filename", "contentType", "size" }\`. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB.
+2. PUT the raw bytes to \`upload.url\` with exactly \`upload.headers\`, within 10 minutes: \`curl -sf -X PUT -H "content-type: image/png" --data-binary @shot.png "$UPLOAD_URL"\`.
+3. Send \`"media": [{ "url": "<url from step 1>", "alt": "what it shows" }]\` with the update. For a video, upload a still (\`ffmpeg -i demo.mp4 -frames:v 1 poster.jpg\`) and add \`"poster": "<its url>"\`.
+
+Only URLs from step 1 are accepted. The file is checked when the update uses it: its real type, its size, H.264 for videos. Location data is removed from photos.
 
 If the owner turned on "publish without review" for this token, it goes live at once (201) instead, and they can undo it. A status-scoped token can only write updates. It cannot create a project, draft a postup or set a cover.
 

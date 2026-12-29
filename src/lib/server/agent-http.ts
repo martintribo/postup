@@ -8,7 +8,7 @@ export function needAgent(agent: App.Locals['agent']): Agent | Response {
 }
 
 export function fail(f: Fail): Response {
-	return json({ error: f.error }, { status: f.status });
+	return json(f.code ? { error: f.error, code: f.code } : { error: f.error }, { status: f.status });
 }
 
 export function positiveId(raw: string | undefined): number | null {
@@ -29,6 +29,7 @@ export function agentDraftView(d: {
 	action: string;
 	status: string;
 	targetProjectId: number | null;
+	projectDraftId?: number | null;
 	payload: unknown;
 	edits?: unknown;
 	revisions?: unknown;
@@ -41,6 +42,8 @@ export function agentDraftView(d: {
 		kind: d.action,
 		status: d.status,
 		projectId: d.targetProjectId,
+		/** Set while the update waits on a project draft; projectId fills in when that is approved. */
+		projectDraftId: d.projectDraftId ?? null,
 		fields: d.payload,
 		ownerEdited: !!d.edits,
 		revisions: d.revisions ?? [],

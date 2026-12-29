@@ -1,12 +1,17 @@
 import { json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
-import { cleanPitch, type ProjectUpdate } from '$lib/contracts';
+import { cleanPitch, type ProjectUpdate, type UpdateMedia } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { project, projectStatus } from '$lib/server/db/schema';
 import { alertActivity } from '$lib/server/alerts';
 
-/** Owner posts a project update. Pitch is the list line; notes are the body. */
+/**
+ * Owner posts a project update. Pitch is the list line; notes are the tweet text (body).
+ * JSON may also carry `article` (markdown behind "Read more") and `media`: up to 4 URLs from
+ * direct uploads (POST /api/media/uploads), each checked before it is used. The older multipart
+ * form with one `image` still works.
+ */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) return json({ error: 'Sign in required' }, { status: 401 });
 	const { requireSso } = await import('$lib/server/sso');
@@ -23,6 +28,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	let pitchRaw: unknown;
 	let notes = '';
 	let titleRaw = '';
+	let articleRaw = '';
+	let mediaRaw: unknown = undefined;
 	let image: FormDataEntryValue | null = null;
 	if (ctype.includes('multipart/form-data')) {
 		const form = await request.formData();
@@ -36,6 +43,17 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		pitchRaw = (body as { pitch?: unknown }).pitch;
 		notes = typeof (body as { notes?: unknown }).notes === 'string' ? (body as { notes: string }).notes.trim() : '';
 		titleRaw = typeof (body as { title?: unknown }).title === 'string' ? (body as { title: string }).title.trim() : '';
+		const b = body as { article?: unknown; media?: unknown };
+		articleRaw = typeof b.article === 'string' ? b.article.trim() : '';
+		mediaRaw = b.media;
+	}
+	if (articleRaw.length > 20000) return json({ error: 'The article is too long' }, { status: 400 });
+	let media: UpdateMedia[] = [];
+	if (mediaRaw !== undefined && mediaRaw !== null) {
+		const { resolveMediaList } = await import('$lib/server/media');
+		const resolved = await resolveMediaList(locals.user.id, mediaRaw);
+		if ('error' in resolved) return json({ error: resolved.error }, { status: resolved.status });
+		media = resolved;
 	}
 	const pitch = cleanPitch(pitchRaw);
 	if (!pitch.ok) return json({ error: pitch.error }, { status: 400 });
@@ -50,7 +68,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	} catch (e) {
 		return json({ error: (e as Error).message }, { status: 400 });
 	}
-	const notesBody = [notes, imgUrl ? `![](${imgUrl})` : ''].filter(Boolean).join('\n\n');
+	if (imgUrl) media = [{ url: imgUrl, kind: 'image' as const, alt: null }, ...media].slice(0, 4);
+	const notesBody = notes;
 
 	const now = new Date();
 	const [row] = await db
@@ -60,6 +79,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			pitch: pitch.pitch,
 			title: titleRaw || null,
 			body: notesBody,
+			media: media.length ? media : null,
+			article: articleRaw || null,
 			occurredAt: now
 		})
 		.returning();
@@ -72,6 +93,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		pitch: row.pitch,
 		title: row.title,
 		body: row.body,
+		media: row.media ?? [],
+		article: row.article,
 		occurredAt: row.occurredAt.toISOString()
 	};
 	return json({ update }, { status: 201 });

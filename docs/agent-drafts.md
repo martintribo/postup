@@ -45,7 +45,8 @@ curl -s -H "$AUTH" -H 'content-type: application/json' $API/postups \
 Field rules:
 
 - **Project:** `name` up to 80 characters. `type` is software, art, writing, business or activities. `shortDescription` up to 200 characters.
-- **Update:** `body` is required. `pitch` is at most 60 characters.
+- **Update:** `body` is required: the post text, 280 characters or less. `media` is up to 4 pictures or videos from `POST $API/media`; see docs/update-media.md. `article` is optional markdown behind "Read more", with `title` as its heading. `pitch` is at most 60 characters.
+- **Update on a drafted project:** `POST $API/drafts/{projectDraftId}/updates`. It waits for the owner to approve the project, then gets its own review. Rejecting or withdrawing the project withdraws it.
 - **Postup:** for past sessions only. `startedAt` can't be in the future, and `hours` is 1 to 12. When the owner approves it, it is published as an ended postup, never as a live "here now" one.
 
 ## Change or withdraw a draft (agent)
@@ -88,8 +89,9 @@ Tools:
 | `list_my_projects`             | Your projects, with when each last got an update.                  |
 | `list_places`                  | Cafes you've posted up at (`placeId` for postups).                 |
 | `list_drafts`, `get_draft`     | This connection's drafts, with their status and revisions.         |
+| `request_media_upload`         | A one-time upload URL for a picture or video (PUT the bytes).      |
 | `create_project_draft`         | Draft a new project.                                               |
-| `create_update_draft`          | Draft an update on one of your projects.                           |
+| `create_update_draft`          | Draft an update (projectId, or projectDraftId for a new project).  |
 | `create_postup_draft`          | Draft a past postup.                                               |
 | `edit_draft`, `withdraw_draft` | Change or withdraw a pending draft. Refused once you've edited it. |
 

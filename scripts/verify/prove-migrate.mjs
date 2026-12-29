@@ -1,5 +1,5 @@
 /**
- * Local proof for drizzle/0002 + 0001 + 0003 + 0004 + 0005 against scratch databases on the hub Postgres:
+ * Local proof for drizzle/0002 + 0001 + 0003 + 0004 + 0005 + 0006 against scratch databases on the hub Postgres:
  * postup_mig_clean (main 684fb0d), postup_mig_drift (staging drift), and two shapes
  * the preflight must reject (postup_mig_dup, postup_mig_badtype).
  * Refuses a non-local host. Never prints a connection string. Never migrates `postup`.
@@ -353,9 +353,10 @@ const browseJournalBefore = await admin`SELECT to_regclass('drizzle.__drizzle_mi
 		ends[0].n === 0 &&
 		buckets.length === 3 &&
 		pitch?.udt_name === 'varchar' &&
-		journal === 5 &&
+		journal === 6 &&
 		status?.udt_name === 'post_status' &&
-		(await pageViewTables('postup_mig_clean'));
+		(await pageViewTables('postup_mig_clean')) &&
+		(await mediaColumns('postup_mig_clean'));
 	console.log('clean', ok ? 'ok' : 'FAIL', 'exit', result.code, 'journal', journal);
 	if (!ok) fail('clean', result.out);
 }
@@ -424,8 +425,9 @@ if (!process.exitCode) {
 		goals[0].goals === 'ship' &&
 		reviews[0].n === 1 &&
 		tags[0].n === 1 &&
-		journal === 5 &&
-		(await pageViewTables('postup_mig_drift'));
+		journal === 6 &&
+		(await pageViewTables('postup_mig_drift')) &&
+		(await mediaColumns('postup_mig_drift'));
 	console.log(
 		'drift',
 		ok ? 'ok' : 'FAIL',
@@ -448,6 +450,35 @@ const UNDO_0004 = [
 	'ALTER TABLE project_change DROP COLUMN edits, DROP COLUMN revisions, DROP COLUMN updated_at'
 ];
 const UNDO_0003 = ['DROP TABLE page_view, page_view_recent'];
+const UNDO_0006 = [
+	'DROP TABLE media_upload',
+	'ALTER TABLE project_status DROP COLUMN media, DROP COLUMN article',
+	'ALTER TABLE project_change DROP COLUMN project_draft_id'
+];
+/** 0006: project_status.media/article, project_change.project_draft_id, media_upload. Old rows read as null. */
+async function mediaColumns(name) {
+	const db = postgres(urlFor(name), { max: 1, onnotice() {} });
+	try {
+		const cols = await db`
+			SELECT table_name || '.' || column_name || ':' || udt_name || ':' || is_nullable AS c
+			FROM information_schema.columns
+			WHERE table_schema = 'public' AND ((table_name = 'project_status' AND column_name IN ('media', 'article'))
+				OR (table_name = 'project_change' AND column_name = 'project_draft_id'))
+			ORDER BY 1`;
+		const t = await db`SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'media_upload'`;
+		const u = await db`SELECT 1 FROM pg_constraint WHERE conname = 'media_upload_key_unique'`;
+		const old = await db`SELECT count(*)::int AS n FROM project_status WHERE media IS NOT NULL OR article IS NOT NULL`;
+		return (
+			cols.map((r) => r.c).join(' ') ===
+				'project_change.project_draft_id:int4:YES project_status.article:text:YES project_status.media:jsonb:YES' &&
+			t.length === 1 &&
+			u.length === 1 &&
+			old[0].n === 0
+		);
+	} finally {
+		await db.end();
+	}
+}
 const UNDO_0005 = [
 	'DROP TABLE oauth_client, oauth_code, oauth_token, mcp_call',
 	'ALTER TABLE agent_token DROP COLUMN client_id'
@@ -520,10 +551,11 @@ async function prodCase(label, undo, startJournal) {
 	const ok =
 		journalBefore === startJournal &&
 		first.code === 0 &&
-		journalAfter === 5 &&
+		journalAfter === 6 &&
 		['u', 'p', 'pr', 'rb', 'tok', 'ch'].every((k) => after[k] === before[k]) &&
-		after.t === before.t + (startJournal === 2 ? 2 : 0) + (startJournal <= 4 ? 4 : 0) &&
+		after.t === before.t + (startJournal === 2 ? 2 : 0) + (startJournal <= 4 ? 4 : 0) + (startJournal <= 5 ? 1 : 0) &&
 		mcpOk &&
+		(await mediaColumns(name)) &&
 		(await pageViewTables(name)) &&
 		cols === DRAFT_COLUMNS &&
 		tok?.label === null &&
@@ -534,7 +566,7 @@ async function prodCase(label, undo, startJournal) {
 		ch.revisions.length === 0 &&
 		ch?.status === 'pending' &&
 		second.code === 0 &&
-		journalAgain === 5;
+		journalAgain === 6;
 	console.log(
 		label,
 		ok ? 'ok' : 'FAIL',
@@ -551,9 +583,10 @@ async function prodCase(label, undo, startJournal) {
 }
 
 if (!process.exitCode)
-	await prodCase('prod-before-views', [...UNDO_0005, ...UNDO_0004, ...UNDO_0003], 2);
-if (!process.exitCode) await prodCase('prod-now', [...UNDO_0005, ...UNDO_0004], 3);
-if (!process.exitCode) await prodCase('prod-after-drafts', UNDO_0005, 4);
+	await prodCase('prod-before-views', [...UNDO_0006, ...UNDO_0005, ...UNDO_0004, ...UNDO_0003], 2);
+if (!process.exitCode) await prodCase('prod-after-views', [...UNDO_0006, ...UNDO_0005, ...UNDO_0004], 3);
+if (!process.exitCode) await prodCase('prod-after-drafts', [...UNDO_0006, ...UNDO_0005], 4);
+if (!process.exitCode) await prodCase('prod-now', UNDO_0006, 5);
 
 // --- duplicate google_place_id on a place a post uses rolls back ---
 if (!process.exitCode) {

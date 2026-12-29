@@ -35,6 +35,8 @@ const SUBJECT_BUCKETS: Record<string, Bucket> = {
 	'auth.password.user': { limit: 10, windowMs: 10 * MINUTE },
 	'auth.agent-token': { limit: 10, windowMs: 60 * MINUTE },
 	'upload.image': { limit: 20, windowMs: DAY },
+	/** Direct uploads for update media (pictures, videos and their posters). Backfills attach a lot. */
+	'upload.media': { limit: 200, windowMs: DAY },
 	'push.send': { limit: 30, windowMs: DAY },
 	'llm.call': { limit: 0, windowMs: DAY },
 	'mcp.call': { limit: 120, windowMs: MINUTE }

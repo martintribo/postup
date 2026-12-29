@@ -1,12 +1,22 @@
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { atomic } from '$lib/server/db/atomic';
-import { agentToken, block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, session, user } from '$lib/server/db/schema';
+import { agentToken, block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, projectStatus, session, user } from '$lib/server/db/schema';
+import { updateCard } from '$lib/server/update-view';
 
 export async function getProfile(username: string) {
 	const [u] = await db.select().from(user).where(eq(user.username, username));
 	if (!u || u.deletedAt) return null;
 	const projects = await db.select({ id: project.id, name: project.name, short: project.shortDescription, updatedAt: project.updatedAt }).from(project).where(and(eq(project.userId, u.id), eq(project.hidden, false))).orderBy(desc(project.updatedAt));
+	const updates = projects.length
+		? await db
+				.select({ id: projectStatus.id, projectId: project.id, projectName: project.name, projectDescription: project.description, pitch: projectStatus.pitch, title: projectStatus.title, body: projectStatus.body, media: projectStatus.media, article: projectStatus.article, at: projectStatus.occurredAt })
+				.from(projectStatus)
+				.innerJoin(project, eq(projectStatus.projectId, project.id))
+				.where(and(eq(project.userId, u.id), eq(project.hidden, false)))
+				.orderBy(desc(projectStatus.occurredAt))
+				.limit(6)
+		: [];
 	// Past/live postups: ask-mode ones show the area only (D2 consistency).
 	const posts = await db
 		.select({ id: post.id, activity: post.activity, location: post.location, neighborhood: post.neighborhood, joinMode: post.joinMode, startTime: post.startTime, endsAt: post.endsAt, hours: post.hours, status: post.status, placeId: post.placeId, placeName: place.name, projectName: project.name })
@@ -37,6 +47,7 @@ export async function getProfile(username: string) {
 		live: liveRow ? { id: liveRow.id, cafe: hide(liveRow) ? `a cafe in ${liveRow.neighborhood || 'the area'}` : liveRow.placeName || liveRow.location, endsAt: end(liveRow).toISOString(), startTime: liveRow.startTime.toISOString(), project: liveRow.projectName } : null,
 		cafes: [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 4),
 		projects: projects.map((p) => ({ id: p.id, name: p.name, short: p.short, updatedAt: p.updatedAt.toISOString() })),
+		updates: updates.map((r) => updateCard(r)),
 		posts: posts
 			.filter((p) => p !== liveRow)
 			.slice(0, 20)

@@ -10,12 +10,16 @@ import { hadPostup } from '$lib/server/place-history';
 import { isFollowing } from '$lib/server/profile';
 import { liveCondition } from '$lib/server/postups';
 import { dayLabel, firstImage, listProjectCards, stripImages } from '$lib/server/projects-view';
+import { updateCard } from '$lib/server/update-view';
+import type { UpdateMedia } from '$lib/contracts';
 
 type FeedRow = {
 	id: number;
 	pitch: string | null;
 	title: string | null;
 	body: string;
+	media: UpdateMedia[] | string | null;
+	article: string | null;
 	at: Date | string;
 	projectId: number;
 	projectName: string;
@@ -28,7 +32,7 @@ type FeedRow = {
 /** Updates tab. Ranked by {@link rankTop}. Hidden projects stay out. */
 export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdateFeedItem[]> {
 	const rows = await query<FeedRow>(sql`
-		select s.id, s.pitch, s.title, s.body, s.occurred_at as at,
+		select s.id, s.pitch, s.title, s.body, s.media, s.article, s.occurred_at as at,
 			p.id as "projectId", p.name as "projectName", p.description,
 			coalesce(u.display_name, u.username) as owner,
 			(select count(*)::int from follow f where f.target_type = 'project' and f.target_id = p.id::text) as followers,
@@ -50,7 +54,9 @@ export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdat
 	);
 	return ranked.map((r) => {
 		const iso = new Date(r.at).toISOString();
-		const pitch = r.pitch || r.title || stripImages(r.body) || 'Update';
+		const media = jsonList(r.media);
+		const card = updateCard({ ...r, at: new Date(r.at), media, projectDescription: r.description }, new Date(now));
+		const pitch = r.pitch || r.title || (card.text ? card.text.split('\n')[0].slice(0, 120) : '') || 'Update';
 		return {
 			id: r.id,
 			projectId: r.projectId,
@@ -60,8 +66,9 @@ export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdat
 			when: dayLabel(iso, new Date(now)),
 			followers: r.followers,
 			cover: firstImage(r.description),
-			image: firstImage(r.body) ?? firstImage(r.description),
-			at: iso
+			image: card.media.find((m) => m.kind === 'image')?.url ?? card.media.find((m) => m.poster)?.poster ?? firstImage(r.description),
+			at: iso,
+			card
 		};
 	});
 }
@@ -106,6 +113,8 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 			pitch: projectStatus.pitch,
 			title: projectStatus.title,
 			body: projectStatus.body,
+			media: projectStatus.media,
+			article: projectStatus.article,
 			at: projectStatus.occurredAt,
 			placeId: sql<number | null>`(select po.place_id from post po where po.project_id = ${id} and po.start_time <= ${projectStatus.occurredAt} + interval '6 hours' and coalesce(po.ends_at, po.start_time + (po.hours || ' hours')::interval) >= ${projectStatus.occurredAt} - interval '1 hour' order by po.start_time desc limit 1)`,
 			placeName: sql<string | null>`(select coalesce(pl.name, po.location) from post po left join place pl on pl.id = po.place_id where po.project_id = ${id} and po.start_time <= ${projectStatus.occurredAt} + interval '6 hours' and coalesce(po.ends_at, po.start_time + (po.hours || ' hours')::interval) >= ${projectStatus.occurredAt} - interval '1 hour' order by po.start_time desc limit 1)`
@@ -144,7 +153,7 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 			type: p.type,
 			short: p.short,
 			about: stripImages(p.description) || p.short,
-			cover: firstImage(p.description) ?? updates.map((u) => firstImage(u.body)).find(Boolean) ?? null,
+			cover: firstImage(p.description) ?? updates.map((u) => u.media?.find((m) => m.kind === 'image')?.url ?? firstImage(u.body)).find(Boolean) ?? null,
 			owner: p.owner,
 			ownerUsername: p.ownerUsername,
 			ownerAvatar: p.ownerAvatar
@@ -155,17 +164,21 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 		stats: { total: counts?.total ?? 0, week: counts?.week ?? 0, who: counts?.who ?? [], weekCafe: counts?.weekCafe ?? null },
 		live: live.map((r) => ({ id: r.id, who: r.who, avatarUrl: r.avatarUrl, cafe: r.cafe, placeId: r.placeId, endsAt: end(r).toISOString() })),
 		liveId: live[0]?.id ?? null,
-		updates: updates.map((u) => ({
-			id: u.id,
-			pitch: u.pitch,
-			title: u.title,
-			body: stripImages(u.body),
-			image: firstImage(u.body),
-			at: u.at.toISOString(),
-			when: dayLabel(u.at.toISOString()),
-			placeName: u.placeName,
-			placeId: u.placeId
-		}))
+		updates: updates.map((u) => {
+			const card = updateCard({ ...u, projectId: p.id, projectName: p.name, projectDescription: p.description });
+			return {
+				id: u.id,
+				pitch: u.pitch,
+				title: u.title,
+				body: stripImages(u.body),
+				image: card.media.find((m) => m.kind === 'image')?.url ?? null,
+				at: u.at.toISOString(),
+				when: dayLabel(u.at.toISOString()),
+				placeName: u.placeName,
+				placeId: u.placeId,
+				card
+			};
+		})
 	};
 }
 
@@ -224,4 +237,16 @@ export async function getProjectBoard(viewerId: string | null) {
 			reviewedAt: c.reviewedAt?.toISOString() ?? null
 		}))
 	};
+}
+
+/** jsonb from a raw query: postgres-js returns an array, neon-http may return text. */
+function jsonList(v: UpdateMedia[] | string | null): UpdateMedia[] | null {
+	if (!v) return null;
+	if (Array.isArray(v)) return v;
+	try {
+		const parsed = JSON.parse(v);
+		return Array.isArray(parsed) ? parsed : null;
+	} catch {
+		return null;
+	}
 }

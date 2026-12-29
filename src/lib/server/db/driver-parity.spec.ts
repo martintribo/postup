@@ -51,6 +51,7 @@ describe.skipIf(!enabled)('postgres-js and neon-http return the same data', () =
 		['timestamptz and bool', sql`select id, created_at, start_time, (ends_at > now()) as live from post order by id limit 5`],
 		['jsonb, numeric, bigint', sql`select '{"a":[1,2]}'::jsonb as j, 1.25::numeric as num, count(*) as big from project`],
 		['enum and null', sql`select status, join_mode, capacity from post order by id limit 5`],
+		['update media jsonb (project-page raw query)', sql`select id, media, article from project_status where media is not null order by id limit 5`],
 		['empty result', sql`select 1 as one where false`]
 	];
 

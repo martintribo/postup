@@ -10,19 +10,20 @@ import { agentDraftView, fail, needAgent, positiveId } from './agent-http';
 export async function agentUpdate(
 	locals: App.Locals,
 	rawId: string | undefined,
-	request: Request
+	request: Request,
+	target: 'project' | 'projectDraft' = 'project'
 ): Promise<Response> {
 	const agent = needAgent(locals.agent);
 	if (agent instanceof Response) return agent;
 	const id = positiveId(rawId);
-	if (!id) return json({ error: 'Invalid project id' }, { status: 400 });
+	if (!id) return json({ error: target === 'project' ? 'Invalid project id' : 'Invalid draft id' }, { status: 400 });
 
 	let raw: Record<string, unknown>;
 	let note: string | undefined;
 	if ((request.headers.get('content-type') ?? '').includes('multipart/form-data')) {
 		const form = await request.formData();
 		raw = {};
-		for (const k of ['pitch', 'title', 'notes', 'body', 'occurredAt'])
+		for (const k of ['pitch', 'title', 'notes', 'body', 'article', 'occurredAt'])
 			if (form.get(k) != null) raw[k] = String(form.get(k));
 		if (form.get('image'))
 			note = 'Images are not part of drafts; the owner adds one after accepting.';
@@ -36,7 +37,10 @@ export async function agentUpdate(
 	if (raw.body === undefined)
 		raw.body = typeof raw.notes === 'string' && raw.notes.trim() ? raw.notes : raw.pitch;
 
-	const result = await stageDraft(agent, 'status_update', raw, id);
+	const result =
+		target === 'project'
+			? await stageDraft(agent, 'status_update', raw, id)
+			: await stageDraft(agent, 'status_update', raw, null, id);
 	if ('error' in result) return fail(result);
 	const extra = note ? { note } : {};
 	if (result.published) {

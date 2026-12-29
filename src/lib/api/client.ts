@@ -35,6 +35,7 @@ import {
 	type ProjectPagePayload,
 	type ProjectUpdate,
 	type ProjectUpdateInput,
+	type MediaUploadTicket,
 	type SessionPayload
 } from '$lib/contracts';
 
@@ -353,6 +354,21 @@ export function postProjectUpdate(
 		method: 'POST',
 		body: JSON.stringify({ ...input, pitch: pitch.pitch, image: undefined })
 	});
+}
+
+/**
+ * Upload one picture or video straight to storage (R2 in production): ask for a one-time PUT
+ * URL, send the bytes there, and return the URL to put in an update's `media`. The server checks
+ * the file when the update uses it.
+ */
+export async function uploadMedia(file: Blob & { name?: string }, fetchFn: typeof fetch = fetch): Promise<MediaUploadTicket> {
+	const ticket = await send<MediaUploadTicket>(fetchFn, '/api/media/uploads', {
+		method: 'POST',
+		body: JSON.stringify({ filename: file.name ?? 'upload', contentType: file.type, size: file.size })
+	});
+	const res = await fetchFn(ticket.upload.url, { method: 'PUT', headers: ticket.upload.headers, body: file });
+	if (!res.ok) throw new ApiError(res.status, 'The upload did not go through. Try again.');
+	return ticket;
 }
 
 /** Cafes near a point. The post screen sorts them and lets the poster pick. */

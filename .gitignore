@@ -31,6 +31,10 @@ vite.config.ts.timestamp-*
 storybook-static
 certs/
 static/uploads/import/
+# Direct uploads and form photos written on a hub or by e2e (production uses R2)
+static/uploads/media/
+static/uploads/updates/
+static/uploads/postups/
 
 # Goal-reachability validation run outputs (keep config; ignore runs)
 design/mockups/validation/runs/

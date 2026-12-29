@@ -178,6 +178,10 @@ export const projectStatus = pgTable('project_status', {
 	pitch: varchar('pitch', { length: 60 }),
 	title: text('title'),
 	body: text('body').notNull(),
+	/** Pictures and videos, at most 4 ({@link import('$lib/contracts').UpdateMedia}). Null on older rows, whose images are markdown in `body`. */
+	media: jsonb('media').$type<import('$lib/contracts').UpdateMedia[]>(),
+	/** Optional long form (markdown) behind "Read more". The tweet text is `body`. */
+	article: text('article'),
 	occurredAt: timestamp('occurred_at', { withTimezone: true, mode: 'date' }).notNull(),
 	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date())
 });
@@ -200,9 +204,15 @@ export const projectChange = pgTable('project_change', {
 	/** Fields the owner changed, with their new values. Null until the owner edits (drizzle/0004). */
 	edits: jsonb('edits').$type<Record<string, unknown>>(),
 	/** Who changed what, oldest first: { at, by: 'agent' | 'owner', fields } (drizzle/0004). */
-	revisions: jsonb('revisions').$type<{ at: string; by: 'agent' | 'owner'; fields: string[] }[]>().notNull().default([]),
-	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })
-});
+	revisions: jsonb('revisions').$type<{ at: string; by: 'agent' | 'owner'; fields: string[]; note?: string }[]>().notNull().default([]),
+	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }),
+	/**
+	 * An update drafted for a project that is itself still a draft (drizzle/0006): the id of that
+	 * 'create' draft. When the owner approves the project, target_project_id is filled in and the
+	 * update stays pending for its own review.
+	 */
+	projectDraftId: integer('project_draft_id')
+}, (t) => [index('project_change_project_draft_idx').on(t.projectDraftId)]);
 
 export type AgentToken = typeof agentToken.$inferSelect;
 export type ProjectChange = typeof projectChange.$inferSelect;
@@ -389,4 +399,34 @@ export const mcpCall = pgTable(
 		count: integer('count').notNull().default(0)
 	},
 	(t) => [primaryKey({ columns: [t.day, t.agentSessionId, t.tool] })]
+);
+
+/**
+ * One direct upload (src/lib/server/media.ts): the server signs a PUT for a random key, the
+ * browser or agent sends the bytes straight to storage (R2, or local disk on a hub), and the
+ * file is checked (type from magic bytes, size, metadata stripped) the first time an update or
+ * draft uses it. Only `ready` rows can be attached, and only by the user who uploaded them.
+ */
+export const mediaUpload = pgTable(
+	'media_upload',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id').notNull(),
+		/** Storage key, e.g. media/3k9…Q.jpg. The public URL is the base plus this key. */
+		key: text('key').notNull().unique(),
+		kind: text('kind').notNull(),
+		contentType: text('content_type').notNull(),
+		/** Size the uploader declared; the stored object must match it. */
+		size: integer('size').notNull(),
+		/** SHA-256 of the one-time local PUT ticket (hub disk only). */
+		ticketHash: text('ticket_hash'),
+		/** pending | ready | rejected */
+		status: text('status').notNull().default('pending'),
+		width: integer('width'),
+		height: integer('height'),
+		error: text('error'),
+		createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date()),
+		readyAt: timestamp('ready_at', { withTimezone: true, mode: 'date' })
+	},
+	(t) => [index('media_upload_user_idx').on(t.userId, t.createdAt)]
 );

@@ -4,6 +4,7 @@
 	import TopBar from '$lib/components/ui/TopBar.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import Av from '$lib/components/ui/Av.svelte';
+	import UpdateCard from '$lib/components/ui/UpdateCard.svelte';
 	import { page } from '$app/state';
 	import { clock } from '$lib/time';
 	import ShareSheet from '$lib/components/sheets/ShareSheet.svelte';
@@ -117,15 +118,9 @@
 
 		<div class="sp-h"><h2>Updates</h2></div>
 		{#if data.updates.length}
-			<div class="tl">
+			<div class="ucl-list" data-testid="project-updates">
 				{#each data.updates as u (u.id)}
-					{@const heading = u.pitch || u.title || u.body.split('\n')[0]}
-					<div class="ti">
-						<b>{heading}</b>
-						<span class="mu sm">{u.when}{#if u.placeName} · at {#if u.placeId}<a class="cl" href="/places/{u.placeId}">{u.placeName}</a>{:else}{u.placeName}{/if}{/if}</span>
-						{#if u.body && u.body !== heading}<p class="sm">{u.body}</p>{/if}
-						{#if u.image}{#if u.placeId}<a href="/places/{u.placeId}"><img src={u.image} alt="" loading="lazy" /></a>{:else}<img src={u.image} alt="" loading="lazy" />{/if}{/if}
-					</div>
+					<UpdateCard u={u.card} showProject={false} placeName={u.placeName} placeId={u.placeId} />
 				{/each}
 			</div>
 		{:else if data.isOwner}
@@ -137,3 +132,7 @@
 </div>
 {#if shareReady}<ShareSheet bind:open={shareOpen} path="/projects/{p.id}?s=1" text={first ? `${first} is building ${p.name}` : p.name} />{/if}
 {/if}
+
+<style>
+	.ucl-list { display: flex; flex-direction: column; gap: 12px; }
+</style>
