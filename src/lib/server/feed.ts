@@ -100,7 +100,12 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 		})
 	].sort((a, b) => b.at.localeCompare(a.at));
 
-	return { items: items.slice(0, limit), weekCount: posts.length };
+	// Postups always stay (already capped at `limit`); updates only fill the slots left, so a burst
+	// of project updates (an agent backfill) can't push this week's postups off the feed.
+	const postups = items.filter((i) => i.kind === 'postup').length;
+	let room = Math.max(0, limit - postups);
+	const kept = items.filter((i) => i.kind === 'postup' || room-- > 0);
+	return { items: kept, weekCount: posts.length };
 }
 
 export function relTime(iso: string, now = Date.now()): string {

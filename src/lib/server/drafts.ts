@@ -613,9 +613,61 @@ export async function rejectDraft(
 	if (!done) return { error: `Change is already ${row.status}`, status: 409 };
 	const withdrawn =
 		row.action === 'create'
-			? await withdrawChildren(id, 'owner', 'Withdrawn because its project draft was rejected')
+			? await withdrawChildren(id, 'owner', REJECTED_WITH_PROJECT)
 			: 0;
 	return { status: 'rejected', withdrawn };
+}
+
+const REJECTED_WITH_PROJECT = 'Withdrawn because its project draft was rejected';
+
+/**
+ * Owner undoes a reject: the draft is pending again. Reopening a project draft also brings back
+ * the updates that its reject withdrew (only those, not ones the agent withdrew itself).
+ */
+export async function reopenDraft(
+	userId: string,
+	id: number
+): Promise<{ status: 'pending'; reopened: number } | Fail> {
+	const row = await ownersDraft(userId, id);
+	if (!row) return { error: 'Change not found', status: 404 };
+	if (row.projectDraftId) {
+		const parent = await ownersDraft(userId, row.projectDraftId);
+		if (parent && parent.status !== 'pending' && parent.status !== 'applied')
+			return { error: `Its project draft is ${parent.status}; reopen that first`, status: 409 };
+	}
+	const now = new Date();
+	const [done] = await db
+		.update(projectChange)
+		.set({
+			status: 'pending',
+			reviewedAt: null,
+			updatedAt: now,
+			revisions: [...(row.revisions ?? []), { at: now.toISOString(), by: 'owner', fields: [], note: 'Reopened' }]
+		})
+		.where(and(eq(projectChange.id, id), eq(projectChange.status, 'rejected')))
+		.returning();
+	if (!done) return { error: `Only a rejected draft can be reopened; this one is ${row.status}`, status: 409 };
+	let reopened = 0;
+	if (row.action === 'create') {
+		const kids = await db
+			.select({ id: projectChange.id, revisions: projectChange.revisions })
+			.from(projectChange)
+			.where(and(eq(projectChange.projectDraftId, id), eq(projectChange.status, 'withdrawn')));
+		for (const k of kids) {
+			if (k.revisions?.at(-1)?.note !== REJECTED_WITH_PROJECT) continue;
+			await db
+				.update(projectChange)
+				.set({
+					status: 'pending',
+					reviewedAt: null,
+					updatedAt: now,
+					revisions: [...(k.revisions ?? []), { at: now.toISOString(), by: 'owner', fields: [], note: 'Reopened with its project draft' }]
+				})
+				.where(and(eq(projectChange.id, k.id), eq(projectChange.status, 'withdrawn')));
+			reopened++;
+		}
+	}
+	return { status: 'pending', reopened };
 }
 
 /** Owner undoes an auto-published update: the update is deleted from the project. */
@@ -685,7 +737,12 @@ export async function ownerDrafts(userId: string) {
 			.orderBy(desc(projectChange.createdAt))
 			.limit(20)
 	]);
-	const rows = [...pending, ...published];
+	const view = await draftViewer(userId, [...pending, ...published]);
+	return { pending: pending.map(view), published: published.map(view) };
+}
+
+/** Builds the owner's view of draft rows: agent label, project and place names, review state. */
+export async function draftViewer(userId: string, rows: (typeof projectChange.$inferSelect)[]) {
 	const sessions = [...new Set(rows.map((r) => r.agentSessionId))];
 	const projectIds = [
 		...new Set(rows.map((r) => r.targetProjectId).filter((n): n is number => !!n))
@@ -781,7 +838,7 @@ export async function ownerDrafts(userId: string) {
 				: null
 		};
 	};
-	return { pending: pending.map(view), published: published.map(view) };
+	return view;
 }
 
 export type DraftView = Awaited<ReturnType<typeof ownerDrafts>>['pending'][number];

@@ -67,7 +67,23 @@ When the owner turns this on for a token, that token's updates (`/projects/{id}/
 
 ## Review (owner)
 
-- **/drafts** lists your pending drafts. Each shows the token's name, when it was made, whether it was "edited by agent" or "edited by you", and a preview. Choose **Approve**, **Edit** (then **Save** or **Save and approve**), or **Reject**.
+- **/drafts** is a list of projects. Each row is one of:
+  - a new project with its update drafts;
+  - an existing project with pending update drafts or a pending edit;
+  - past postups.
+
+  A row shows the name, type, a thumbnail, a "New project" or "Edits to existing" badge, the pending counts ("1 project · 7 updates · 5 with media") and the date range of the updates. Sort by most waiting or A–Z. Groups with nothing pending sit under a collapsed **Done**. Published-by-agent updates and agent tokens are below the list.
+- **/drafts/[group]** reviews one project in two panes. On a phone it's one column, with the group actions fixed at the bottom.
+  - **Left: the project suggestion.**
+    - A new project's fields are editable in place, with **Approve project**, **Save edits** and **Reject**.
+    - Edits to an existing project show as a diff (now and suggested).
+    - Otherwise the current project shows read-only.
+  - **Right: the update drafts**, oldest first, each as the real tweet card. Each has **Approve**, **Edit** and **Reject**. Edit covers the text, pitch, date, article title and article, and lets you remove or reorder media; then **Save** or **Save and approve**.
+  - **Group actions:** "Approve project + N updates" approves the project first, then each update. "Reject all" rejects the project, which withdraws its updates.
+  - An update can't be approved while its project is still a draft. The card says so, and the group action does both.
+  - A decided draft collapses to one line. A rejected one has **Undo**: owner action `reopen`, which also brings back the updates withdrawn by that reject.
+  - **Previous** and **Next** go through the projects that still have drafts.
+  - Read APIs: `GET /api/drafts/groups` and `GET /api/drafts/groups/{key}`, owner session only.
 - The Projects tab shows a dot while drafts wait, and the Projects page links to /drafts.
 - When drafts are waiting, the operator's ntfy gets one quiet push, "N drafts waiting for review", at most once an hour. It opens /drafts. /admin/activity shows the count.
 - No agent can approve a draft. Approving needs a signed-in session, and an agent token is never one.

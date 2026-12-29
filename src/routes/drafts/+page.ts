@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
-import { ApiError, getDrafts, listAgentTokens } from '$lib/api/client';
+import { ApiError, getDraftGroups, getDrafts, listAgentTokens } from '$lib/api/client';
 
 /** Client load, like Inbox, so the native shell can render it from /api. Owner only: the API returns just your own drafts. */
 export const ssr = false;
@@ -12,16 +12,21 @@ export const load: PageLoad = async ({ fetch, parent }) => {
 			title: 'Drafts',
 			noTabs: false,
 			signedIn: false as const,
-			pending: [],
+			groups: [],
 			published: [],
 			tokens: []
 		};
 	try {
-		const [drafts, { tokens }] = await Promise.all([getDrafts(fetch), listAgentTokens(fetch)]);
+		const [{ groups }, drafts, { tokens }] = await Promise.all([
+			getDraftGroups(fetch),
+			getDrafts(fetch),
+			listAgentTokens(fetch)
+		]);
 		return {
 			title: 'Drafts',
 			signedIn: true as const,
-			...drafts,
+			groups,
+			published: drafts.published,
 			tokens: tokens.filter((t) => !t.revokedAt)
 		};
 	} catch (e) {

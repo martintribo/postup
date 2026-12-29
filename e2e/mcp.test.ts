@@ -295,8 +295,9 @@ test('MCP: initialize, list tools (no approve tool), and every tool works', asyn
 
 	// The owner sees them on /drafts, labelled with the client's name.
 	await owner.goto(`${origin}/drafts`);
-	await expect(owner.getByTestId('draft')).toHaveCount(2);
-	await expect(owner.locator(`[data-draft-id="${id}"]`)).toContainText(`Test MCP ${t}`);
+	await expect(owner.getByTestId('drafts-active').getByTestId('draft-group-row')).toHaveCount(2);
+	await owner.locator(`[data-group="d${id}"]`).click();
+	await expect(owner.getByTestId('draft-review')).toContainText(`Suggested by Test MCP ${t}`);
 	// Nothing is public yet.
 	expect(await (await anon.get('/api/projects')).text()).not.toContain(`MCP draft edited ${t}`);
 	// The MCP token is not a session: it can't reach the owner's review endpoints.

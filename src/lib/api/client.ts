@@ -36,6 +36,8 @@ import {
 	type ProjectUpdate,
 	type ProjectUpdateInput,
 	type MediaUploadTicket,
+	type DraftGroupDetail,
+	type DraftGroupSummary,
 	type SessionPayload
 } from '$lib/contracts';
 
@@ -154,9 +156,17 @@ export function getDrafts(fetchFn: typeof fetch = fetch): Promise<DraftsPayload>
 	return send(fetchFn, '/api/drafts');
 }
 
+export function getDraftGroups(fetchFn: typeof fetch = fetch): Promise<{ groups: DraftGroupSummary[] }> {
+	return send(fetchFn, '/api/drafts/groups');
+}
+
+export function getDraftGroup(key: string, fetchFn: typeof fetch = fetch): Promise<{ group: DraftGroupDetail }> {
+	return send(fetchFn, `/api/drafts/groups/${encodeURIComponent(key)}`);
+}
+
 export function reviewDraft(
 	id: number,
-	action: 'accept' | 'save' | 'reject' | 'unpublish',
+	action: 'accept' | 'save' | 'reject' | 'unpublish' | 'reopen',
 	edits?: Record<string, unknown>,
 	fetchFn: typeof fetch = fetch
 ): Promise<unknown> {

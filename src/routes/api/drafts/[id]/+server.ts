@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { acceptDraft, ownerSaveDraft, rejectDraft, unpublishDraft } from '$lib/server/drafts';
+import { acceptDraft, ownerSaveDraft, rejectDraft, reopenDraft, unpublishDraft } from '$lib/server/drafts';
 
 /**
  * Owner review: { action: 'accept', edits? } | { action: 'save', edits } | { action: 'reject' } |
- * { action: 'unpublish' }. Only a signed-in owner reaches this; an agent token is never a session,
+ * { action: 'unpublish' } | { action: 'reopen' } (undo a reject). Only a signed-in owner reaches this; an agent token is never a session,
  * so no agent can approve its own draft.
  */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
@@ -29,7 +29,9 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 					? await rejectDraft(locals.user.id, id)
 					: action === 'unpublish'
 						? await unpublishDraft(locals.user.id, id)
-						: { error: "action must be 'accept', 'save', 'reject' or 'unpublish'", status: 400 };
+						: action === 'reopen'
+							? await reopenDraft(locals.user.id, id)
+							: { error: "action must be 'accept', 'save', 'reject', 'unpublish' or 'reopen'", status: 400 };
 	if ('error' in result)
 		return json(
 			'code' in result && result.code ? { error: result.error, code: result.code } : { error: result.error },

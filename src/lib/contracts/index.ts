@@ -179,6 +179,35 @@ export type Draft = {
 	postupProject: { id: number; name: string } | null;
 };
 export type DraftsPayload = { pending: Draft[]; published: Draft[] };
+
+/** One row on /drafts: a new project with its updates, an existing project with pending drafts, or past postups. */
+export type DraftGroupSummary = {
+	/** `d<draftId>` (new project), `p<projectId>` (existing project) or `postups`. */
+	key: string;
+	kind: 'new' | 'existing' | 'postups';
+	name: string;
+	type: string | null;
+	projectId: number | null;
+	thumb: string | null;
+	pending: { project: number; updates: number; withMedia: number; postups: number };
+	total: number;
+	/** occurredAt range of the group's updates. */
+	from: string | null;
+	to: string | null;
+	lastAt: string | null;
+};
+
+/** `GET /api/drafts/groups/{key}`: everything in one group, pending and decided in the last 30 days. */
+export type DraftGroupDetail = DraftGroupSummary & {
+	current: { id: number; name: string; type: string; shortDescription: string; description: string; active: boolean } | null;
+	/** The new-project draft, and any pending edits to the existing project. */
+	projectDrafts: Draft[];
+	/** Update drafts, oldest first by occurredAt. */
+	updates: Draft[];
+	postups: Draft[];
+	prev: string | null;
+	next: string | null;
+};
 export type AgentTokenRow = {
 	id: string;
 	scope: string;

@@ -235,21 +235,32 @@ test('an agent drafts a project with its updates; the owner approves the group a
 	const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
 	await signIn(page, `media-owner-${t}`, `Media Owner ${t}`, '/drafts');
 	await page.waitForLoadState('networkidle');
-	const group = page.locator(`[data-testid="draft-group"][data-draft-id="${projectDraft}"]`);
-	await expect(group).toBeVisible();
-	await expect(group.getByTestId('draft')).toHaveCount(3);
-	await expect(group.getByTestId('waits-on-project').first()).toBeVisible();
-	const firstCard = group.locator(`[data-testid="draft"][data-draft-id="${firstDraft.draft.id}"]`);
+	const row = page.locator(`[data-group="d${projectDraft}"]`);
+	await expect(row.getByTestId('group-counts')).toHaveText('1 project · 2 updates · 2 with media');
+	await row.click();
+	await expect(page.getByTestId('update-draft')).toHaveCount(2);
+	await expect(page.getByTestId('waits-on-project').first()).toBeVisible();
+	await expect(page.getByTestId('approve').first()).toBeDisabled();
+	// Edit the first update: new text, drop its second picture.
+	const firstCard = page.locator(`[data-testid="update-draft"][data-draft-id="${firstDraft.draft.id}"]`);
 	await expect(firstCard.getByTestId('update-image')).toHaveCount(2);
+	await firstCard.getByTestId('edit').click();
+	await firstCard.getByTestId('edit-body').fill(`First playable, edited ${t}`);
 	await firstCard.getByTestId('remove-media').nth(1).click();
 	await expect(firstCard.getByTestId('update-image')).toHaveCount(1);
-	await group.getByTestId('approve-all').click();
-	await expect(page.getByTestId('drafts-info')).toContainText('2 updates');
+	await firstCard.getByTestId('save').click();
+	await expect(page.getByTestId('review-message')).toContainText('Saved');
+	// Phone width: the group actions stay on screen and nothing scrolls sideways.
+	await expect(page.getByTestId('approve-group')).toBeInViewport();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+	await page.getByTestId('approve-group').click();
+	await expect(page.getByTestId('review-message')).toContainText('Approved the project and 2 drafts');
+	await expect(page.getByTestId('update-draft-done')).toHaveCount(2);
 
 	const [created] = await sql<{ id: number }[]>`select id from project where name = ${`Group project ${t}`}`;
 	const rows = await sql<{ body: string; media: { url: string; kind: string; poster?: string }[] | null; article: string | null }[]>`
 		select body, media, article from project_status where project_id = ${created.id} order by occurred_at`;
-	expect(rows.map((r) => r.body)).toEqual([`First playable ${t}`, `Video demo ${t}`]);
+	expect(rows.map((r) => r.body)).toEqual([`First playable, edited ${t}`, `Video demo ${t}`]);
 	expect(rows[0].media!.map((m) => m.url)).toEqual([pic1]);
 	expect(rows[1].media![0]).toMatchObject({ kind: 'video', poster: pic1 });
 	expect(rows[1].article).toBe('Long **story**');

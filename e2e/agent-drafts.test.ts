@@ -277,20 +277,17 @@ test('the owner sees the drafts with a badge, edits then approves, and rejects',
 	await expect(page.getByTestId('drafts-card')).toBeVisible();
 	await expect(page.getByTestId('drafts-link')).toHaveCount(0);
 	await page.goto(`${hub.testOrigin}/drafts`);
-	await expect(page.getByTestId('draft')).toHaveCount(4);
-	await expect(
-		page.locator(`[data-draft-id="${drafts.status}"] [data-testid="edited-by"]`)
-	).toHaveText('Edited by you');
-	await expect(page.locator(`[data-draft-id="${drafts.create}"]`)).toContainText(
-		'Claude for projects'
-	);
+	// One row per project: the new project, the existing project (an edit and an update), past postups.
+	const rows = page.getByTestId('drafts-active').getByTestId('draft-group-row');
+	await expect(rows).toHaveCount(3);
+	await expect(page.locator(`[data-group="p${projectId}"] [data-testid="group-counts"]`)).toHaveText('1 project edit · 1 update');
 
 	// Edit then approve the new project.
-	const card = page.locator(`[data-draft-id="${drafts.create}"]`);
-	await card.getByRole('button', { name: 'Edit' }).click();
-	await card.locator('input[name="name"]').fill(`Approved project ${t}`);
-	await card.getByRole('button', { name: 'Save and approve' }).click();
-	await expect(page.locator(`[data-draft-id="${drafts.create}"]`)).toHaveCount(0);
+	await page.locator(`[data-group="d${drafts.create}"]`).click();
+	await expect(page.getByTestId('draft-review')).toContainText('Claude for projects');
+	await page.getByTestId('project-name').fill(`Approved project ${t}`);
+	await page.getByTestId('approve-project').click();
+	await expect(page.getByTestId('project-draft-done')).toHaveAttribute('data-status', 'applied');
 	const [made] =
 		await sql`select p.name, c.edits, c.status from project p join project_change c on c.target_project_id = p.id where c.id = ${drafts.create}`;
 	expect(made).toMatchObject({ name: `Approved project ${t}`, status: 'applied' });
@@ -298,12 +295,12 @@ test('the owner sees the drafts with a badge, edits then approves, and rejects',
 	const anon = await pwRequest.newContext({ baseURL: hub.testOrigin });
 	expect(await (await anon.get('/api/projects')).text()).toContain(`Approved project ${t}`);
 
-	// Reject the project change; the project keeps its description.
-	await page
-		.locator(`[data-draft-id="${drafts.update}"]`)
-		.getByRole('button', { name: 'Reject' })
-		.click();
-	await expect(page.locator(`[data-draft-id="${drafts.update}"]`)).toHaveCount(0);
+	// The existing project: reject the change (shown as a diff); the project keeps its description.
+	await page.goto(`${hub.testOrigin}/drafts/p${projectId}`);
+	const edit = page.locator(`[data-testid="project-edit"][data-draft-id="${drafts.update}"]`);
+	await expect(edit.locator('td.old')).toContainText('Real one');
+	await edit.getByTestId('reject-edit').click();
+	await expect(edit).toHaveCount(0);
 	const [p] = await sql`select short_description from project where id = ${projectId}`;
 	expect(p.short_description).toBe('Real one');
 	const api = await agent(projectsToken);
@@ -314,16 +311,15 @@ test('the owner sees the drafts with a badge, edits then approves, and rejects',
 	).toBe(409);
 	await api.dispose();
 
-	// Approve the update and the postup, one at a time (the page ignores clicks while one saves).
-	await page
-		.locator(`[data-draft-id="${drafts.status}"]`)
-		.getByRole('button', { name: 'Approve' })
-		.click();
-	await expect(page.locator(`[data-draft-id="${drafts.status}"]`)).toHaveCount(0);
-	await page
-		.locator(`[data-draft-id="${drafts.postup}"]`)
-		.getByRole('button', { name: 'Approve' })
-		.click();
+	// Approve the update (the owner edited it earlier), then the past postup.
+	const upd = page.locator(`[data-testid="update-draft"][data-draft-id="${drafts.status}"]`);
+	await expect(upd.getByTestId('edited-by')).toHaveText('Edited by you');
+	await upd.getByTestId('approve').click();
+	await expect(page.locator(`[data-testid="update-draft-done"][data-draft-id="${drafts.status}"]`)).toHaveAttribute('data-status', 'applied');
+	await page.goto(`${hub.testOrigin}/drafts/postups`);
+	await page.locator(`[data-testid="postup-draft"][data-draft-id="${drafts.postup}"]`).getByRole('button', { name: 'Approve' }).click();
+	await expect(page.getByTestId('review-message')).toContainText('approved');
+	await page.goto(`${hub.testOrigin}/drafts`);
 	await expect(page.getByTestId('drafts-empty')).toBeVisible();
 	const [u] =
 		await sql`select title, body from project_status where project_id = ${projectId} order by id desc limit 1`;
