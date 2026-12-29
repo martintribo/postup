@@ -34,11 +34,13 @@ Home's "Building" list stays as one-line rows, using the pitch.
 ## Upload flow
 
 1. The client asks for a ticket. Owners use `POST /api/media/uploads`. Agents use `POST /api/agent/media` or the MCP tool `request_media_upload`. The body is `{ filename, contentType, size }`.
-   - The server checks that the user signed in with Google or Apple, then the type, the size and the daily budget (`upload.media`, 200 a day).
+   - The server checks that the user signed in with Google or Apple, then the type and the size, then the daily budgets (UTC day):
+     - per user: `UPLOAD_USER_DAILY` (50), or `UPLOAD_ADMIN_DAILY` (200) for ADMIN_USERNAMES;
+     - site-wide: `UPLOAD_DAILY_MAX` (1000 uploads) and `UPLOAD_DAILY_MB` (5120 declared MB). Past either, uploads answer 503 "paused" until midnight UTC, and the operator gets one ntfy push a day.
    - It answers with `{ url, upload: { method: 'PUT', url, headers } }`.
-2. The client PUTs the bytes to `upload.url` with exactly `upload.headers`, within 10 minutes.
-   - With R2 this is a presigned URL. The content type is part of the signature. The bytes never pass through a Vercel function, so the 4.5 MB body limit doesn't apply.
-   - On a hub the URL is `/api/media/put/{id}?ticket=…`, which works once.
+2. The client PUTs the bytes to `upload.url` with every header in `upload.headers`, within 5 minutes.
+   - With R2 this is a presigned URL. The signature covers the content type, the exact content-length (any other size gets 403) and `if-none-match: *`, so the URL writes the key once (a second PUT gets 412). The bytes never pass through a Vercel function, so the 4.5 MB body limit doesn't apply.
+   - On a hub the URL is `/api/media/put/{id}?ticket=…`, which works once and only for the declared size.
 3. The update or draft sends `media: [{ url, alt?, poster? }]`. The first time a URL is used, `verifyMedia` checks it:
    - the URL must be under this environment's base and belong to one of this user's own uploads;
    - HEAD for the size and stored type;
@@ -49,6 +51,13 @@ Home's "Building" list stays as one-line rows, using the pitch.
    A file that fails is deleted, and its row is marked `rejected` with the reason. A file that passes is `ready`, and later uses read the stored result.
 
 The composer uploads each file as soon as it is picked. For a video it also grabs a still frame in the browser and uploads it as the poster. Agents make a poster with `ffmpeg -i demo.mp4 -frames:v 1 poster.jpg`.
+
+Cleanup runs daily in the summary cron (`src/lib/server/media-cleanup.ts`). It deletes, file and row:
+- uploads never attached within 24 hours;
+- files verifyMedia refused;
+- ready files older than 7 days that no published update and no pending or applied draft uses (for example only rejected or withdrawn drafts).
+
+The daily ntfy summary adds uploads today, MB stored and files cleaned up.
 
 Limits: pictures (PNG, JPEG, WebP, GIF, AVIF) up to 8 MB. Videos (MP4, H.264) up to 25 MB. They play muted and inline, with controls.
 

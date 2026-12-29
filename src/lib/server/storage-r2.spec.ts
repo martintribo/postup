@@ -22,12 +22,15 @@ describe.skipIf(!on)('R2 storage (nonprod)', () => {
 		const key = `media/smoke${Date.now()}${Math.random().toString(36).slice(2, 10)}.png`;
 		const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(64).fill(1)]);
 		try {
-			const put = await s.presignPut(c!, key, 'image/png');
-			// The signature binds the content type: a different one is refused.
-			const wrong = await fetch(put.url, { method: 'PUT', headers: { 'content-type': 'text/html' }, body: png });
-			expect(wrong.status).toBe(403);
-			const ok = await fetch(put.url, { method: 'PUT', headers: put.headers, body: png });
-			expect(ok.status).toBe(200);
+			const put = await s.presignPut(c!, key, 'image/png', png.length);
+			const send = (body: Uint8Array, headers: Record<string, string>) =>
+				fetch(put.url, { method: 'PUT', headers: Object.fromEntries(Object.entries(headers).filter(([k]) => k !== 'content-length')), body: body as unknown as BodyInit }).then((r) => r.status);
+			// The signature binds the content type, the exact size and single use.
+			expect(await send(png, { ...put.headers, 'content-type': 'text/html' })).toBe(403);
+			expect(await send(new Uint8Array(png.length + 100), put.headers)).toBe(403);
+			expect(await send(png.subarray(0, 10), put.headers)).toBe(403);
+			expect(await send(png, put.headers)).toBe(200);
+			expect(await send(png, put.headers)).toBe(412);
 
 			const head = await s.headObject(key);
 			expect(head).toEqual({ size: png.length, type: 'image/png' });
@@ -47,7 +50,7 @@ describe.skipIf(!on)('R2 storage (nonprod)', () => {
 			// What a browser on postup.now sends before its PUT.
 			const pre = await fetch(put.url, {
 				method: 'OPTIONS',
-				headers: { origin: 'https://postup.now', 'access-control-request-method': 'PUT', 'access-control-request-headers': 'content-type' }
+				headers: { origin: 'https://postup.now', 'access-control-request-method': 'PUT', 'access-control-request-headers': 'content-type,if-none-match' }
 			});
 			expect(pre.ok).toBe(true);
 			expect(pre.headers.get('access-control-allow-origin')).toBe('https://postup.now');

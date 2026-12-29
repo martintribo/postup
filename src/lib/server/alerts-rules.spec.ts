@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_THRESHOLDS,
 	dailyPush,
+	uploadsPausedPush,
 	draftsPush,
 	ntfyRequest,
 	quietPush,
@@ -68,7 +69,9 @@ describe('alert text has kinds and counts only', () => {
 		surgePush('posts', 23, t, origin),
 		surgePush('user-writes', 12, t, origin),
 		dailyPush({ signups: 1, postups: 3, projects: 0, updates: 2 }, origin),
-		dailyPush({ signups: 0, postups: 0, projects: 0, updates: 0 }, origin)
+		dailyPush({ signups: 0, postups: 0, projects: 0, updates: 0 }, origin),
+		dailyPush({ signups: 0, postups: 1, projects: 0, updates: 0 }, origin, { uploads: 3, mbStored: 12, cleaned: 1 }),
+		uploadsPausedPush(origin)
 	];
 
 	it('every push links to the admin activity page, never to a profile or post', () => {
@@ -103,6 +106,16 @@ describe('alert text has kinds and counts only', () => {
 				'PostUp daily summary',
 				'Still quiet: no signups, postups, projects or updates in the last 24 hours.',
 				2
+			],
+			[
+				'PostUp daily summary',
+				'Last 24 hours: 0 signups, 1 postup, 0 projects, 0 updates.\nMedia: 3 uploads today, 12 MB stored, 1 unused file cleaned up.',
+				2
+			],
+			[
+				'Uploads paused for today',
+				'The site-wide daily upload budget is used up. New uploads are refused until midnight UTC. Raise UPLOAD_DAILY_MAX or UPLOAD_DAILY_MB if this is expected.',
+				5
 			]
 		]);
 	});
@@ -156,5 +169,13 @@ describe('ntfy request', () => {
 		expect(
 			(ntfyRequest('https://ntfy.sh', 't', p).init.headers as Record<string, string>).authorization
 		).toBeUndefined();
+	});
+});
+
+describe('media in the daily summary', () => {
+	it('adds uploads today, MB stored and files cleaned, counts only', () => {
+		expect(dailyPush({ signups: 1, postups: 0, projects: 0, updates: 0 }, origin, { uploads: 1, mbStored: 40, cleaned: 2 }).body).toBe(
+			'Last 24 hours: 1 signup, 0 postups, 0 projects, 0 updates.\nMedia: 1 upload today, 40 MB stored, 2 unused files cleaned up.'
+		);
 	});
 });

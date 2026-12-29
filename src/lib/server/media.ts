@@ -4,7 +4,11 @@ import type { MediaUploadTicket, UpdateMedia } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import { mediaUpload } from '$lib/server/db/schema';
 import { hasSsoAccount } from '$lib/server/oauth';
-import { rateLimitSubject } from '$lib/server/rate-limit';
+import { env } from '$env/dynamic/private';
+import { alertUploadsPaused } from '$lib/server/alerts';
+import { isAdmin } from '$lib/server/safety';
+import { reserveUpload } from './upload-budget';
+import { uploadLimits } from './upload-budget-rules';
 import {
 	checkUploadRequest,
 	imageSize,
@@ -38,7 +42,7 @@ import {
  * R2_SECRET_ACCESS_KEY, R2_BUCKET and R2_PUBLIC_BASE are set. Files are served from
  * R2_PUBLIC_BASE. A hub (no R2, not on Vercel) keeps files on local disk under static/uploads.
  *
- * Flow: createUpload checks the user, type and size and returns a presigned PUT (10 minutes) for
+ * Flow: createUpload checks the user, type and size and returns a presigned PUT (5 minutes, single use, exact size) for
  * a random key. The bytes go straight to storage, so Vercel's 4.5 MB body limit never applies.
  * The first time an update or draft uses the URL, verifyMedia checks it: HEAD for size and type,
  * a ranged GET for the magic bytes, then for images a full read that strips EXIF/GPS without
@@ -48,17 +52,19 @@ import {
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const bad = (error: string, status = 400): Fail => ({ error, status });
 
-/** SSO account, storage on, and the daily upload budget. */
-export async function guardMediaUpload(userId: string): Promise<Fail | null> {
+/**
+ * SSO account, storage on, and the daily budgets: per user (50, or 200 for admins) and site-wide
+ * (uploads and declared MB). Past the site-wide budget uploads pause for the day and the
+ * operator gets one ntfy push.
+ */
+export async function guardMediaUpload(userId: string, size: number): Promise<Fail | null> {
 	if (!(await hasSsoAccount(userId))) return bad('Sign in with Google or Apple to upload', 403);
 	if (!mediaStorage()) return bad("Uploads aren't available here yet", 503);
-	const gate = await rateLimitSubject('upload.media', userId);
-	if (!gate.ok)
-		return bad(
-			`Too many uploads today; try again in ${Math.ceil(gate.retryAfterSec / 60)} minutes`,
-			429
-		);
-	return null;
+	const limits = uploadLimits(env, await isAdmin(userId));
+	const r = await reserveUpload(userId, size, limits);
+	if (r.ok) return null;
+	if (r.paused) alertUploadsPaused();
+	return bad(r.error, r.status);
 }
 
 /**
@@ -72,7 +78,7 @@ export async function createUpload(
 ): Promise<MediaUploadTicket | Fail> {
 	const checked = checkUploadRequest(raw);
 	if ('error' in checked) return checked;
-	const guard = await guardMediaUpload(userId);
+	const guard = await guardMediaUpload(userId, checked.size);
 	if (guard) return guard;
 	const id = `mu_${randomBytes(12).toString('base64url')}`;
 	const key = `media/${randomBytes(18).toString('base64url')}.${checked.rule.ext}`;
@@ -81,7 +87,7 @@ export async function createUpload(
 	let upload: MediaUploadTicket['upload'];
 	let ticketHash: string | null = null;
 	if (c) {
-		upload = await presignPut(c, key, checked.type);
+		upload = await presignPut(c, key, checked.type, checked.size);
 	} else {
 		const ticket = randomBytes(24).toString('base64url');
 		ticketHash = sha(ticket);
@@ -109,7 +115,7 @@ export async function createUpload(
 	};
 }
 
-/** Hub only: the local PUT target that stands in for R2's presigned URL. One use, 10 minutes. */
+/** Hub only: the local PUT target that stands in for R2's presigned URL. One use, exact size, 5 minutes. */
 export async function receiveLocalPut(
 	id: string,
 	ticket: string,
@@ -136,8 +142,11 @@ export async function receiveLocalPut(
 			await reader.cancel();
 			return bad('The file is larger than allowed', 413);
 		}
-		parts.push(value);
+		// Past the declared size: keep draining (so the client gets an answer), store nothing.
+		if (n <= row.size) parts.push(value);
 	}
+	if (n > row.size) return bad(`Send exactly ${row.size} bytes (the size you asked for); got more`, 413);
+	if (n < row.size) return bad(`Send exactly ${row.size} bytes (the size you asked for); got ${n}`, 400);
 	const bytes = new Uint8Array(n);
 	let at = 0;
 	for (const p of parts) {

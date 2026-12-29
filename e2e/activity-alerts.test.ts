@@ -213,7 +213,7 @@ test('the daily summary needs the cron secret and sends one quiet push', async (
 		click: 'https://postup.now/admin/activity#counts'
 	});
 	expect(daily[0].body).toMatch(
-		/^Last 24 hours: \d+ signups?, \d+ postups?, \d+ projects?, \d+ updates?\.$/
+		/^Last 24 hours: \d+ signups?, \d+ postups?, \d+ projects?, \d+ updates?\.\nMedia: \d+ uploads? today, \d+ MB stored, \d+ unused files? cleaned up\.$/
 	);
 });
 

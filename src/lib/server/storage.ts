@@ -10,7 +10,8 @@ import { matchMediaUrl, parseBases, type MediaUrl } from './media-rules';
  * R2_PUBLIC_BASE), otherwise local disk under static/uploads on a hub. No database here.
  */
 
-export const PUT_TTL_SEC = 600;
+/** How long a presigned PUT stays valid. Short, because each one is single-use and size-bound anyway. */
+export const PUT_TTL_SEC = 300;
 const STATIC = 'static/uploads';
 
 export type R2Config = {
@@ -58,16 +59,22 @@ export const objectUrl = (c: R2Config, key: string) =>
 	`https://${c.accountId}.r2.cloudflarestorage.com/${encodeURIComponent(c.bucket)}/${key}`;
 
 /**
- * A presigned PUT (PUT_TTL_SEC) for one key. The content type is part of the signature, so the
- * uploader must send exactly that header. Size can't be signed; verifyMedia checks it with HEAD.
+ * A presigned PUT (PUT_TTL_SEC) for one key. Signed headers, which R2 enforces: the content type,
+ * the exact content-length (a bigger or smaller body gets 403), and if-none-match: * (the key can
+ * be written once; a second PUT gets 412). The uploader must send exactly `headers`; browsers set
+ * content-length themselves.
  */
-export async function presignPut(c: R2Config, key: string, contentType: string): Promise<{ method: 'PUT'; url: string; headers: Record<string, string> }> {
+export async function presignPut(
+	c: R2Config,
+	key: string,
+	contentType: string,
+	size: number
+): Promise<{ method: 'PUT'; url: string; headers: Record<string, string> }> {
 	const url = new URL(objectUrl(c, key));
 	url.searchParams.set('X-Amz-Expires', String(PUT_TTL_SEC));
-	const signed = await aws(c).sign(new Request(url, { method: 'PUT', headers: { 'content-type': contentType } }), {
-		aws: { signQuery: true, allHeaders: true }
-	});
-	return { method: 'PUT', url: signed.url, headers: { 'content-type': contentType } };
+	const headers = { 'content-type': contentType, 'content-length': String(size), 'if-none-match': '*' };
+	const signed = await aws(c).sign(url.toString(), { method: 'PUT', headers, aws: { signQuery: true, allHeaders: true } });
+	return { method: 'PUT', url: signed.url, headers };
 }
 
 export function publicUrl(key: string): string {

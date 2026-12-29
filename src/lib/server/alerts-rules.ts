@@ -141,12 +141,18 @@ export function reportPush(open: number, origin: string): Push {
 
 export type DailyCounts = { signups: number; postups: number; projects: number; updates: number };
 
-export function dailyPush(c: DailyCounts, origin: string): Push {
+/** Uploads today, megabytes stored, and how many unused files the cleanup deleted. */
+export type MediaCounts = { uploads: number; mbStored: number; cleaned: number };
+
+export function dailyPush(c: DailyCounts, origin: string, m?: MediaCounts): Push {
 	const total = c.signups + c.postups + c.projects + c.updates;
-	const body =
+	const base =
 		total === 0
 			? 'Still quiet: no signups, postups, projects or updates in the last 24 hours.'
 			: `Last 24 hours: ${plural(c.signups, 'signup', 'signups')}, ${plural(c.postups, 'postup', 'postups')}, ${plural(c.projects, 'project', 'projects')}, ${plural(c.updates, 'update', 'updates')}.`;
+	const body = m
+		? `${base}\nMedia: ${plural(m.uploads, 'upload', 'uploads')} today, ${m.mbStored} MB stored, ${plural(m.cleaned, 'unused file', 'unused files')} cleaned up.`
+		: base;
 	return {
 		title: 'PostUp daily summary',
 		body,
@@ -171,5 +177,16 @@ export function ntfyRequest(
 	return {
 		url: `${base.replace(/\/+$/, '')}/${encodeURIComponent(topic)}?${q}`,
 		init: { method: 'POST', headers, body: p.body }
+	};
+}
+
+/** The site-wide daily upload budget is used up; uploads return 503 until tomorrow (UTC). */
+export function uploadsPausedPush(origin: string): Push {
+	return {
+		title: 'Uploads paused for today',
+		body: 'The site-wide daily upload budget is used up. New uploads are refused until midnight UTC. Raise UPLOAD_DAILY_MAX or UPLOAD_DAILY_MB if this is expected.',
+		priority: PRIORITY.urgent,
+		tags: ['warning'],
+		click: dashboardUrl(origin, 'counts')
 	};
 }

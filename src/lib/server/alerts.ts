@@ -11,8 +11,10 @@ import {
 	surgeDue,
 	surgePush,
 	thresholds,
+	uploadsPausedPush,
 	type ActivityKind,
 	type DailyCounts,
+	type MediaCounts,
 	type Push,
 	type SurgeKind
 } from './alerts-rules';
@@ -66,15 +68,23 @@ export async function ntfy(p: Push): Promise<boolean> {
  * atomic upsert on rate_bucket (key `alert:<kind>`, window_start = when it last went out).
  * Returns true when this caller won the claim and should send.
  */
-export async function claimHourly(kind: string): Promise<boolean> {
+export async function claimHourly(kind: string, every: '1 hour' | '24 hours' = '1 hour'): Promise<boolean> {
 	const rows = await query<{ key: string }>(sql`
 		INSERT INTO rate_bucket (key, count, window_start)
 		VALUES (${'alert:' + kind}, 1, now())
 		ON CONFLICT (key) DO UPDATE SET count = rate_bucket.count + 1, window_start = now()
-		WHERE rate_bucket.window_start <= now() - interval '1 hour'
+		WHERE rate_bucket.window_start <= now() - ${every}::interval
 		RETURNING key
 	`);
 	return rows.length > 0;
+}
+
+/** Site-wide upload budget used up: one urgent push a day, counts only. */
+export function alertUploadsPaused(): void {
+	background(async () => {
+		if (!(await claimHourly('uploads-paused', '24 hours'))) return;
+		await ntfy(uploadsPausedPush(origin()));
+	});
 }
 
 function background(work: () => Promise<unknown>): void {
@@ -181,10 +191,21 @@ export async function dailyCounts(): Promise<DailyCounts> {
 }
 
 /** The cron route's work: count the last 24 hours and send the summary (awaited, it is the whole request). */
-export async function sendDailySummary(): Promise<{ counts: DailyCounts; sent: boolean }> {
+export async function sendDailySummary(): Promise<{ counts: DailyCounts; media: MediaCounts; sent: boolean }> {
 	const { pruneRecentViews } = await import('./views');
 	await pruneRecentViews().catch((err) => console.error('views: prune failed', quiet(err)));
+	const { cleanupMedia, mediaBytesStored } = await import('./media-cleanup');
+	const { uploadsToday } = await import('./upload-budget');
+	const cleaned = await cleanupMedia().catch((err) => {
+		console.error('media: cleanup failed', quiet(err));
+		return { deleted: 0, bytes: 0 };
+	});
 	const counts = await dailyCounts();
-	const sent = topic() ? await ntfy(dailyPush(counts, origin())) : false;
-	return { counts, sent };
+	const media = {
+		uploads: await uploadsToday().catch(() => 0),
+		mbStored: Math.round((await mediaBytesStored().catch(() => 0)) / (1024 * 1024)),
+		cleaned: cleaned.deleted
+	};
+	const sent = topic() ? await ntfy(dailyPush(counts, origin(), media)) : false;
+	return { counts, media, sent };
 }

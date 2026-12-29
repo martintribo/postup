@@ -22,7 +22,7 @@ import {
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export const SERVER_INFO = { name: 'postup', title: 'PostUp drafts', version: '1.0.0' };
 const INSTRUCTIONS =
-	'Draft PostUp projects, project updates and past postups for the owner. Nothing you create is public until the owner approves it on https://postup.now/drafts. You can edit or withdraw your own pending drafts; once the owner has edited one, your edits are refused. Post an update draft after each real ship. Updates read like tweets: body is the post text (280 characters or less), article is the optional long story, and media holds up to 4 pictures or videos. To attach a local file: call request_media_upload, PUT the bytes to upload.url with upload.headers (for example curl -X PUT -H "content-type: image/png" --data-binary @shot.png "$URL"), then pass media: [{ url, alt }] to create_update_draft or edit_draft.';
+	'Draft PostUp projects, project updates and past postups for the owner. Nothing you create is public until the owner approves it on https://postup.now/drafts. You can edit or withdraw your own pending drafts; once the owner has edited one, your edits are refused. Post an update draft after each real ship. Updates read like tweets: body is the post text (280 characters or less), article is the optional long story, and media holds up to 4 pictures or videos. To attach a local file: call request_media_upload, PUT the bytes to upload.url with every header in upload.headers (for example curl -sf -X PUT -H "content-type: image/png" -H "content-length: 12345" -H "if-none-match: *" --data-binary @shot.png "$URL"), then pass media: [{ url, alt }] to create_update_draft or edit_draft.';
 
 type Json = Record<string, unknown>;
 type Tool = {
@@ -188,7 +188,7 @@ export const TOOLS: Tool[] = [
 		name: 'request_media_upload',
 		title: 'Upload a picture or video',
 		description:
-			'Get a one-time upload URL for a picture or video to attach to an update draft. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB; for a poster frame, extract one (ffmpeg -i v.mp4 -frames:v 1 poster.jpg) and upload it too. Steps: 1) call this with filename, contentType and size (bytes); 2) PUT the raw bytes to upload.url with exactly upload.headers within 10 minutes, e.g. curl -sf -X PUT -H "content-type: video/mp4" --data-binary @demo.mp4 "<upload.url>"; 3) pass media: [{ url, alt, poster? }] to create_update_draft or edit_draft. The file is checked when a draft uses it (real type from its bytes, size, H.264 for video); location data is removed from photos.',
+			'Get a one-time upload URL for a picture or video to attach to an update draft. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB; for a poster frame, extract one (ffmpeg -i v.mp4 -frames:v 1 poster.jpg) and upload it too. Steps: 1) call this with filename, contentType and size (bytes); 2) within 5 minutes, PUT the raw bytes to upload.url sending every header in upload.headers (content-type, content-length, if-none-match), e.g. curl -sf -X PUT -H "content-type: video/mp4" -H "content-length: 5435616" -H "if-none-match: *" --data-binary @demo.mp4 "<upload.url>"; the URL works once and only for exactly the declared size; 3) pass media: [{ url, alt, poster? }] to create_update_draft or edit_draft. The file is checked when a draft uses it (real type from its bytes, size, H.264 for video); location data is removed from photos.',
 		inputSchema: {
 			type: 'object',
 			properties: {

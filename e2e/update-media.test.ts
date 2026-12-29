@@ -184,7 +184,25 @@ test('media must be a real file of the right type on our storage', async () => {
 	const tk = await (await api.post('/api/agent/media', { data: { contentType: 'image/png', size: square.length } })).json();
 	expect((await api.fetch(tk.upload.url, { method: 'PUT', headers: tk.upload.headers, data: square })).status()).toBe(200);
 	expect((await api.fetch(tk.upload.url, { method: 'PUT', headers: tk.upload.headers, data: square })).status()).toBe(403);
+	// Exactly the declared size: more or less is refused, and nothing is stored.
+	const tk2 = await (await api.post('/api/agent/media', { data: { contentType: 'image/png', size: square.length } })).json();
+	const big = Buffer.concat([square, Buffer.alloc(1024)]);
+	expect((await api.fetch(tk2.upload.url, { method: 'PUT', headers: tk2.upload.headers, data: big })).status()).toBe(413);
+	const tk3 = await (await api.post('/api/agent/media', { data: { contentType: 'image/png', size: square.length } })).json();
+	expect((await api.fetch(tk3.upload.url, { method: 'PUT', headers: tk3.upload.headers, data: square.subarray(0, 100) })).status()).toBe(400);
 	await api.dispose();
+});
+
+test('a user can start 50 uploads a day; the 51st is refused', async ({ browser }) => {
+	const page = await (await browser.newContext()).newPage();
+	await signIn(page, `media-limit-${t}`, `Limit ${t}`);
+	for (let i = 0; i < 50; i++) {
+		const r = await page.request.post('/api/media/uploads', { data: { contentType: 'image/png', size: 10 } });
+		expect(r.status(), `upload ${i + 1}`).toBe(201);
+	}
+	const over = await page.request.post('/api/media/uploads', { data: { contentType: 'image/png', size: 10 } });
+	expect(over.status()).toBe(429);
+	expect((await over.json()).error).toMatch(/50 files a day/);
 });
 
 test('an agent drafts a project with its updates; the owner approves the group and removes one picture', async ({
