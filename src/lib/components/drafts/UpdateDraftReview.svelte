@@ -140,7 +140,7 @@
 		{/if}
 	</article>
 {:else}
-	<div class="ud done {status}" data-testid="update-draft-done" data-draft-id={d.id} data-status={status}>
+	<div class="ud decided {status}" data-testid="update-draft-done" data-draft-id={d.id} data-status={status}>
 		<span class="dot" aria-hidden="true"></span>
 		<span class="sm">
 			<b>{status === 'applied' ? 'Approved' : status === 'rejected' ? 'Rejected' : status === 'withdrawn' ? 'Withdrawn' : status}</b>
@@ -237,7 +237,7 @@
 		cursor: pointer;
 		padding: 0 10px;
 	}
-	.done {
+	.decided {
 		flex-direction: row;
 		align-items: center;
 		gap: 10px;
@@ -245,7 +245,7 @@
 		border: 1px solid var(--pu-border, #e3e3df);
 		border-radius: 12px;
 	}
-	.done .sm {
+	.decided .sm {
 		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
@@ -257,10 +257,10 @@
 		background: var(--pu-muted, #6b6b67);
 		flex: none;
 	}
-	.done.applied .dot {
+	.decided.applied .dot {
 		background: var(--pu-accent, #0f9d63);
 	}
-	.done.rejected .dot {
+	.decided.rejected .dot {
 		background: var(--pu-danger, #d93a3a);
 	}
 	.over {

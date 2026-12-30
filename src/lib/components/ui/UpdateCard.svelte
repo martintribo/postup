@@ -5,6 +5,7 @@
 	 * article. Media boxes reserve their space from width/height, so nothing shifts as they load.
 	 * "Read more" is a <details>, so it works before hydration too.
 	 */
+	import { SvelteSet } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import type { UpdateCardView } from '$lib/contracts';
 	import { renderArticle } from '$lib/markdown-lite';
@@ -38,14 +39,17 @@
 	const lead = $derived(u.pitch && !u.text.startsWith(u.pitch) ? u.pitch : null);
 	const body = $derived(u.text || (lead ? '' : u.title || ''));
 	const hasMore = $derived(!!u.article || long);
-	const n = $derived(u.media.length);
-	const images = $derived(u.media.map((m, i) => ({ m, i })).filter((x) => x.m.kind === 'image'));
+	/** Files that failed to load drop out of the grid, so a broken link never leaves an empty box. */
+	const failed = new SvelteSet<string>();
+	const shown = $derived(u.media.map((m, i) => ({ m, i })).filter((x) => !failed.has(x.m.url)));
+	const n = $derived(shown.length);
+	const images = $derived(shown.filter((x) => x.m.kind === 'image'));
 
 	function ratio(w?: number | null, h?: number | null) {
 		if (!w || !h) return 16 / 9;
 		return Math.min(2, Math.max(0.8, w / h));
 	}
-	const single = $derived(n === 1 ? ratio(u.media[0].width, u.media[0].height) : 16 / 9);
+	const single = $derived(n === 1 ? ratio(shown[0].m.width, shown[0].m.height) : 16 / 9);
 
 	let open = $state<number | null>(null);
 	let expanded = $state(false);
@@ -98,7 +102,7 @@
 
 	{#if n}
 		<div class="ucm n{n}" style:aspect-ratio={n === 1 ? single : 16 / 9} data-testid="update-media">
-			{#each u.media as m, i (m.url)}
+			{#each shown as { m, i } (m.url)}
 				<div class="ucb">
 					{#if m.kind === 'video'}
 						<video
@@ -111,6 +115,7 @@
 							width={m.width ?? undefined}
 							height={m.height ?? undefined}
 							aria-label={m.alt ?? 'Video'}
+							onerror={() => failed.add(m.url)}
 							data-testid="update-video"
 						></video>
 					{:else}
@@ -127,6 +132,7 @@
 								height={m.height ?? undefined}
 								loading="lazy"
 								decoding="async"
+								onerror={() => failed.add(m.url)}
 								data-testid="update-image"
 							/>
 						</a>

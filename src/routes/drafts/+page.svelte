@@ -110,7 +110,7 @@
 			{/if}
 
 			{#if done.length}
-				<details class="done" data-testid="drafts-done">
+				<details class="fold" data-testid="drafts-done">
 					<summary>Done ({done.length})</summary>
 					<div class="list">{#each done as g (g.key)}{@render row(g)}{/each}</div>
 				</details>
@@ -138,35 +138,38 @@
 				{/each}
 			{/if}
 
-			<h2>Agent tokens</h2>
-			{#if data.tokens.length === 0}
-				<p class="mu">No active tokens. <a href={resolve('/projects/agent')}>Make one</a> for an agent.</p>
-			{:else}
-				{#each data.tokens as t (t.id)}
-					<div class="card tok" data-testid="token">
-						<label>
-							<span>Name</span>
-							<input
-								value={t.label ?? ''}
-								placeholder={`Agent ${t.agentSessionId.slice(0, 6)}`}
-								onchange={(e) => run(t.id, () => updateAgentToken(t.id, { label: (e.currentTarget as HTMLInputElement).value }), 'Could not save the token setting.')}
-							/>
-						</label>
-						<label class="check">
-							<input
-								type="checkbox"
-								checked={t.autoPublish}
-								disabled={busy === t.id}
-								onchange={(e) => run(t.id, () => updateAgentToken(t.id, { autoPublish: (e.currentTarget as HTMLInputElement).checked }), 'Could not save the token setting.')}
-							/>
-							<span>Publish updates without review</span>
-						</label>
-						<div class="mu sm">{t.mcp ? 'MCP connection' : 'Token'} · {t.scope} scope · expires {when(t.expiresAt)}</div>
-						<button type="button" class="btn sec" disabled={busy === t.id} onclick={() => run(t.id, () => revokeAgentToken(t.id), 'Could not revoke the token.')}>Revoke</button>
-					</div>
-				{/each}
-				<p class="mu sm"><a href={resolve('/projects/agent')}>Make or revoke tokens</a></p>
-			{/if}
+			<!-- Tokens are set up once; keep them out of the way of the review. -->
+			<details class="fold" data-testid="drafts-tokens">
+				<summary>Agent tokens ({data.tokens.length})</summary>
+				{#if data.tokens.length === 0}
+					<p class="mu">No active tokens. <a href={resolve('/projects/agent')}>Make one</a> for an agent.</p>
+				{:else}
+					{#each data.tokens as t (t.id)}
+						<div class="card tok" data-testid="token">
+							<label>
+								<span>Name</span>
+								<input
+									value={t.label ?? ''}
+									placeholder={`Agent ${t.agentSessionId.slice(0, 6)}`}
+									onchange={(e) => run(t.id, () => updateAgentToken(t.id, { label: (e.currentTarget as HTMLInputElement).value }), 'Could not save the token setting.')}
+								/>
+							</label>
+							<label class="check">
+								<input
+									type="checkbox"
+									checked={t.autoPublish}
+									disabled={busy === t.id}
+									onchange={(e) => run(t.id, () => updateAgentToken(t.id, { autoPublish: (e.currentTarget as HTMLInputElement).checked }), 'Could not save the token setting.')}
+								/>
+								<span>Publish updates without review</span>
+							</label>
+							<div class="mu sm">{t.mcp ? 'MCP connection' : 'Token'} · {t.scope} scope · expires {when(t.expiresAt)}</div>
+							<button type="button" class="btn sec" disabled={busy === t.id} onclick={() => run(t.id, () => revokeAgentToken(t.id), 'Could not revoke the token.')}>Revoke</button>
+						</div>
+					{/each}
+					<p class="mu sm"><a href={resolve('/projects/agent')}>Make or revoke tokens</a></p>
+				{/if}
+			</details>
 		{/if}
 	</div>
 </div>
@@ -286,13 +289,28 @@
 		background: rgb(217 119 6 / 0.14);
 		color: #b45309;
 	}
-	.done summary {
+	.fold summary {
 		cursor: pointer;
 		font-weight: 700;
-		min-height: 40px;
+		min-height: 44px;
 		display: flex;
 		align-items: center;
+		gap: 6px;
 		margin-top: 16px;
+		list-style: none;
+	}
+	.fold summary::-webkit-details-marker {
+		display: none;
+	}
+	.fold summary::before {
+		content: '›';
+		display: inline-block;
+		width: 1em;
+		font-size: 1.2em;
+		transition: transform 0.15s;
+	}
+	.fold[open] summary::before {
+		transform: rotate(90deg);
 	}
 	.card {
 		border: 1px solid var(--pu-border);

@@ -21,7 +21,7 @@
 	});
 
 	const g = $derived(data.group);
-	const TYPES = ['software', 'art', 'writing', 'business', 'activities'];
+	const TYPES = { software: 'Software', art: 'Art', writing: 'Writing', business: 'Business', activities: 'Activities' } as const;
 	const BADGE = { new: 'New project', existing: 'Edits to existing', postups: 'Past postups' } as const;
 	const FIELD: Record<string, string> = { name: 'Name', type: 'Type', shortDescription: 'One line', description: 'Description', active: 'Active' };
 
@@ -46,8 +46,15 @@
 		description: text(create?.payload.description)
 	});
 	let form = $state({ name: '', type: 'software', shortDescription: '', description: '' });
+	/** On a phone the project starts as a short card; Edit opens the full form. Desktop always shows the form. */
+	let editingProject = $state(false);
 	const resetForm = () => (form = blank());
-	afterNavigate(resetForm);
+	afterNavigate(() => {
+		resetForm();
+		editingProject = false;
+		message = '';
+		error = '';
+	});
 	function projectChanges(): Record<string, unknown> {
 		if (!create) return {};
 		const out: Record<string, unknown> = {};
@@ -58,6 +65,14 @@
 	let busy = $state(false);
 	let message = $state('');
 	let error = $state('');
+	// The note lives in the fixed bottom bar, so it never pushes the cards around; it fades after a while.
+	$effect(() => {
+		if (!message) return;
+		const t = setTimeout(() => (message = ''), 6000);
+		return () => clearTimeout(t);
+	});
+	/** The description without the markdown icon image, for the short card. */
+	const summaryText = (v: string) => v.replace(/!\[[^\]]*\]\([^)\s]+\)/g, '').trim();
 
 	async function act(d: Draft, action: 'accept' | 'save' | 'reject' | 'reopen', edits?: Record<string, unknown>) {
 		if (busy) return;
@@ -77,7 +92,10 @@
 							: `${what} rejected${r?.withdrawn ? `; its ${plural(r.withdrawn, 'update was', 'updates were')} withdrawn too` : ''}.`;
 			await invalidateAll();
 			// Keep unsaved project edits when acting on an update; refill after the project changed.
-			if (d.action === 'create') resetForm();
+			if (d.action === 'create') {
+				resetForm();
+				editingProject = false;
+			}
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Something went wrong. Try again.';
 		} finally {
@@ -167,10 +185,6 @@
 				{#if g.next}<a class="mini" href={resolve('/drafts/[group]', { group: g.next })} data-testid="next-group">Next →</a>{/if}
 			</nav>
 		</div>
-		<div class="live" aria-live="polite">
-			{#if error}<p class="err" role="alert">{error}</p>{/if}
-			{#if message}<p class="ok sm" data-testid="review-message">{message}</p>{/if}
-		</div>
 
 		<div class="cols">
 			<section class="left" aria-label="Project">
@@ -184,8 +198,18 @@
 							<div><h2>{form.name || 'New project'}</h2><span class="mu xs">Suggested by {create.agent.label || `Agent ${create.agent.ref}`} · {when(create.createdAt)}</span></div>
 						</div>
 						{#if create.status === 'pending'}
+							<div class="sum" class:open={editingProject} data-testid="project-summary">
+								<p class="sum-meta"><span class="badge">{TYPES[form.type as keyof typeof TYPES] ?? form.type}</span>{#if form.shortDescription}<span class="sm"> {form.shortDescription}</span>{/if}</p>
+								{#if summaryText(form.description)}<p class="sum-desc sm">{summaryText(form.description)}</p>{/if}
+								<div class="row">
+									<button type="button" class="btn" disabled={busy} onclick={() => act(create, 'accept', projectChanges())} data-testid="approve-project-card">Approve</button>
+									<button type="button" class="btn sec" disabled={busy} onclick={() => (editingProject = true)} data-testid="edit-project">Edit</button>
+									<button type="button" class="btn sec" disabled={busy} onclick={() => act(create, 'reject')} data-testid="reject-project-card">Reject</button>
+								</div>
+							</div>
 							<form
 								class="pf"
+								class:open={editingProject}
 								data-testid="project-form"
 								onsubmit={(e) => {
 									e.preventDefault();
@@ -194,13 +218,14 @@
 							>
 								<label><span>Name</span><input bind:value={form.name} maxlength="80" required data-testid="project-name" /></label>
 								<label><span>Type</span>
-									<select bind:value={form.type}>{#each TYPES as t (t)}<option value={t}>{t}</option>{/each}</select></label>
+									<select bind:value={form.type} data-testid="project-type">{#each Object.entries(TYPES) as [v, label] (v)}<option value={v}>{label}</option>{/each}</select></label>
 								<label><span>One line</span><input bind:value={form.shortDescription} maxlength="200" /></label>
 								<label><span>Description</span><textarea rows="7" bind:value={form.description}></textarea></label>
 								<div class="row">
 									<button type="submit" class="btn" disabled={busy} data-testid="approve-project">Approve project</button>
 									<button type="button" class="btn sec" disabled={busy} onclick={() => act(create, 'save', projectChanges())} data-testid="save-project">Save edits</button>
 									<button type="button" class="btn sec" disabled={busy} onclick={() => act(create, 'reject')} data-testid="reject-project">Reject</button>
+									<button type="button" class="btn sec phone" onclick={() => (editingProject = false)}>Close</button>
 								</div>
 							</form>
 						{:else}
@@ -251,15 +276,29 @@
 					{/if}
 				</div>
 
-				{#if anyPending}
-					<div class="group-actions" data-testid="group-actions">
-						{#if waiting && pendingUpdates.length}<p class="mu xs">Updates can't go live before their project. This approves the project, then each update.</p>{/if}
-						<button type="button" class="btn" disabled={busy} onclick={approveAll} data-testid="approve-group">
-							{pendingProject.length ? `Approve project + ${plural(pendingUpdates.length + pendingPostups.length, 'update', 'updates')}` : `Approve ${plural(pendingUpdates.length + pendingPostups.length, 'draft', 'drafts')}`}
-						</button>
-						<button type="button" class="btn sec" disabled={busy} onclick={rejectAll} data-testid="reject-group">Reject all</button>
+				<div class="group-actions" data-testid="group-actions">
+					<div class="live" aria-live="polite">
+						{#if error}<p class="err sm" role="alert">{error}</p>{/if}
+						{#if message}<p class="ok sm" data-testid="review-message">{message}</p>{/if}
 					</div>
-				{/if}
+					{#if anyPending}
+						{#if waiting && pendingUpdates.length}<p class="mu xs hint">Updates can't go live before their project. This approves the project, then each update.</p>{/if}
+						<div class="ga">
+							<button type="button" class="btn" disabled={busy} onclick={approveAll} data-testid="approve-group">
+								{#if pendingProject.length}<span>Approve project<span class="wide"> + {plural(pendingUpdates.length + pendingPostups.length, 'update', 'updates')}</span><span class="narrow"> + {pendingUpdates.length + pendingPostups.length}</span></span>{:else}Approve {plural(pendingUpdates.length + pendingPostups.length, 'draft', 'drafts')}{/if}
+							</button>
+							<button type="button" class="btn sec" disabled={busy} onclick={rejectAll} data-testid="reject-group">Reject all</button>
+						</div>
+					{:else}
+						<div class="ga">
+							{#if g.next}
+								<a class="btn next" href={resolve('/drafts/[group]', { group: g.next })} data-testid="next-big">All done here · Next project →</a>
+							{:else}
+								<a class="btn next" href={resolve('/drafts')} data-testid="next-big">All done · Back to drafts</a>
+							{/if}
+						</div>
+					{/if}
+				</div>
 			</section>
 
 			<section class="right" aria-label="Updates">
@@ -303,10 +342,9 @@
 		cursor: not-allowed;
 	}
 	.rev {
-		padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+		padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 	}
 	.top,
-	.live,
 	.cols {
 		max-width: 1180px;
 		margin: 0 auto;
@@ -469,47 +507,109 @@
 		gap: 8px;
 		margin-top: 12px;
 	}
+	.ga {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
 	.group-actions .btn {
 		height: 48px;
 	}
+	.live:not(:has(p)) {
+		display: none;
+	}
+	.live p {
+		margin: 0;
+	}
+	.next {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-decoration: none;
+	}
+	.sum,
+	.narrow {
+		display: none;
+	}
+	.phone {
+		display: none;
+	}
 	@media (max-width: 899px) {
+		.rev {
+			/* Room for the fixed action bar and its note. */
+			padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+		}
 		.group-actions {
 			position: fixed;
 			left: 0;
 			right: 0;
-			bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-			z-index: 20;
+			bottom: 0;
+			z-index: 40;
 			margin: 0;
-			padding: 10px 16px;
+			padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+			gap: 6px;
 			background: var(--pu-surface, #fff);
 			border-top: 1px solid var(--pu-border, #e3e3df);
 			box-shadow: 0 -6px 20px rgb(0 0 0 / 0.08);
-			flex-direction: row;
-			flex-wrap: wrap;
 		}
-		.group-actions {
-			flex-wrap: nowrap;
-			gap: 8px;
-			padding: 8px 12px;
-		}
-		.group-actions p {
+		.group-actions .hint {
 			display: none;
 		}
+		.ga {
+			flex-direction: row;
+		}
 		.group-actions .btn {
-			height: 44px;
+			height: 48px;
 			flex: 2 1 0;
-			font-size: 0.9rem;
+			font-size: 0.95rem;
 			padding: 0 10px;
 		}
 		.group-actions .btn.sec {
 			flex: 1 1 0;
 		}
-		.rev {
-			padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+		/* Phone: a short project card first; Edit swaps in the full form. */
+		.sum {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+		.sum.open,
+		.pf:not(.open) {
+			display: none;
+		}
+		.phone {
+			display: inline-flex;
 		}
 	}
+	/* A one-line Approve on small phones: "Approve project + 3". */
+	@media (max-width: 480px) {
+		.group-actions .wide {
+			display: none;
+		}
+		.group-actions .narrow {
+			display: inline;
+		}
+	}
+	.sum-meta,
+	.sum-desc {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.sum-desc {
+		color: var(--pu-muted);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
 	:global([data-theme='night']) .group-actions {
-		background: rgba(18, 20, 26, 0.96);
+		background: var(--pu-surface, #15171d);
+	}
+	@media (min-width: 900px) {
+		:global([data-theme='night']) .group-actions {
+			background: none;
+		}
 	}
 	.ups {
 		display: flex;

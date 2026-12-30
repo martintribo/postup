@@ -115,6 +115,7 @@
 {/if}
 <SignInSheet providers={page.data?.providers ?? []} password={page.data?.password === true} />
 
-{#if showSwitcher}
+<!-- The review pages keep their action bar at the bottom; the style pill would sit on it. -->
+{#if showSwitcher && !page.url.pathname.startsWith('/drafts')}
 	<StyleSwitcher current={theme} />
 {/if}

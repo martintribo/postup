@@ -170,6 +170,12 @@ export async function draftGroup(userId: string, key: string): Promise<DraftGrou
 			.map(view),
 		postups: rows.filter((r) => r.action === 'postup').map(view),
 		prev: i > 0 ? order[i - 1].key : null,
-		next: i >= 0 && i < order.length - 1 ? order[i + 1].key : null
+		// A finished group sorts after every waiting one, so its "next" is the first group still waiting.
+		next:
+			pendingCount(summary) === 0
+				? (order.find((g) => g.key !== key)?.key ?? null)
+				: i >= 0 && i < order.length - 1
+					? order[i + 1].key
+					: null
 	};
 }
