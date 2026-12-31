@@ -460,7 +460,7 @@ export type HomeLately = {
 
 export type HomeUpdate = { id: number; pitch: string; meta: string; href: string };
 
-/** One project on home: its cover and description, then its newest updates as tweet cards. */
+/** One project row on home: its cover and description, then its newest updates as tweet cards, scrolling sideways. */
 export type HomeProject = {
 	id: number;
 	name: string;
@@ -473,8 +473,10 @@ export type HomeProject = {
 	ownerAvatar: string | null;
 	/** "Blue Bottle · 0.4 mi" or the area name. */
 	meta: string;
-	/** Up to two newest updates, newest first. */
+	/** Up to six newest updates, newest first. */
 	cards: UpdateCardView[];
+	/** All of the project's updates (the row's "See all" card). */
+	updateCount: number;
 };
 
 export type HomeWeek = { id: number; name: string; n: number; who: string[]; latitude: number; longitude: number };

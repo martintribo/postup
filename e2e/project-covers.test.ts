@@ -38,6 +38,8 @@ async function upload(bytes: Buffer, contentType: string): Promise<string> {
 test.afterAll(async () => {
 	await api?.dispose();
 	await sql`delete from post where activity = ${'cover session ' + t}`;
+	// Keep carried-over test databases tidy: lists cap at 60 and rank projects with a cafe first.
+	await sql`update project set hidden = true where name = ${'Covered ' + t}`;
 	await sql`delete from place where name = ${'Cover Cafe ' + t}`;
 	await sql.end();
 });
@@ -94,6 +96,37 @@ test('home shows the project with its cover, description and newest update card'
 	// Only the first picture on the page loads eagerly.
 	await expect(card.getByTestId('home-project-cover')).toHaveAttribute('loading', 'eager');
 	await expect(card.getByTestId('update-image')).toHaveAttribute('loading', 'lazy');
+});
+
+test('each project is one row that scrolls sideways: six updates, then See all; keys and arrows scroll it', async () => {
+	for (let n = 1; n <= 6; n++) {
+		const r = await page.request.post(`/api/projects/${projectId}/updates`, { data: { pitch: `Row update ${n}`, notes: `Row update ${n} ${t}` } });
+		expect(r.status(), await r.text()).toBeLessThan(300);
+	}
+	await page.goto(`/?lat=${lat}&lng=${lng}&mode=building`);
+	const row = page.locator(`[data-testid="home-project"][data-project-id="${projectId}"] [data-testid="home-row"]`);
+	await expect(row.getByTestId('home-row-card')).toHaveCount(6);
+	await expect(row.getByTestId('home-row-more')).toContainText('See all 7 updates');
+	await expect(row.getByTestId('home-row-card').first()).toContainText('Row update 6');
+	// Cards keep a fixed width on desktop and the row overflows sideways.
+	const box = await row.getByTestId('home-row-card').first().boundingBox();
+	expect(Math.round(box!.width)).toBe(340);
+	expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+
+	await row.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
+	const afterKey = await row.evaluate((el) => el.scrollLeft);
+	await row.hover();
+	const next = page.locator(`[data-testid="home-project"][data-project-id="${projectId}"] [data-testid="home-row-next"]`);
+	await expect(next).toBeVisible();
+	await next.click();
+	await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(afterKey + 100);
+	// The page itself still scrolls vertically.
+	await page.mouse.wheel(0, 400);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	await row.getByTestId('home-row-more').click();
+	await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`));
 });
 
 test('the project page, the list and the profile use the cover', async () => {

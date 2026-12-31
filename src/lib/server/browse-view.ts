@@ -41,16 +41,17 @@ function updateRow(c: { id: number; name: string; owner: string | null; lastUpda
 	return { id: c.id, pitch: c.lastUpdate || c.name, meta, href: `/projects/${c.id}` };
 }
 
-/** Home's project cards: cover, description, and each project's two newest updates as tweet cards. */
-async function homeProjects(cards: ProjectCard[], areaName: string): Promise<HomeProject[]> {
+/** Home's project rows: cover and description, then the project's newest updates as tweet cards (up to `perRow`). */
+async function homeProjects(cards: ProjectCard[], areaName: string, perRow = 6): Promise<HomeProject[]> {
 	if (!cards.length) return [];
 	const ids = cards.map((c) => c.id);
-	const rows = await query<{ id: number; projectId: number; pitch: string | null; title: string | null; body: string; media: unknown; article: string | null; at: Date | string }>(sql`
-		select id, "projectId", pitch, title, body, media, article, at from (
+	const rows = await query<{ id: number; projectId: number; pitch: string | null; title: string | null; body: string; media: unknown; article: string | null; at: Date | string; total: number | string }>(sql`
+		select id, "projectId", pitch, title, body, media, article, at, total from (
 			select s.id, s.project_id as "projectId", s.pitch, s.title, s.body, s.media, s.article, s.occurred_at as at,
-				row_number() over (partition by s.project_id order by s.occurred_at desc) as n
+				row_number() over (partition by s.project_id order by s.occurred_at desc) as n,
+				count(*) over (partition by s.project_id) as total
 			from project_status s where s.project_id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})
-		) r where n <= 2 order by at desc`);
+		) r where n <= ${perRow} order by at desc`);
 	return cards.map((c) => {
 		const where = [c.cafe, distLabel(c.miles)].filter(Boolean).join(' · ');
 		return {
@@ -63,6 +64,7 @@ async function homeProjects(cards: ProjectCard[], areaName: string): Promise<Hom
 			owner: c.owner,
 			ownerAvatar: c.ownerAvatar,
 			meta: [c.owner, where || areaName].filter(Boolean).join(' · '),
+			updateCount: Number([...rows].find((r) => r.projectId === c.id)?.total ?? 0),
 			cards: [...rows]
 				.filter((r) => r.projectId === c.id)
 				.map((r) => updateCard({ ...r, media: asMediaList(r.media), projectName: c.name, projectDescription: c.description, projectCover: c.pic }))
@@ -182,7 +184,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 
 	const cards = cardsAll.slice(0, 3);
 	const updates = cards.map((c) => updateRow(c, areaName));
-	const projects = await homeProjects(cardsAll.slice(0, 4), areaName);
+	const projects = await homeProjects(cardsAll.slice(0, 8), areaName);
 	return {
 		areaName,
 		location: { latitude: lat, longitude: lng, city: location.city, country: location.country },
