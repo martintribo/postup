@@ -148,7 +148,9 @@ export const project = pgTable('project', {
 	userId: text('user_id').references(() => user.id),
 	createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date()),
 	updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().$defaultFn(() => new Date()),
-	lastPostUpAt: timestamp('last_post_up_at', { withTimezone: true, mode: 'date' })
+	lastPostUpAt: timestamp('last_post_up_at', { withTimezone: true, mode: 'date' }),
+	/** The cover picture the owner (or an approved draft) chose. Null: use the newest update's first image. */
+	coverMedia: jsonb('cover_media').$type<import('$lib/contracts').ProjectCover>()
 });
 
 export type Project = typeof project.$inferSelect;

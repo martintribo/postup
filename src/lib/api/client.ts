@@ -36,6 +36,7 @@ import {
 	type ProjectUpdate,
 	type ProjectUpdateInput,
 	type MediaUploadTicket,
+	type ProjectCover,
 	type DraftGroupDetail,
 	type DraftGroupSummary,
 	type SessionPayload
@@ -171,6 +172,15 @@ export function reviewDraft(
 	fetchFn: typeof fetch = fetch
 ): Promise<unknown> {
 	return send(fetchFn, `/api/drafts/${id}`, { method: 'POST', body: JSON.stringify({ action, ...(edits ? { edits } : {}) }) });
+}
+
+/** Owner edit of their own project. `cover: null` clears the cover (the newest update's picture shows). */
+export function editProject(
+	id: number,
+	fields: { name?: string; shortDescription?: string; description?: string; cover?: ProjectCover | null },
+	fetchFn: typeof fetch = fetch
+): Promise<{ project: { id: number; name: string; cover: ProjectCover | null } }> {
+	return send(fetchFn, `/api/projects/${id}`, { method: 'PATCH', body: JSON.stringify(fields) });
 }
 
 export function listAgentTokens(fetchFn: typeof fetch = fetch): Promise<{ tokens: AgentTokenRow[] }> {

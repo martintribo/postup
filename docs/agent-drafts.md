@@ -44,7 +44,7 @@ curl -s -H "$AUTH" -H 'content-type: application/json' $API/postups \
 
 Field rules:
 
-- **Project:** `name` up to 80 characters. `type` is software, art, writing, business or activities. `shortDescription` up to 200 characters.
+- **Project:** `name` up to 80 characters. `type` is software, art, writing, business or activities. `shortDescription` up to 200 characters. `cover` is optional: `{ "url": "...", "alt": "..." }` with a picture uploaded through `POST $API/media` (same upload as update media). On an edit draft, `"cover": null` removes it. Without a cover, home, the project list, the profile and the project page use the newest update's first picture (or a video's poster). The owner can also pick or upload a cover on the project's Edit screen or in the draft review.
 - **Update:** `body` is required: the post text, 280 characters or less. `media` is up to 4 pictures or videos from `POST $API/media`; see docs/update-media.md. `article` is optional markdown behind "Read more", with `title` as its heading. `pitch` is at most 60 characters.
 - **Update on a drafted project:** `POST $API/drafts/{projectDraftId}/updates`. It waits for the owner to approve the project, then gets its own review. Rejecting or withdrawing the project withdraws it.
 - **Postup:** for past sessions only. `startedAt` can't be in the future, and `hours` is 1 to 12. When the owner approves it, it is published as an ended postup, never as a live "here now" one.

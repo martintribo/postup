@@ -32,6 +32,9 @@
 	}
 	const postups = $derived(`${data.stats.total} ${data.stats.total === 1 ? 'postup' : 'postups'}`);
 	const previewImage = $derived(p.cover ? new URL(p.cover, page.url.origin).href : '');
+	// A cover that fails to load leaves the plain header instead of a broken image.
+	let coverFailed = $state(false);
+	const cover = $derived(coverFailed ? null : p.cover);
 </script>
 
 <svelte:head>
@@ -46,7 +49,7 @@
 <div class="scr-invite-project" data-testid="invite-project">
 	<header class="nb"><span class="ib"></span><b class="brand2"><Icon name="coffee" size={16} /> postup</b><span class="nr"></span></header>
 	<div class="pad done inv">
-		{#if p.cover}<img class="invimg" src={p.cover} alt="" />{/if}
+		{#if cover}<img class="invimg" src={cover} alt={p.coverAlt ?? ''} onerror={() => (coverFailed = true)} />{/if}
 		{#if p.owner}<div class="pair"><Av name={p.owner} src={p.ownerAvatar} size={56} /></div>{/if}
 		<h1>{first ? `${first} is building ${p.name}` : p.name}</h1>
 		<p class="mu">{first ? `See updates, follow, or join ${first}'s next postup.` : 'See updates, follow, or join the next postup.'}</p>
@@ -59,8 +62,8 @@
 </div>
 {:else}
 <div class="scr-project" data-testid="project-page">
-	<div class={['hero-img sm', { nocover: !p.cover }]}>
-		{#if p.cover}<img src={p.cover} alt="" />{/if}
+	<div class={['hero-img sm', { nocover: !cover }]}>
+		{#if cover}<img src={cover} alt={p.coverAlt ?? ''} fetchpriority="high" onerror={() => (coverFailed = true)} data-testid="project-cover" />{/if}
 		<div class="hg"></div>
 		<TopBar clear href="/projects">
 			{#snippet right()}{#if shareReady}<button class="ib fl" onclick={() => (shareOpen = true)} aria-label="Share" data-testid="share"><Icon name="share" size={20} /></button>{/if}<a class="ib fl" href="/projects/new" aria-label="New"><Icon name="plus" size={20} /></a>{/snippet}
@@ -76,6 +79,7 @@
 		<div class="row2">
 			{#if data.isOwner}
 				<a class="btn sec" href="/projects/{p.id}/update" data-testid="update"><Icon name="edit" size={16} /> Update</a>
+				<a class="btn sec" href="/projects/{p.id}/edit" data-testid="edit-project">Edit project</a>
 			{:else}
 				<button class="btn sec" type="button" onclick={toggleFollow} data-testid="follow-project"><Icon name="star" size={16} /> {data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
 			{/if}
@@ -89,6 +93,7 @@
 				<a class="btn" href="/projects/{p.id}/attach" data-testid="post-up-for-this"><Icon name="plus" size={18} /> Post up for this {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</a>
 				{#if data.isOwner}
 					<a class="btn sec" href="/projects/{p.id}/update" data-testid="update"><Icon name="edit" size={16} /> Post update</a>
+					<a class="btn sec" href="/projects/{p.id}/edit">Edit project and cover</a>
 				{:else}
 					<button class="btn sec" type="button" onclick={toggleFollow}><Icon name="star" size={16} /> {data.following ? 'Following' : 'Follow'} {#if !data.signedIn}<Icon name="lock" size={14} class="lk" />{/if}</button>
 				{/if}

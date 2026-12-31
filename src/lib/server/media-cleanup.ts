@@ -8,7 +8,7 @@ import { deleteObject } from './storage';
  *  - rejected: verifyMedia refused the file;
  *  - ready for 7+ days but not used by a published update or a pending or applied draft (for
  *    example only by rejected or withdrawn drafts).
- * A file counts as used when its key appears in project_status.media or a live draft's payload.
+ * A file counts as used when its key appears in project_status.media, a project's cover, or a live draft's payload.
  */
 export async function cleanupMedia(): Promise<{ deleted: number; bytes: number }> {
 	const rows = await query<{ id: string; key: string; size: number | string }>(sql`
@@ -17,7 +17,8 @@ export async function cleanupMedia(): Promise<{ deleted: number; bytes: number }
 			or mu.status = 'rejected'
 			or (mu.status = 'ready' and mu.created_at < now() - interval '7 days'
 				and not exists (select 1 from project_status ps where ps.media is not null and position(mu.key in ps.media::text) > 0)
-				and not exists (select 1 from project_change pc where pc.status in ('pending', 'applied', 'published') and position(mu.key in pc.payload::text) > 0))
+				and not exists (select 1 from project_change pc where pc.status in ('pending', 'applied', 'published') and position(mu.key in pc.payload::text) > 0)
+				and not exists (select 1 from project p where p.cover_media is not null and position(mu.key in p.cover_media::text) > 0))
 		limit 2000`);
 	let deleted = 0;
 	let bytes = 0;

@@ -102,7 +102,7 @@ export type PublicProfile = {
 	postCount: number;
 	live: { id: number; cafe: string; endsAt: string; startTime: string; project: string | null } | null;
 	cafes: { id: number; name: string; n: number }[];
-	projects: { id: number; name: string; short: string | null; updatedAt: string }[];
+	projects: { id: number; name: string; short: string | null; updatedAt: string; cover?: string | null; coverAlt?: string | null }[];
 	/** Their latest updates on public projects, newest first (at most 6). */
 	updates?: UpdateCardView[];
 	posts: { id: number; activity: string; where: string; placeId: number | null; at: string }[];
@@ -199,7 +199,7 @@ export type DraftGroupSummary = {
 
 /** `GET /api/drafts/groups/{key}`: everything in one group, pending and decided in the last 30 days. */
 export type DraftGroupDetail = DraftGroupSummary & {
-	current: { id: number; name: string; type: string; shortDescription: string; description: string; active: boolean } | null;
+	current: { id: number; name: string; type: string; shortDescription: string; description: string; active: boolean; coverMedia: ProjectCover | null } | null;
 	/** The new-project draft, and any pending edits to the existing project. */
 	projectDrafts: Draft[];
 	/** Update drafts, oldest first by occurredAt. */
@@ -243,6 +243,13 @@ export type UpdateMedia = {
 	/** Video only: a still shown before it plays (an image URL on our storage). */
 	poster?: string | null;
 };
+
+/**
+ * A project's cover picture: an image uploaded to our storage (like update media). Set from the
+ * project edit screen, the draft review, or an agent's `cover` on a project draft. Without one,
+ * a project shows its newest update's first image (or a video's poster).
+ */
+export type ProjectCover = { url: string; alt?: string | null; width?: number | null; height?: number | null };
 
 /** Tweet text limit for an update's `body`. Longer stories go in `article`. */
 export const UPDATE_TEXT_MAX = 280;
@@ -453,6 +460,23 @@ export type HomeLately = {
 
 export type HomeUpdate = { id: number; pitch: string; meta: string; href: string };
 
+/** One project on home: its cover and description, then its newest updates as tweet cards. */
+export type HomeProject = {
+	id: number;
+	name: string;
+	type: string | null;
+	short: string;
+	/** The long description without markdown images. The card cuts it to a few lines. */
+	about: string;
+	cover: ProjectCover | null;
+	owner: string | null;
+	ownerAvatar: string | null;
+	/** "Blue Bottle · 0.4 mi" or the area name. */
+	meta: string;
+	/** Up to two newest updates, newest first. */
+	cards: UpdateCardView[];
+};
+
 export type HomeWeek = { id: number; name: string; n: number; who: string[]; latitude: number; longitude: number };
 
 export type MapPin = {
@@ -474,6 +498,8 @@ export type HomePayload = {
 	live: HomeLive[];
 	lately: HomeLately[];
 	updates: HomeUpdate[];
+	/** The same projects as `updates`, with covers and their newest update cards. */
+	projects: HomeProject[];
 	week: HomeWeek[];
 	myLive: { id: number; activity: string } | null;
 	pins: MapPin[];
@@ -521,6 +547,8 @@ export type NearbyPayload = {
 	weekCount: number;
 	anyLive: boolean;
 	projects: HomeUpdate[];
+	/** When nobody is live: the first projects with covers and their newest update cards. */
+	projectCards?: HomeProject[];
 	week: { id: number; name: string; n: number; who: string[] }[];
 	area: string;
 };
@@ -566,6 +594,7 @@ export type ProjectCardDto = {
 	type: string | null;
 	short: string;
 	cover: string | null;
+	coverAlt?: string | null;
 	owner: string | null;
 	ownerAvatar: string | null;
 	lastUpdate: string | null;
@@ -611,7 +640,13 @@ export type ProjectPagePayload = {
 		type: string | null;
 		short: string;
 		about: string;
+		/** The picture shown: the set cover, else the newest update's first image. */
 		cover: string | null;
+		coverAlt?: string | null;
+		/** The cover the owner set, if any (the edit screen shows it). */
+		coverMedia: ProjectCover | null;
+		/** The description as stored (markdown). Owner only, for the edit screen. */
+		description?: string;
 		owner: string | null;
 		ownerUsername: string | null;
 		ownerAvatar: string | null;

@@ -3,14 +3,26 @@ import { db } from '$lib/server/db';
 import { atomic } from '$lib/server/db/atomic';
 import { agentToken, block, chatRead, deviceToken, follow, joinRequest, message, notification, oauthAccount, place, post, project, projectStatus, session, user } from '$lib/server/db/schema';
 import { updateCard } from '$lib/server/update-view';
+import { asCover, asMediaList, coverOf } from '$lib/project-cover';
 
 export async function getProfile(username: string) {
 	const [u] = await db.select().from(user).where(eq(user.username, username));
 	if (!u || u.deletedAt) return null;
-	const projects = await db.select({ id: project.id, name: project.name, short: project.shortDescription, updatedAt: project.updatedAt }).from(project).where(and(eq(project.userId, u.id), eq(project.hidden, false))).orderBy(desc(project.updatedAt));
+	const projects = await db
+		.select({
+			id: project.id,
+			name: project.name,
+			short: project.shortDescription,
+			updatedAt: project.updatedAt,
+			description: project.description,
+			coverMedia: project.coverMedia,
+			lastMedia: sql<unknown>`(select ps.media from project_status ps where ps.project_id = "project"."id" and jsonb_typeof(ps.media) = 'array' and jsonb_array_length(ps.media) > 0 order by ps.occurred_at desc limit 1)`,
+			lastBody: sql<string | null>`(select ps.body from project_status ps where ps.project_id = "project"."id" order by ps.occurred_at desc limit 1)`
+		})
+		.from(project).where(and(eq(project.userId, u.id), eq(project.hidden, false))).orderBy(desc(project.updatedAt));
 	const updates = projects.length
 		? await db
-				.select({ id: projectStatus.id, projectId: project.id, projectName: project.name, projectDescription: project.description, pitch: projectStatus.pitch, title: projectStatus.title, body: projectStatus.body, media: projectStatus.media, article: projectStatus.article, at: projectStatus.occurredAt })
+				.select({ id: projectStatus.id, projectId: project.id, projectName: project.name, projectDescription: project.description, projectCover: project.coverMedia, pitch: projectStatus.pitch, title: projectStatus.title, body: projectStatus.body, media: projectStatus.media, article: projectStatus.article, at: projectStatus.occurredAt })
 				.from(projectStatus)
 				.innerJoin(project, eq(projectStatus.projectId, project.id))
 				.where(and(eq(project.userId, u.id), eq(project.hidden, false)))
@@ -46,7 +58,10 @@ export async function getProfile(username: string) {
 		postCount: c?.n ?? 0,
 		live: liveRow ? { id: liveRow.id, cafe: hide(liveRow) ? `a cafe in ${liveRow.neighborhood || 'the area'}` : liveRow.placeName || liveRow.location, endsAt: end(liveRow).toISOString(), startTime: liveRow.startTime.toISOString(), project: liveRow.projectName } : null,
 		cafes: [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 4),
-		projects: projects.map((p) => ({ id: p.id, name: p.name, short: p.short, updatedAt: p.updatedAt.toISOString() })),
+		projects: projects.map((p) => {
+			const pic = coverOf({ coverMedia: asCover(p.coverMedia), description: p.description }, [{ media: asMediaList(p.lastMedia) }, { body: p.lastBody }]);
+			return { id: p.id, name: p.name, short: p.short, updatedAt: p.updatedAt.toISOString(), cover: pic?.url ?? null, coverAlt: pic?.alt ?? null };
+		}),
 		updates: updates.map((r) => updateCard(r)),
 		posts: posts
 			.filter((p) => p !== liveRow)

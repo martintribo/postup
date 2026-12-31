@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import type { MediaUploadTicket, UpdateMedia } from '$lib/contracts';
+import type { MediaUploadTicket, ProjectCover, UpdateMedia } from '$lib/contracts';
+import { parseCover } from '$lib/project-cover';
 import { db } from '$lib/server/db';
 import { mediaUpload } from '$lib/server/db/schema';
 import { hasSsoAccount } from '$lib/server/oauth';
@@ -297,4 +298,18 @@ export async function resolveMediaList(
 		});
 	}
 	return out;
+}
+
+/**
+ * A project's cover from a form or an agent: null clears it; otherwise the URL must be one of the
+ * user's own image uploads (same check as update media). Size is kept for the placeholder.
+ */
+export async function resolveCover(userId: string, raw: unknown): Promise<ProjectCover | null | Fail> {
+	const c = parseCover(raw);
+	if (c === null) return null;
+	if ('error' in c) return bad(c.error);
+	const v = await verifyMedia(userId, c.url);
+	if ('error' in v) return { ...v, error: `cover: ${v.error}` };
+	if (v.kind !== 'image') return bad('cover must be an image (use a video’s poster image instead)');
+	return { url: v.url, alt: c.alt, width: v.width, height: v.height };
 }

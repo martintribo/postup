@@ -1,3 +1,4 @@
+import { asCover } from '$lib/project-cover';
 import { and, desc, eq, gt, inArray, or } from 'drizzle-orm';
 import type { DraftGroupDetail, DraftGroupSummary, UpdateMedia } from '$lib/contracts';
 import { db } from '$lib/server/db';
@@ -81,7 +82,9 @@ function summarize(
 		name,
 		type: key === 'postups' ? null : String((create ? payload.type : real?.type) ?? '') || null,
 		projectId: projectId ?? null,
+		// The cover the project (or its draft) has, else the first picture in its updates.
 		thumb:
+			asCover(create ? payload.cover : real?.coverMedia)?.url ??
 			pendingUpdates.map((r) => thumbOf(mediaOf(r))).find(Boolean) ??
 			updates.map((r) => thumbOf(mediaOf(r))).find(Boolean) ??
 			firstImg(create ? payload.description : real?.description) ??
@@ -160,6 +163,7 @@ export async function draftGroup(userId: string, key: string): Promise<DraftGrou
 					type: real.type,
 					shortDescription: real.shortDescription,
 					description: real.description,
+					coverMedia: asCover(real.coverMedia),
 					active: real.active
 				}
 			: null,

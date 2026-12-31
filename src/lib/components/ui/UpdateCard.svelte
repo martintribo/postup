@@ -16,10 +16,16 @@
 		showProject = true,
 		placeName = null,
 		placeId = null,
+		compact = false,
+		eager = false,
 		onremove
 	}: {
 		u: UpdateCardView;
 		showProject?: boolean;
+		/** Feeds like home: at most two pictures (the first, or a 2-up); "Read more" still opens the rest. */
+		compact?: boolean;
+		/** Load the first picture right away (the first card above the fold); the rest stay lazy. */
+		eager?: boolean;
 		placeName?: string | null;
 		placeId?: number | null;
 		/** Drafts review: show a remove button on each media item. */
@@ -41,7 +47,12 @@
 	const hasMore = $derived(!!u.article || long);
 	/** Files that failed to load drop out of the grid, so a broken link never leaves an empty box. */
 	const failed = new SvelteSet<string>();
-	const shown = $derived(u.media.map((m, i) => ({ m, i })).filter((x) => !failed.has(x.m.url)));
+	const shown = $derived(
+		u.media
+			.map((m, i) => ({ m, i }))
+			.filter((x) => !failed.has(x.m.url))
+			.slice(0, compact ? 2 : 4)
+	);
 	const n = $derived(shown.length);
 	const images = $derived(shown.filter((x) => x.m.kind === 'image'));
 
@@ -101,7 +112,7 @@
 		</p>{/if}
 
 	{#if n}
-		<div class="ucm n{n}" style:aspect-ratio={n === 1 ? single : 16 / 9} data-testid="update-media">
+		<div class="ucm n{n}" class:compact style:aspect-ratio={n === 1 ? single : 16 / 9} data-testid="update-media">
 			{#each shown as { m, i } (m.url)}
 				<div class="ucb">
 					{#if m.kind === 'video'}
@@ -111,7 +122,7 @@
 							controls
 							muted
 							playsinline
-							preload="metadata"
+							preload={m.poster ? "none" : "metadata"}
 							width={m.width ?? undefined}
 							height={m.height ?? undefined}
 							aria-label={m.alt ?? 'Video'}
@@ -130,7 +141,8 @@
 								alt={m.alt ?? ''}
 								width={m.width ?? undefined}
 								height={m.height ?? undefined}
-								loading="lazy"
+								loading={eager && i === shown[0]?.i ? 'eager' : 'lazy'}
+								fetchpriority={eager && i === shown[0]?.i ? 'high' : undefined}
 								decoding="async"
 								onerror={() => failed.add(m.url)}
 								data-testid="update-image"
@@ -263,6 +275,10 @@
 	:global([data-theme='night']) .ucm {
 		border-color: rgba(255, 255, 255, 0.08);
 		background: #0f1116;
+	}
+	/* Feeds: keep a tall picture or video from filling the screen. */
+	.ucm.compact {
+		max-height: 340px;
 	}
 	.ucm.n2 {
 		grid-template-columns: 1fr 1fr;

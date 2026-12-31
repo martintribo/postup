@@ -9,6 +9,7 @@
 	import Av from '$lib/components/ui/Av.svelte';
 	import Welcome from '$lib/components/ui/Welcome.svelte';
 	import UpdateRow from '$lib/components/ui/UpdateRow.svelte';
+	import HomeProjects from '$lib/components/feed/HomeProjects.svelte';
 	import { setLocation } from '$lib/api/client';
 	import { chooseHome } from '$lib/browse/choose';
 	import type { Post } from '$lib/server/db/schema';
@@ -196,7 +197,9 @@
 				<h2>What people are building</h2>
 				<a class="lnk sm" href={resolve('/projects')}>See all projects</a>
 			</div>
-			{#if home.updates.length}
+			{#if home.projects?.length}
+				<HomeProjects projects={home.projects} />
+			{:else if home.updates.length}
 				{@render updates(home.updates)}
 			{:else}
 				<p class="mu sm">Projects from around the city show up here.</p>
@@ -243,7 +246,9 @@
 				<h1>What people are building</h1>
 				<a class="lnk sm" href={resolve('/projects')}>See all projects</a>
 			</div>
-			{#if home.updates.length}
+			{#if home.projects?.length}
+				<HomeProjects projects={home.projects} />
+			{:else if home.updates.length}
 				{@render updates(home.updates)}
 			{:else}
 				<div class="estate"><h2>Be the first here</h2><p class="mu">Post up at a cafe or share what you're building, and people nearby will see it.</p></div>

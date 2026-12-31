@@ -9,6 +9,7 @@
 	import Av from '$lib/components/ui/Av.svelte';
 	import Welcome from '$lib/components/ui/Welcome.svelte';
 	import UpdateRow from '$lib/components/ui/UpdateRow.svelte';
+	import HomeProjects from '$lib/components/feed/HomeProjects.svelte';
 	import FeedCard from '$lib/components/feed/FeedCard.svelte';
 	let { data } = $props();
 	const me = $derived(
@@ -71,7 +72,11 @@
 			{#if data.anyLive}
 				{#each data.items as it (it.kind + it.id)}<FeedCard {it} />{/each}
 			{:else}
-				{#each data.projects as c (c.id)}<UpdateRow pitch={c.pitch} meta={c.meta} href={c.href} />{/each}
+				{#if data.projectCards?.length}
+					<HomeProjects projects={data.projectCards} />
+				{:else}
+					{#each data.projects as c (c.id)}<UpdateRow pitch={c.pitch} meta={c.meta} href={c.href} />{/each}
+				{/if}
 			{/if}
 		{/if}
 		<aside class="dside">

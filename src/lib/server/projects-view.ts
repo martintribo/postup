@@ -1,17 +1,22 @@
 import { sql } from 'drizzle-orm';
 import { query } from '$lib/server/db/rows';
 
-/** First markdown image URL in a text (project covers and update photos live in markdown). */
-export function firstImage(md: string | null | undefined): string | null {
-	const m = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(md ?? '');
-	return m && m[1] !== 'placeholder' ? m[1] : null;
+import type { ProjectCover } from '$lib/contracts';
+import { asCover, asMediaList, coverOf, firstImage } from '$lib/project-cover';
+export { firstImage };
+
+/** The flat `cover` / `coverAlt` pair the list DTOs carry. */
+export function coverFields(c: ProjectCover | null): { cover: string | null; coverAlt: string | null } {
+	return { cover: c?.url ?? null, coverAlt: c?.alt ?? null };
 }
 export function stripImages(md: string | null | undefined): string {
 	return (md ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim();
 }
 
 export type ProjectCard = {
-	id: number; name: string; type: string | null; short: string; cover: string | null;
+	id: number; name: string; type: string | null; short: string; cover: string | null; coverAlt: string | null;
+	/** The cover with its size, plus the long description, for home's project cards. */
+	pic: ProjectCover | null; description: string;
 	owner: string | null; ownerAvatar: string | null; lastUpdate: string | null; lastAt: string | null;
 	cafe: string | null; week: number;
 	/** Miles to the project's latest cafe. Null when it has no cafe, or when `near` was not passed. */
@@ -37,7 +42,8 @@ export async function listProjectCards(
 		: sql``;
 	const order = near ? sql`order by miles asc nulls last, touched desc` : sql`order by touched desc`;
 	const rows = (await query<Record<string, any>>(sql`
-		select p.id, p.name, p.type, p.short_description as short, p.description,
+		select p.id, p.name, p.type, p.short_description as short, p.description, p.cover_media as "coverMedia",
+			(select ps.media from project_status ps where ps.project_id = p.id and jsonb_typeof(ps.media) = 'array' and jsonb_array_length(ps.media) > 0 order by ps.occurred_at desc limit 1) as "lastMedia",
 			coalesce(u.display_name, u.username) as owner, u.avatar_url as "ownerAvatar",
 			s.pitch as "lastPitch", s.title as "lastTitle", s.body as "lastBody", s.occurred_at as "lastAt",
 			(select pl.name from post po left join place pl on pl.id = po.place_id where po.project_id = p.id order by po.start_time desc limit 1) as cafe,
@@ -49,15 +55,18 @@ export async function listProjectCards(
 		left join lateral (select pitch, title, body, occurred_at from project_status where project_id = p.id order by occurred_at desc limit 1) s on true
 		where p.hidden = false and p.active = true ${where}
 		${order} limit 60`));
-	return [...rows].map((r) => ({
-		id: r.id, name: r.name, type: r.type, short: r.short,
-		cover: firstImage(r.description) ?? firstImage(r.lastBody),
+	return [...rows].map((r) => {
+		const pic = coverOf({ coverMedia: asCover(r.coverMedia), description: r.description }, [{ media: asMediaList(r.lastMedia) }, { body: r.lastBody }]);
+		return {
+		id: r.id, name: r.name, type: r.type, short: r.short, description: r.description ?? '',
+		pic, ...coverFields(pic),
 		owner: r.owner, ownerAvatar: r.ownerAvatar,
 		lastUpdate: r.lastPitch || r.lastTitle || stripImages(r.lastBody) || null,
 		lastAt: r.lastAt ? new Date(r.lastAt).toISOString() : null,
 		cafe: r.cafe ?? r.cafeText ?? null, week: r.week ?? 0,
 		miles: r.miles == null ? null : Number(r.miles)
-	}));
+		};
+	});
 }
 
 /** "Yesterday", "Tue", "Oct 9". */

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import UpdateCard from '$lib/components/ui/UpdateCard.svelte';
+	import ProjectThumb from '$lib/components/ui/ProjectThumb.svelte';
 	/** Mockups #profile and #me. Live card, bio, follow or edit, cafes, projects, past postups. */
 	import { invalidateAll } from '$app/navigation';
 	import type { PublicProfile } from '$lib/contracts';
@@ -138,7 +139,7 @@
 			<h3 class="sh">Projects</h3>
 			<div class="grp">
 				{#each profile.projects as pr (pr.id)}
-					<a class="lrow" href="/projects/{pr.id}"><span class="ci sm pj"><Icon name="folder" size={16} /></span><div class="lm"><b class="sm">{pr.name}</b><span class="l2">{updated(pr.updatedAt)}</span></div></a>
+					<a class="lrow" href="/projects/{pr.id}" data-testid="profile-project"><ProjectThumb src={pr.cover} alt={pr.coverAlt} size={48} /><div class="lm"><b class="sm">{pr.name}</b>{#if pr.short}<span class="l2 one">{pr.short}</span>{/if}<span class="l2">{updated(pr.updatedAt)}</span></div></a>
 				{/each}
 			</div>
 		{/if}
@@ -186,5 +187,12 @@
 {/if}
 
 <style>
+	.one {
+		display: -webkit-box;
+		-webkit-line-clamp: 1;
+		line-clamp: 1;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
 	.pupd { display: flex; flex-direction: column; gap: 12px; }
 </style>

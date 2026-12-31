@@ -50,7 +50,8 @@ describe.skipIf(!onTestDb)('upload budget and cleanup', () => {
 			rejected: key('rejected'),
 			live: key('live'),
 			pending: key('pend'),
-			young: key('young')
+			young: key('young'),
+			cover: key('cover')
 		};
 		mkdirSync('static/uploads/media', { recursive: true });
 		for (const k of Object.values(keys)) writeFileSync(`static/uploads/${k}`, 'x');
@@ -65,6 +66,10 @@ describe.skipIf(!onTestDb)('upload budget and cleanup', () => {
 			await row(keys.live, 'ready', '8 days');
 			await row(keys.pending, 'ready', '8 days');
 			await row(keys.young, 'ready', '2 days');
+			await row(keys.cover, 'ready', '8 days');
+			// Used only as a project's cover: kept.
+			await sql`insert into project (name, short_description, description, user_id, cover_media, hidden, created_at, updated_at)
+				values (${'Cover ' + t}, 'x', 'x', ${u.id}, ${sql.json({ url: `/uploads/${keys.cover}`, alt: null })}, true, now(), now())`;
 			const [p] = await sql<{ id: number }[]>`select id from project order by id limit 1`;
 			const media = (k: string) => JSON.stringify([{ url: `/uploads/${k}`, kind: 'image' }]);
 			await sql`insert into project_change (user_id, agent_session_id, action, target_project_id, payload, status, created_at)
@@ -82,13 +87,15 @@ describe.skipIf(!onTestDb)('upload budget and cleanup', () => {
 			)
 				.map((r) => r.key)
 				.sort();
-			expect(left).toEqual([keys.fresh, keys.live, keys.pending, keys.young].sort());
+			expect(left).toEqual([keys.cover, keys.fresh, keys.live, keys.pending, keys.young].sort());
+			expect(existsSync(`static/uploads/${keys.cover}`)).toBe(true);
 			expect(existsSync(`static/uploads/${keys.stale}`)).toBe(false);
 			expect(existsSync(`static/uploads/${keys.refused}`)).toBe(false);
 			expect(existsSync(`static/uploads/${keys.rejected}`)).toBe(false);
 			expect(existsSync(`static/uploads/${keys.live}`)).toBe(true);
 		} finally {
 			await sql`delete from project_status where body = ${'clean ' + t}`;
+			await sql`delete from project where name = ${'Cover ' + t}`;
 			await sql`delete from project_change where agent_session_id = ${'s-' + t}`;
 			await sql`delete from media_upload where key like ${'media/clean' + t + '%'}`;
 			await sql.end();

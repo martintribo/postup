@@ -9,11 +9,13 @@ import { getNearbyFeed } from '$lib/server/feed';
 import { getUserLocation } from '$lib/server/location';
 import { liveCondition } from '$lib/server/postups';
 import { sanitizePosts } from '$lib/server/privacy';
-import { dayLabel, firstImage, listProjectCards } from '$lib/server/projects-view';
+import { dayLabel, firstImage, listProjectCards, stripImages, type ProjectCard } from '$lib/server/projects-view';
+import { updateCard } from '$lib/server/update-view';
+import { asCover, asMediaList } from '$lib/project-cover';
 import { hadPostup } from '$lib/server/place-history';
 import { RECENT_DAYS, RECENT_MILES } from '$lib/server/recent';
 import { blockedSet } from '$lib/server/safety';
-import type { CafePayload, CafePickPayload, HomePayload, HomeUpdate, NearbyPayload, NearbyPlace, PlaceInput } from '$lib/contracts';
+import type { CafePayload, CafePickPayload, HomePayload, HomeProject, HomeUpdate, NearbyPayload, NearbyPlace, PlaceInput } from '$lib/contracts';
 
 const LIVE_RADIUS_MI = 200;
 
@@ -37,6 +39,35 @@ function updateRow(c: { id: number; name: string; owner: string | null; lastUpda
 	const where = [c.cafe, distLabel(c.miles)].filter(Boolean).join(' · ');
 	const meta = [c.name, c.owner, dayLabel(c.lastAt), where || areaName].filter(Boolean).join(' · ');
 	return { id: c.id, pitch: c.lastUpdate || c.name, meta, href: `/projects/${c.id}` };
+}
+
+/** Home's project cards: cover, description, and each project's two newest updates as tweet cards. */
+async function homeProjects(cards: ProjectCard[], areaName: string): Promise<HomeProject[]> {
+	if (!cards.length) return [];
+	const ids = cards.map((c) => c.id);
+	const rows = await query<{ id: number; projectId: number; pitch: string | null; title: string | null; body: string; media: unknown; article: string | null; at: Date | string }>(sql`
+		select id, "projectId", pitch, title, body, media, article, at from (
+			select s.id, s.project_id as "projectId", s.pitch, s.title, s.body, s.media, s.article, s.occurred_at as at,
+				row_number() over (partition by s.project_id order by s.occurred_at desc) as n
+			from project_status s where s.project_id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})
+		) r where n <= 2 order by at desc`);
+	return cards.map((c) => {
+		const where = [c.cafe, distLabel(c.miles)].filter(Boolean).join(' · ');
+		return {
+			id: c.id,
+			name: c.name,
+			type: c.type,
+			short: c.short,
+			about: stripImages(c.description),
+			cover: c.pic,
+			owner: c.owner,
+			ownerAvatar: c.ownerAvatar,
+			meta: [c.owner, where || areaName].filter(Boolean).join(' · '),
+			cards: [...rows]
+				.filter((r) => r.projectId === c.id)
+				.map((r) => updateCard({ ...r, media: asMediaList(r.media), projectName: c.name, projectDescription: c.description, projectCover: c.pic }))
+		};
+	});
 }
 
 async function weekCafes(lat: number, lng: number, limit: number) {
@@ -151,6 +182,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 
 	const cards = cardsAll.slice(0, 3);
 	const updates = cards.map((c) => updateRow(c, areaName));
+	const projects = await homeProjects(cardsAll.slice(0, 4), areaName);
 	return {
 		areaName,
 		location: { latitude: lat, longitude: lng, city: location.city, country: location.country },
@@ -158,6 +190,7 @@ export async function loadHome(event: RequestEvent): Promise<HomePayload> {
 		live,
 		lately,
 		updates,
+		projects,
 		week,
 		myLive: ownLive ? { id: ownLive.id, activity: ownLive.activity } : null,
 		pins
@@ -179,6 +212,7 @@ export async function loadNearby(event: RequestEvent): Promise<NearbyPayload> {
 		weekCount: feed.weekCount,
 		anyLive,
 		projects: cards.map((c) => updateRow(c, area)),
+		projectCards: await homeProjects(cards.slice(0, 6), area),
 		week,
 		area
 	};
@@ -215,9 +249,10 @@ export async function loadCafe(event: RequestEvent, id: number): Promise<CafePay
 	const { location } = await getUserLocation(event);
 	const R = Math.PI / 180;
 	const miles = 3959 * Math.acos(Math.min(1, Math.cos(location.latitude * R) * Math.cos(placeData.latitude * R) * Math.cos((placeData.longitude - location.longitude) * R) + Math.sin(location.latitude * R) * Math.sin(placeData.latitude * R)));
-	const [ph] = await query<{ photo_url: string | null; description: string | null; who: string | null }>(sql`select p2.photo_url, pr.description, coalesce(u.display_name, u.username) as who from post p2 left join project pr on pr.id = p2.project_id and pr.hidden = false left join "user" u on u.id = p2.user_id
-		where p2.place_id = ${id} and (p2.photo_url is not null or pr.description like '%![%') order by (p2.photo_url is not null) desc, p2.start_time desc limit 1`);
-	const src = ph ? ph.photo_url ?? firstImage(ph.description ?? '') : null;
+	// A postup photo first, else the cover of a project worked on here.
+	const [ph] = await query<{ photo_url: string | null; description: string | null; cover: unknown; who: string | null }>(sql`select p2.photo_url, pr.description, pr.cover_media as cover, coalesce(u.display_name, u.username) as who from post p2 left join project pr on pr.id = p2.project_id and pr.hidden = false left join "user" u on u.id = p2.user_id
+		where p2.place_id = ${id} and (p2.photo_url is not null or pr.cover_media is not null or pr.description like '%![%') order by (p2.photo_url is not null) desc, p2.start_time desc limit 1`);
+	const src = ph ? (ph.photo_url ?? asCover(ph.cover)?.url ?? firstImage(ph.description ?? '')) : null;
 	return {
 		title: placeData.name,
 		miles,

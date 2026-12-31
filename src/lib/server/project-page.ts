@@ -9,7 +9,8 @@ import { getUserLocation } from '$lib/server/location';
 import { hadPostup } from '$lib/server/place-history';
 import { isFollowing } from '$lib/server/profile';
 import { liveCondition } from '$lib/server/postups';
-import { dayLabel, firstImage, listProjectCards, stripImages } from '$lib/server/projects-view';
+import { coverFields, dayLabel, firstImage, listProjectCards, stripImages } from '$lib/server/projects-view';
+import { asCover, coverOf } from '$lib/project-cover';
 import { updateCard } from '$lib/server/update-view';
 import type { UpdateMedia } from '$lib/contracts';
 
@@ -24,6 +25,7 @@ type FeedRow = {
 	projectId: number;
 	projectName: string;
 	description: string;
+	coverMedia: unknown;
 	owner: string | null;
 	followers: number;
 	week: number;
@@ -33,7 +35,7 @@ type FeedRow = {
 export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdateFeedItem[]> {
 	const rows = await query<FeedRow>(sql`
 		select s.id, s.pitch, s.title, s.body, s.media, s.article, s.occurred_at as at,
-			p.id as "projectId", p.name as "projectName", p.description,
+			p.id as "projectId", p.name as "projectName", p.description, p.cover_media as "coverMedia",
 			coalesce(u.display_name, u.username) as owner,
 			(select count(*)::int from follow f where f.target_type = 'project' and f.target_id = p.id::text) as followers,
 			(select count(*)::int from post po where po.project_id = p.id and po.start_time > now() - interval '7 days') as week
@@ -55,7 +57,8 @@ export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdat
 	return ranked.map((r) => {
 		const iso = new Date(r.at).toISOString();
 		const media = jsonList(r.media);
-		const card = updateCard({ ...r, at: new Date(r.at), media, projectDescription: r.description }, new Date(now));
+		const set = asCover(r.coverMedia);
+		const card = updateCard({ ...r, at: new Date(r.at), media, projectDescription: r.description, projectCover: set }, new Date(now));
 		const pitch = r.pitch || r.title || (card.text ? card.text.split('\n')[0].slice(0, 120) : '') || 'Update';
 		return {
 			id: r.id,
@@ -65,7 +68,7 @@ export async function listProjectUpdates(now = Date.now()): Promise<ProjectUpdat
 			owner: r.owner,
 			when: dayLabel(iso, new Date(now)),
 			followers: r.followers,
-			cover: firstImage(r.description),
+			cover: set?.url ?? firstImage(r.description),
 			image: card.media.find((m) => m.kind === 'image')?.url ?? card.media.find((m) => m.poster)?.poster ?? firstImage(r.description),
 			at: iso,
 			card
@@ -78,7 +81,13 @@ export async function getProjectList(
 	viewerId: string | null,
 	near?: { lat: number; lng: number }
 ): Promise<ProjectListPayload> {
-	const cards = (await listProjectCards(filter, viewerId, near)).map((c) => ({ ...c, when: dayLabel(c.lastAt) }));
+	// The list page needs neither the long description nor the cover's size.
+	const cards = (await listProjectCards(filter, viewerId, near)).map((c) => {
+		const card: Partial<typeof c> & { when: string } = { ...c, when: dayLabel(c.lastAt) };
+		delete card.description;
+		delete card.pic;
+		return card as Omit<typeof c, 'description' | 'pic'> & { when: string };
+	});
 	const updates = await listProjectUpdates();
 	let pending = 0;
 	if (viewerId) {
@@ -97,6 +106,7 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 			type: project.type,
 			short: project.shortDescription,
 			description: project.description,
+			coverMedia: project.coverMedia,
 			hidden: project.hidden,
 			userId: project.userId,
 			owner: sql<string | null>`coalesce(${user.displayName}, ${user.username})`,
@@ -153,7 +163,10 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 			type: p.type,
 			short: p.short,
 			about: stripImages(p.description) || p.short,
-			cover: firstImage(p.description) ?? updates.map((u) => u.media?.find((m) => m.kind === 'image')?.url ?? firstImage(u.body)).find(Boolean) ?? null,
+			...coverFields(coverOf({ coverMedia: asCover(p.coverMedia), description: p.description }, updates)),
+			coverMedia: asCover(p.coverMedia),
+			// The edit screen needs the text as stored; only the owner gets it.
+			...(viewerId && viewerId === p.userId ? { description: p.description } : {}),
 			owner: p.owner,
 			ownerUsername: p.ownerUsername,
 			ownerAvatar: p.ownerAvatar
@@ -165,7 +178,7 @@ export async function getProjectPage(id: number, viewerId: string | null): Promi
 		live: live.map((r) => ({ id: r.id, who: r.who, avatarUrl: r.avatarUrl, cafe: r.cafe, placeId: r.placeId, endsAt: end(r).toISOString() })),
 		liveId: live[0]?.id ?? null,
 		updates: updates.map((u) => {
-			const card = updateCard({ ...u, projectId: p.id, projectName: p.name, projectDescription: p.description });
+			const card = updateCard({ ...u, projectId: p.id, projectName: p.name, projectDescription: p.description, projectCover: p.coverMedia });
 			return {
 				id: u.id,
 				pitch: u.pitch,

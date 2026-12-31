@@ -1,4 +1,5 @@
-import type { UpdateCardView, UpdateMedia } from '$lib/contracts';
+import type { ProjectCover, UpdateCardView, UpdateMedia } from '$lib/contracts';
+import { asCover } from '$lib/project-cover';
 import { dayLabel } from './projects-view';
 
 /**
@@ -11,6 +12,8 @@ export type UpdateRowLike = {
 	projectId: number;
 	projectName: string;
 	projectDescription?: string | null;
+	/** The project's set cover: the card's small project picture. */
+	projectCover?: ProjectCover | string | null;
 	pitch: string | null;
 	title: string | null;
 	body: string;
@@ -36,6 +39,8 @@ const firstImg = (md: string | null | undefined) => {
 	return m && m[1] !== 'placeholder' ? m[1] : null;
 };
 
+const coverUrl = (c: ProjectCover | string | null | undefined) => asCover(c)?.url ?? null;
+
 export function updateCard(r: UpdateRowLike, now = new Date()): UpdateCardView {
 	const iso = new Date(r.at).toISOString();
 	const media =
@@ -44,7 +49,7 @@ export function updateCard(r: UpdateRowLike, now = new Date()): UpdateCardView {
 		id: r.id,
 		projectId: r.projectId,
 		projectName: r.projectName,
-		projectIcon: firstImg(r.projectDescription),
+		projectIcon: coverUrl(r.projectCover) ?? firstImg(r.projectDescription),
 		pitch: r.pitch,
 		title: r.title,
 		text: (r.body ?? '')

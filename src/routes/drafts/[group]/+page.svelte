@@ -8,11 +8,13 @@
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import TopBar from '$lib/components/ui/TopBar.svelte';
-	import Icon from '$lib/components/ui/Icon.svelte';
 	import UpdateDraftReview from '$lib/components/drafts/UpdateDraftReview.svelte';
+	import CoverPick from '$lib/components/ui/CoverPick.svelte';
+	import ProjectThumb from '$lib/components/ui/ProjectThumb.svelte';
+	import { asCover, coverChoices, firstImage } from '$lib/project-cover';
 	import { gate } from '$lib/gate';
-	import { ApiError, reviewDraft } from '$lib/api/client';
-	import type { Draft } from '$lib/contracts';
+	import { ApiError, editProject, reviewDraft } from '$lib/api/client';
+	import type { Draft, ProjectCover, UpdateMedia } from '$lib/contracts';
 
 	let { data } = $props();
 
@@ -43,14 +45,20 @@
 		name: text(create?.payload.name),
 		type: text(create?.payload.type) || 'software',
 		shortDescription: text(create?.payload.shortDescription),
-		description: text(create?.payload.description)
+		description: text(create?.payload.description),
+		cover: asCover(create?.payload.cover)
 	});
-	let form = $state({ name: '', type: 'software', shortDescription: '', description: '' });
+	let form = $state<{ name: string; type: string; shortDescription: string; description: string; cover: ProjectCover | null }>({ name: '', type: 'software', shortDescription: '', description: '', cover: null });
+	/** Cover pictures to pick from: the group's update media, newest first. */
+	const choices = $derived(coverChoices([...(g?.updates ?? [])].reverse().map((d) => (Array.isArray(d.payload.media) ? (d.payload.media as UpdateMedia[]) : null))));
+	/** An existing project's cover, saved straight to the project (it is not a draft). */
+	let existingCover = $state<ProjectCover | null>(null);
 	/** On a phone the project starts as a short card; Edit opens the full form. Desktop always shows the form. */
 	let editingProject = $state(false);
 	const resetForm = () => (form = blank());
 	afterNavigate(() => {
 		resetForm();
+		existingCover = g?.current?.coverMedia ?? null;
 		editingProject = false;
 		message = '';
 		error = '';
@@ -59,6 +67,9 @@
 		if (!create) return {};
 		const out: Record<string, unknown> = {};
 		for (const k of ['name', 'type', 'shortDescription', 'description'] as const) if (form[k] !== text(create.payload[k])) out[k] = form[k];
+		const was = asCover(create.payload.cover);
+		if ((form.cover?.url ?? null) !== (was?.url ?? null) || (form.cover?.alt ?? '') !== (was?.alt ?? ''))
+			out.cover = form.cover ? { url: form.cover.url, alt: form.cover.alt?.trim() || null } : null;
 		return out;
 	}
 
@@ -150,10 +161,29 @@
 		}
 	}
 
-	const icon = $derived.by(() => {
-		const m = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(text(create?.payload.description) || g?.current?.description || '');
-		return m ? m[1] : null;
-	});
+	/** The project's picture: its (draft) cover, an old markdown image, else the newest update picture. */
+	const icon = $derived(
+		(create ? form.cover?.url : g?.current?.coverMedia?.url) ??
+			firstImage(text(create?.payload.description) || g?.current?.description || '') ??
+			choices[0]?.url ??
+			null
+	);
+
+	async function saveExistingCover() {
+		if (busy || !g?.current) return;
+		busy = true;
+		error = '';
+		message = '';
+		try {
+			await editProject(g.current.id, { cover: existingCover ? { url: existingCover.url, alt: existingCover.alt?.trim() || null } : null });
+			message = existingCover ? 'Cover saved.' : 'Cover removed.';
+			await invalidateAll();
+		} catch (e) {
+			error = e instanceof ApiError ? e.message : 'Could not save the cover. Try again.';
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 {#snippet decided(d: Draft, label: string)}
@@ -194,11 +224,12 @@
 						<p class="mu sm">Sessions an agent says you worked at a cafe. Each is published as an ended postup, never as live.</p>
 					{:else if create}
 						<div class="ph-head">
-							{#if icon}<img class="pi" src={icon} alt="" width="48" height="48" />{:else}<span class="pi ph"><Icon name="folder" size={20} /></span>{/if}
+							<ProjectThumb src={icon} size={48} eager />
 							<div><h2>{form.name || 'New project'}</h2><span class="mu xs">Suggested by {create.agent.label || `Agent ${create.agent.ref}`} · {when(create.createdAt)}</span></div>
 						</div>
 						{#if create.status === 'pending'}
 							<div class="sum" class:open={editingProject} data-testid="project-summary">
+								{#if icon}<img class="sum-cover" src={icon} alt={form.cover?.alt ?? ''} data-testid="summary-cover" />{/if}
 								<p class="sum-meta"><span class="badge">{TYPES[form.type as keyof typeof TYPES] ?? form.type}</span>{#if form.shortDescription}<span class="sm"> {form.shortDescription}</span>{/if}</p>
 								{#if summaryText(form.description)}<p class="sum-desc sm">{summaryText(form.description)}</p>{/if}
 								<div class="row">
@@ -216,6 +247,7 @@
 									act(create, 'accept', projectChanges());
 								}}
 							>
+								<div class="lbl"><span>Cover</span><CoverPick bind:value={form.cover} {choices} fallback={choices[0]?.url ?? null} disabled={busy} /></div>
 								<label><span>Name</span><input bind:value={form.name} maxlength="80" required data-testid="project-name" /></label>
 								<label><span>Type</span>
 									<select bind:value={form.type} data-testid="project-type">{#each Object.entries(TYPES) as [v, label] (v)}<option value={v}>{label}</option>{/each}</select></label>
@@ -238,7 +270,7 @@
 						{/if}
 					{:else if g.current}
 						<div class="ph-head">
-							{#if icon}<img class="pi" src={icon} alt="" width="48" height="48" />{:else}<span class="pi ph"><Icon name="folder" size={20} /></span>{/if}
+							<ProjectThumb src={icon} size={48} eager />
 							<div><h2>{g.current.name}</h2><a class="xs" href={resolve('/projects/[id]', { id: String(g.current.id) })}>Open project</a></div>
 						</div>
 						{#each edits as d (d.id)}
@@ -251,8 +283,13 @@
 											{#each Object.entries(d.payload) as [k, v] (k)}
 												<tr>
 													<th scope="row">{FIELD[k] ?? k}</th>
-													<td class="old">{text(g.current[k as keyof typeof g.current])}</td>
-													<td class="new">{text(v)}</td>
+													{#if k === 'cover'}
+														<td class="old">{#if g.current.coverMedia}<img class="dthumb" src={g.current.coverMedia.url} alt="" />{:else}none{/if}</td>
+														<td class="new">{#if asCover(v)}<img class="dthumb" src={asCover(v)?.url} alt={asCover(v)?.alt ?? ''} />{:else}Remove the cover{/if}</td>
+													{:else}
+														<td class="old">{text(g.current[k as keyof typeof g.current])}</td>
+														<td class="new">{text(v)}</td>
+													{/if}
 												</tr>
 											{/each}
 										</tbody>
@@ -273,6 +310,11 @@
 								<dt>Description</dt><dd class="long">{g.current.description}</dd>
 							</dl>
 						{/if}
+						<details class="cov" data-testid="existing-cover">
+							<summary>Cover picture</summary>
+							<CoverPick bind:value={existingCover} {choices} fallback={choices[0]?.url ?? null} disabled={busy} />
+							<button type="button" class="btn sec" disabled={busy || (existingCover?.url ?? null) === (g.current.coverMedia?.url ?? null) && (existingCover?.alt ?? '') === (g.current.coverMedia?.alt ?? '')} onclick={saveExistingCover} data-testid="save-cover">Save cover</button>
+						</details>
 					{/if}
 				</div>
 
@@ -408,20 +450,6 @@
 	.ph-head h2 {
 		margin: 0;
 		font-size: 1.15rem;
-	}
-	.pi {
-		width: 48px;
-		height: 48px;
-		border-radius: 12px;
-		object-fit: cover;
-		flex: none;
-	}
-	.pi.ph {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--brand-05, #eef8f3);
-		color: var(--brand-7, #0b8553);
 	}
 	.pf {
 		display: flex;
@@ -589,6 +617,39 @@
 		.group-actions .narrow {
 			display: inline;
 		}
+	}
+	.sum-cover {
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		max-height: 180px;
+		object-fit: cover;
+		border-radius: 12px;
+		background: var(--pu-surface-2, #efefec);
+	}
+	.lbl {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 0.9rem;
+	}
+	.dthumb {
+		width: 72px;
+		height: 48px;
+		object-fit: cover;
+		border-radius: 6px;
+		display: block;
+	}
+	.cov summary {
+		cursor: pointer;
+		font-weight: 700;
+		min-height: 40px;
+		display: flex;
+		align-items: center;
+	}
+	.cov[open] {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
 	}
 	.sum-meta,
 	.sum-desc {

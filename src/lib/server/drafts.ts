@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { cleanPitch, type UpdateMedia } from '$lib/contracts';
+import { cleanPitch, type ProjectCover, type UpdateMedia } from '$lib/contracts';
 import { db } from '$lib/server/db';
 import {
 	agentToken,
@@ -81,6 +81,13 @@ export async function cleanFields(
 			if (v === undefined) return bad(`${k} must be text`);
 			if (v.length > (k === 'shortDescription' ? 200 : 20000)) return bad(`${k} is too long`);
 			out[k] = v;
+		}
+		if (has('cover')) {
+			// A picture already uploaded to our storage ({url, alt?}); null clears it on an edit.
+			const { resolveCover } = await import('./media');
+			const cover = await resolveCover(userId, raw.cover);
+			if (cover && 'error' in cover) return cover;
+			out.cover = cover;
 		}
 		if (action === 'update' && has('active')) {
 			if (typeof raw.active !== 'boolean') return bad('active must be true or false');
@@ -509,6 +516,7 @@ export async function acceptDraft(
 					type: full.type as string,
 					shortDescription: full.shortDescription as string,
 					description: full.description as string,
+					coverMedia: (full.cover as ProjectCover | null | undefined) ?? null,
 					userId
 				})
 				.returning();
@@ -532,6 +540,7 @@ export async function acceptDraft(
 			const fields: Raw = { updatedAt: now };
 			for (const k of ['name', 'type', 'shortDescription', 'description', 'active'])
 				if (k in payload) fields[k] = payload[k];
+			if ('cover' in payload) fields.coverMedia = payload.cover ?? null;
 			const [updated] = await db
 				.update(project)
 				.set(fields)

@@ -22,7 +22,7 @@ import {
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export const SERVER_INFO = { name: 'postup', title: 'PostUp drafts', version: '1.0.0' };
 const INSTRUCTIONS =
-	'Draft PostUp projects, project updates and past postups for the owner. Nothing you create is public until the owner approves it on https://postup.now/drafts. You can edit or withdraw your own pending drafts; once the owner has edited one, your edits are refused. Post an update draft after each real ship. Updates read like tweets: body is the post text (280 characters or less), article is the optional long story, and media holds up to 4 pictures or videos. To attach a local file: call request_media_upload, PUT the bytes to upload.url with every header in upload.headers (for example curl -sf -X PUT -H "content-type: image/png" -H "content-length: 12345" -H "if-none-match: *" --data-binary @shot.png "$URL"), then pass media: [{ url, alt }] to create_update_draft or edit_draft.';
+	'Draft PostUp projects, project updates and past postups for the owner. Nothing you create is public until the owner approves it on https://postup.now/drafts. You can edit or withdraw your own pending drafts; once the owner has edited one, your edits are refused. Post an update draft after each real ship. Updates read like tweets: body is the post text (280 characters or less), article is the optional long story, and media holds up to 4 pictures or videos. To attach a local file: call request_media_upload, PUT the bytes to upload.url with every header in upload.headers (for example curl -sf -X PUT -H "content-type: image/png" -H "content-length: 12345" -H "if-none-match: *" --data-binary @shot.png "$URL"), then pass media: [{ url, alt }] to create_update_draft or edit_draft. A project draft can take the same kind of upload as its cover: { url, alt }.';
 
 type Json = Record<string, unknown>;
 type Tool = {
@@ -169,14 +169,21 @@ export const TOOLS: Tool[] = [
 		name: 'create_project_draft',
 		title: 'Draft a new project',
 		description:
-			'Draft a new project for the owner to approve. name up to 80 characters; shortDescription is one sentence. Use the returned draft id as projectDraftId in create_update_draft to add the project\'s history before it is approved.',
+			'Draft a new project for the owner to approve. name up to 80 characters; shortDescription is one sentence. cover is optional: a picture uploaded with request_media_upload, { url, alt }, shown on home, the project list and the project page (without one, the newest update\'s first picture is used). Use the returned draft id as projectDraftId in create_update_draft to add the project\'s history before it is approved.',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				name: str,
 				type: { type: 'string', enum: ['software', 'art', 'writing', 'business', 'activities'] },
 				shortDescription: str,
-				description: str
+				description: str,
+				cover: {
+					type: 'object',
+					description: 'Optional cover picture: { url, alt } from request_media_upload (an image).',
+					properties: { url: str, alt: str },
+					required: ['url'],
+					additionalProperties: false
+				}
 			},
 			required: ['name'],
 			additionalProperties: false
@@ -188,7 +195,7 @@ export const TOOLS: Tool[] = [
 		name: 'request_media_upload',
 		title: 'Upload a picture or video',
 		description:
-			'Get a one-time upload URL for a picture or video to attach to an update draft. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB; for a poster frame, extract one (ffmpeg -i v.mp4 -frames:v 1 poster.jpg) and upload it too. Steps: 1) call this with filename, contentType and size (bytes); 2) within 5 minutes, PUT the raw bytes to upload.url sending every header in upload.headers (content-type, content-length, if-none-match), e.g. curl -sf -X PUT -H "content-type: video/mp4" -H "content-length: 5435616" -H "if-none-match: *" --data-binary @demo.mp4 "<upload.url>"; the URL works once and only for exactly the declared size; 3) pass media: [{ url, alt, poster? }] to create_update_draft or edit_draft. The file is checked when a draft uses it (real type from its bytes, size, H.264 for video); location data is removed from photos.',
+			'Get a one-time upload URL for a picture or video to attach to an update draft. Pictures: PNG, JPEG, WebP, GIF or AVIF up to 8 MB. Videos: MP4 (H.264) up to 25 MB; for a poster frame, extract one (ffmpeg -i v.mp4 -frames:v 1 poster.jpg) and upload it too. Steps: 1) call this with filename, contentType and size (bytes); 2) within 5 minutes, PUT the raw bytes to upload.url sending every header in upload.headers (content-type, content-length, if-none-match), e.g. curl -sf -X PUT -H "content-type: video/mp4" -H "content-length: 5435616" -H "if-none-match: *" --data-binary @demo.mp4 "<upload.url>"; the URL works once and only for exactly the declared size; 3) pass media: [{ url, alt, poster? }] to create_update_draft or edit_draft, or cover: { url, alt } to create_project_draft. The file is checked when a draft uses it (real type from its bytes, size, H.264 for video); location data is removed from photos.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -268,7 +275,7 @@ export const TOOLS: Tool[] = [
 		name: 'edit_draft',
 		title: 'Edit a draft',
 		description:
-			'Change fields of one of your pending drafts (for an update: body, media, article, title, pitch, occurredAt; media replaces the whole list). Refused once the owner has edited it (ask them, or withdraw and draft again). Withdrawing a project draft also withdraws its update drafts.',
+			'Change fields of one of your pending drafts (for an update: body, media, article, title, pitch, occurredAt; media replaces the whole list; for a project draft: name, type, shortDescription, description, cover { url, alt } or null). Refused once the owner has edited it (ask them, or withdraw and draft again). Withdrawing a project draft also withdraws its update drafts.',
 		inputSchema: {
 			type: 'object',
 			properties: { id: int, fields: { type: 'object' } },

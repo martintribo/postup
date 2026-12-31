@@ -84,7 +84,7 @@ Content-Type: application/json
 { "name": "Corneria II", "type": "software", "shortDescription": "A small space game.", "description": "Levels drawn at the cafe." }
 ```
 
-`live=1` is ignored, and so is a cover file. The owner adds a cover after approving.
+`live=1` is ignored, and so is a cover file. For a cover, upload a picture first (`POST /api/agent/media`, then PUT the bytes, as for update media) and send `"cover": { "url": "<ticket url>", "alt": "What it shows" }` with the draft. Without one, the project shows its newest update's first picture.
 
 Draft the update after a real ship:
 

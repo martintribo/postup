@@ -26,6 +26,7 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 			avatarUrl: user.avatarUrl,
 			miles: sql<number>`${dist}`,
 			projectDesc: project.description,
+			projectCover: project.coverMedia,
 			photoUrl: post.photoUrl,
 			activity: post.activity,
 			location: post.location,
@@ -49,7 +50,7 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 
 	const projectIds = [...new Set(posts.map((p) => p.projectId).filter((x): x is number => !!x))];
 	const updates = await db
-		.select({ id: projectStatus.id, at: projectStatus.occurredAt, projectId: project.id, projectName: project.name, pitch: projectStatus.pitch, title: projectStatus.title, body: projectStatus.body, media: projectStatus.media, article: projectStatus.article, projectDesc: project.description, who: user.displayName, username: user.username, avatarUrl: user.avatarUrl })
+		.select({ id: projectStatus.id, at: projectStatus.occurredAt, projectId: project.id, projectName: project.name, pitch: projectStatus.pitch, title: projectStatus.title, body: projectStatus.body, media: projectStatus.media, article: projectStatus.article, projectDesc: project.description, projectCover: project.coverMedia, who: user.displayName, username: user.username, avatarUrl: user.avatarUrl })
 		.from(projectStatus)
 		.innerJoin(project, eq(projectStatus.projectId, project.id))
 		.leftJoin(user, eq(project.userId, user.id))
@@ -85,7 +86,7 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 			avatarUrl: p.avatarUrl,
 			miles: p.miles == null ? null : Number(p.miles),
 			// Feed photos come from users and projects only (never Google).
-			photo: p.photoUrl ?? (p.projectHidden ? null : firstImage(p.projectDesc)),
+			photo: p.photoUrl ?? (p.projectHidden ? null : (p.projectCover?.url ?? firstImage(p.projectDesc))),
 			joined: joinedBy.get(p.id) ?? [],
 			activity: p.activity,
 			cafe: hide(p) ? `a cafe in ${p.neighborhood || 'the area'}` : p.placeName || p.location,
@@ -95,8 +96,8 @@ export async function getNearbyFeed(lat: number, lng: number, limit = 30, viewer
 			live: !!p.live
 		})),
 		...updates.map((u) => {
-			const card = updateCard({ ...u, projectDescription: u.projectDesc });
-			return { kind: 'update' as const, id: u.id, at: u.at.toISOString(), projectId: u.projectId, projectName: u.projectName, pitch: u.pitch, title: u.title, body: stripImages(u.body) || u.body, who: u.who || u.username, username: u.username, avatarUrl: u.avatarUrl, photo: card.media.find((m) => m.kind === 'image')?.url ?? firstImage(u.projectDesc), card };
+			const card = updateCard({ ...u, projectDescription: u.projectDesc, projectCover: u.projectCover });
+			return { kind: 'update' as const, id: u.id, at: u.at.toISOString(), projectId: u.projectId, projectName: u.projectName, pitch: u.pitch, title: u.title, body: stripImages(u.body) || u.body, who: u.who || u.username, username: u.username, avatarUrl: u.avatarUrl, photo: card.media.find((m) => m.kind === 'image')?.url ?? u.projectCover?.url ?? firstImage(u.projectDesc), card };
 		})
 	].sort((a, b) => b.at.localeCompare(a.at));
 
